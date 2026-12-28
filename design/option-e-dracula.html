@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option E in Dracula Pro</title>
+<style>
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:#e9e9e9;color:#111;font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;padding:40px 24px 64px}
+header,.opt{max-width:1000px;margin:0 auto}
+h1{font-size:36px;line-height:1.1;letter-spacing:-.02em}
+header p{margin-top:8px;max-width:62ch}
+.opt{margin-top:56px}
+.opt h2{font-size:26px;letter-spacing:-.01em}
+.opt>p{max-width:64ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0 20px;font-size:15px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:-2px}
+.pair{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-end}
+/* wall: drawn at its real 1080x1920 size, then shrunk */
+.wall{width:1080px;height:1920px;zoom:.5;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:5fr 1fr 1fr;overflow:hidden;box-shadow:0 0 0 22px #1a1a1a,0 40px 80px #0004;margin:22px}
+.d1,.e1,.f1,.phone{--bg:#fff;--ink:#0a0a0a;--mute:#6b6b6b;--line:#dcdcdc;--m:#e8481f;--j:#1f5eff;--al:#ffc400;--on:#fff}
+.b,.phone.b{--bg:#0a0a0a;--ink:#fafafa;--mute:#9b9b9b;--line:#2c2c2c;--m:#ff7a59;--j:#6fa0ff;--al:#ffd02e;--on:#0a0a0a}
+.c,.phone.c{--bg:#fff;--ink:#0a0a0a;--mute:#666;--line:#0a0a0a;--m:#d42a78;--j:#007a70;--al:#ffc400;--on:#fff}
+.top{display:grid;grid-template-columns:2fr 1fr}
+.cal{padding:44px 36px 30px 44px;display:flex;flex-direction:column}
+.todo{padding:44px 36px 30px 32px;border-left:2px solid var(--line);display:grid;grid-template-rows:1fr 1fr;gap:30px}
+.band{border-top:2px solid var(--line);padding:0 44px;display:flex;align-items:center}
+.date{display:flex;align-items:flex-end;justify-content:space-between;line-height:.85}
+.date b{font-size:190px;font-weight:700;letter-spacing:-.06em}
+.date div{text-align:right;font-size:34px;line-height:1.2}
+.date .t{font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1.1}
+.mon{display:grid;grid-template-columns:repeat(7,1fr);margin-top:44px;text-align:center}
+.mon i{font-style:normal;font-size:22px;color:var(--mute);padding-bottom:12px}
+.d{font-size:32px;height:92px;padding-top:8px;position:relative}
+.d.past{color:var(--mute)}
+.d.now b{background:var(--ink);color:var(--bg);border-radius:50%;display:inline-block;width:54px;height:54px;line-height:54px;margin-top:-4px}
+.d b{font-weight:inherit}
+.dots{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:6px;justify-content:center}
+.dots u{width:13px;height:13px;border-radius:50%;background:var(--c)}
+.ag{margin-top:26px;border-top:2px solid var(--line);flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.ev{display:grid;grid-template-columns:118px 100px 1fr;align-items:center;font-size:30px;line-height:1.25}
+.ev em{font-style:normal;color:var(--mute)}
+.ev strong{font-weight:600;border-left:10px solid var(--c);padding-left:16px}
+.todo h3{font-size:42px;letter-spacing:-.02em;color:var(--c);margin-bottom:16px}
+.todo li{list-style:none;font-size:29px;line-height:1.25;padding:13px 0 13px 46px;position:relative}
+.todo ul{padding:0}
+.todo li::before{content:"";position:absolute;left:0;top:16px;width:28px;height:28px;border:3px solid var(--c);border-radius:50%}
+.todo li.x{color:var(--mute);text-decoration:line-through}.todo li.x::before{background:var(--c)}
+.todo small{display:block;font-size:22px;color:var(--mute)}
+.wx{display:grid;grid-template-columns:repeat(4,1fr) 1.9fr;width:100%;align-items:center}
+.wx div{font-size:26px;line-height:1.2}.wx .deg{font-size:54px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+.wx .say{font-size:30px;letter-spacing:-.02em;white-space:nowrap;font-weight:600;border-left:2px solid var(--line);padding-left:32px}
+.wx .say small{white-space:normal;letter-spacing:0;display:block;font-weight:400;font-size:25px}
+.tr{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:44px}
+.st{display:flex;justify-content:space-between;align-items:center;font-size:25px;letter-spacing:-.02em;font-weight:600;margin-bottom:12px;white-space:nowrap}
+.st span{font-size:20px;font-weight:600;padding:4px 11px;border-radius:30px;border:2px solid var(--line)}
+.st .bad{background:var(--al);color:#0a0a0a;border-color:var(--al)}
+.go{display:grid;grid-template-columns:repeat(3,1fr)}
+.go b{font-size:52px;line-height:1;letter-spacing:-.03em}.go b small{font-size:24px;font-weight:400;letter-spacing:0}
+.go p{font-size:22px;color:var(--mute)}
+/* B: seven day rows lead, small month under them */
+.b .week{flex:1;margin-top:36px;display:flex;flex-direction:column}
+.b .day{flex:1;border-top:2px solid var(--line);display:grid;grid-template-columns:120px 1fr;align-items:center}
+.b .day>b{font-size:50px;line-height:1;letter-spacing:-.03em}.b .day>b small{display:block;font-size:22px;font-weight:400;letter-spacing:0;color:var(--mute);margin-bottom:5px}
+.b .day p{font-size:30px;line-height:1.35;border-left:10px solid var(--c);padding-left:16px;margin:5px 0}
+.b .day p em{font-style:normal;color:var(--mute);margin-right:10px}
+.b .day.none{color:var(--mute)}
+.b .date b{font-size:150px}
+.b .mon{margin-top:22px;border-top:2px solid var(--line);padding-top:20px}
+.b .mon .d{height:56px;font-size:26px}.b .mon i{font-size:20px;padding-bottom:4px}
+.b .dots{bottom:4px}.b .dots u{width:9px;height:9px}
+.b .d.now .dots{bottom:-3px}
+.b .d.now b{width:40px;height:40px;line-height:40px;margin-top:-3px}
+/* C: ruled month with filled entries, black weather strip */
+.c .date b{font-size:120px}
+.c .mon{flex:1;margin-top:34px;grid-auto-rows:1fr;grid-template-rows:auto;text-align:left;border-bottom:2px solid var(--ink)}
+.c .mon i{padding-left:6px}
+.c .mon .d{height:auto;border-top:2px solid var(--ink);padding:8px 3px 0 6px;font-size:30px;font-weight:600}
+.c .d.now{background:var(--ink);color:var(--bg)}.c .d.now b{all:unset}
+.c .d.past{font-weight:400}
+.c .lab{display:block;background:var(--c);color:var(--f,#fff);font-size:19px;letter-spacing:-.03em;font-weight:600;line-height:1.15;padding:5px 3px;margin:6px 0 0 -3px;overflow-wrap:break-word}
+.c .d.now .lab[style*=ink]{--c:#fff!important;--f:#000!important}
+.c .band.w{background:var(--ink);color:var(--bg)}.c .w .say{border-color:#555}
+.c .todo{gap:0;padding:0}.c .todo section{padding:36px 30px}.c .todo section+section{border-top:2px solid var(--ink)}
+.c .todo h3{background:var(--c);color:#fff;margin:-36px -30px 18px;padding:18px 30px}
+.c .todo li::before{border-radius:0}.c .st span{border-radius:0}
+/* phone */
+.phone{width:330px;height:715px;background:var(--bg);color:var(--ink);border-radius:46px;box-shadow:0 0 0 9px #1a1a1a,0 20px 40px #0003;margin:9px 9px 20px;padding:44px 20px 0;display:flex;flex-direction:column;font-size:15px;line-height:1.35;overflow:hidden}
+.phone h4{font-size:30px;letter-spacing:-.03em;line-height:1.1;margin-bottom:10px}
+.phone .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0}
+.phone .r b{border-left:5px solid var(--c);padding-left:9px;font-weight:600}
+.phone .r em{font-style:normal;color:var(--mute);white-space:nowrap}
+.phone section{border-top:1px solid var(--line);padding:9px 0}
+.phone .k::before{content:"";width:18px;height:18px;border:2px solid var(--c);border-radius:50%;display:inline-block;vertical-align:-4px;margin-right:9px}
+.phone.c .k::before{border-radius:0}
+.phone .k{padding:5px 0}
+.phone .bad{background:var(--al);color:#0a0a0a;padding:0 7px;font-weight:600}
+.phone nav{margin:auto -20px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:13px;padding:13px 6px 26px;color:var(--mute)}
+.phone nav b{color:var(--ink)}
+.cap{font-size:14px;color:#444}
+body.full{padding:0;background:#000}body.full header,body.full .opt:not(.show),body.full .opt>:not(.pair),body.full .cap,body.full .phone{display:none}
+body.full .opt{margin:0;max-width:none}body.full .wall{zoom:1;margin:0;box-shadow:none}
+@media(max-width:640px){body{padding:24px 8px}.wall{zoom:.32}}
+
+.date b{font-size:120px}.date .t{font-size:56px}.date div{font-size:30px}
+.past{opacity:.38}
+.hrs{position:relative;margin-top:10px}
+.hr{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:20px;line-height:1;color:var(--mute);padding-top:5px}
+.bk{position:absolute;background:var(--c);color:var(--f);font-size:22px;font-weight:600;line-height:1.12;padding:3px 9px;overflow:hidden;border:2px solid var(--bg);border-radius:8px}
+.bk small{font-weight:400;font-size:19px;white-space:nowrap}
+.nowl{position:absolute;left:0;right:0;border-top:4px solid var(--ink);z-index:3}
+.nowl span{position:absolute;left:0;top:-17px;background:var(--ink);color:var(--bg);font-size:20px;font-weight:600;line-height:30px;padding:0 6px;border-radius:6px}
+.cols{display:grid;margin:26px 0 0 72px;font-size:25px;font-weight:600}.cols span{color:var(--c);padding-left:6px}
+.next{border-top:2px solid var(--line);margin-top:auto;padding-top:14px;display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.next div{font-size:20px;color:var(--mute)}.next b{display:block;font-size:36px;line-height:1.15;color:var(--ink)}
+.pips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pips u{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.row{display:grid;grid-template-columns:180px 1fr auto;align-items:center;font-size:29px;height:59px;border-bottom:1px solid var(--line)}
+.row em{font-style:normal;font-size:25px;color:var(--mute)}.row strong{font-weight:600;border-left:10px solid var(--c);padding-left:14px;white-space:nowrap}
+.row i{font-style:normal;font-size:22px;color:var(--mute)}
+.row.on{background:var(--ink);color:var(--bg);margin:0 -14px;padding:0 14px;border-radius:10px}.row.on em,.row.on i{color:var(--bg)}
+.lst{margin-top:26px}.wk{margin-top:auto}
+.wk div.w1{display:grid;grid-template-columns:104px 1fr 120px;align-items:center;height:62px;font-size:26px;border-top:1px solid var(--line)}
+.wk .pips{margin:0;justify-content:flex-end}.wk em{font-style:normal;color:var(--mute)}
+.nowl{z-index:1}.bk{z-index:2}
+.bk.past{opacity:1;background:color-mix(in srgb,var(--c) 20%,#fff);color:#555}
+.row.past{opacity:.55}
+.bk.slim{font-size:19px;letter-spacing:-.03em;padding:3px 5px}
+.wall{grid-template-rows:1fr 186px 186px}
+.wx .deg{font-size:60px}.wx div{font-size:28px}.wx .say{font-size:31px}.wx .say small{font-size:26px}
+.go b{font-size:58px}.go p{font-size:25px}.st{margin-bottom:8px}
+.row{height:68px}.wk div.w1{height:68px}
+
+body{background:#17171c;color:#f8f8f2}a{color:#80ffea}.cap{color:#b9b9b4}
+.wall{box-shadow:0 0 0 22px #000,0 0 0 24px #3a3a44}.phone{box-shadow:0 0 0 9px #000,0 0 0 11px #3a3a44}
+.g1,.g2,.g3{--ink:#f8f8f2;--m:#ff80bf;--j:#80ffea;--s:#9580ff;--al:#ffca80}
+.g1,.g2,.phone.g1,.phone.g2{--bg:#0b0d0f;--mute:#8fa3b8;--line:#252b32}
+.g3,.phone.g3{--bg:#22212c;--mute:#a39bc9;--line:#3a3749}
+.phone.g1,.phone.g2,.phone.g3{--ink:#f8f8f2;--m:#ff80bf;--j:#80ffea;--al:#ffca80}
+.bk{border-radius:6px;border-width:2px}
+.bk{background:color-mix(in srgb,var(--c) 24%,var(--bg));color:var(--ink);box-shadow:inset 7px 0 0 var(--c);padding-left:15px}
+.bk.slim{font-size:17.5px;padding-right:0;padding-left:9px;box-shadow:inset 5px 0 0 var(--c)}
+.bk small{color:var(--ink);opacity:.8}
+.g2 .bk{background:var(--c);color:#0b0d0f;box-shadow:none;padding-left:9px}.g2 .bk.slim{padding-left:5px}.g2 .bk small{color:#0b0d0f}
+.bk.past,.g2 .bk.past{background:color-mix(in srgb,var(--c) 9%,var(--bg));color:var(--mute);box-shadow:inset 7px 0 0 color-mix(in srgb,var(--c) 40%,var(--bg));padding-left:15px}
+.bk.on{outline:3px solid var(--ink);outline-offset:-2px;z-index:3}
+.nowl{border-color:var(--ink)}
+.cols span{white-space:nowrap}.cols em{font-style:normal;font-weight:400;color:var(--mute);font-size:21px}
+.ad{position:relative;height:42px;margin:6px 0 0 72px}
+.ad span{position:absolute;top:0;height:34px;line-height:34px;font-size:20px;padding:0 12px;border-radius:17px;border:2px solid var(--c);line-height:30px;white-space:nowrap}
+.tint{position:absolute;top:0;bottom:0;left:72px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+</style></head><body>
+<header><h1>Option E in Dracula Pro colours</h1>
+<p>Three days by the hour, with today wider. The current plan is outlined, and all-day plans sit in a row at the top. All entries are made-up samples. The wall is shown at half its 1080 × 1920 size.</p></header>
+<main id="m"></main>
+<script>{
+const M='var(--m)',J='var(--j)',S='var(--s)';
+const E=[[14,7.5,8.25,'Gym',J],[14,9,9.75,'Team call',M],[14,10,11,'Dentist',J],[14,11,12,'Design review',M],[14,12.5,13.5,'Lunch together',S],[14,14,15,'Boiler visit',J],[14,15.5,16.5,'Client call',M],[14,18,19,'Pilates',M],[14,18.5,19.5,'Climbing',J],[14,20,22,'Dinner with friends',S],
+[15,9.5,10.5,'Haircut',M],[15,13,14,'Bank visit',J],[15,17,18,'Physio',J],[15,19,21.5,'Cinema',S],[16,10,11,'Food shop',S],[16,12,15,'Museum',S],[16,16,17,'Call home',M],[16,16.5,18,'Football',J],[16,19,22,'Birthday party',S],[17,11,12.5,'Brunch',S],[17,17,18,'Yoga',M],[18,19,20.5,'Climbing',J],[19,9,10,'Team call',M],[19,18,19,'Pilates',M],[19,20,21,'Book club',J],[20,8.75,9.5,'GP visit',M]];
+const NOW=10+1/3,hm=t=>String(Math.floor(t)).padStart(2,'0')+':'+String(Math.round(t%1*60)).padStart(2,'0'),fg=v=>'inherit';
+const on=d=>E.filter(e=>e[0]==d),pips=d=>`<div class="pips">${on(d).map(e=>`<u ${c(e[4])}></u>`).join('')}</div>`;
+const W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],wd=d=>W[(d+3)%7];
+const T=[['Meldee',M,[['Pick up laundry','Today'],['Buy oat milk, eggs','Shopping'],['Water the plants','Fri'],['Book train tickets','Sat'],['Post parcel','',1]]],['Jaye',J,[['Clean the bathroom','Today'],['Wash bedding','Sat'],['Pay council tax','Mon'],['Fix shelf','Sun'],['Take out recycling','',1]]]];
+const X=[['Now','🌧️','6°'],['1pm','☁️','9°'],['5pm','🌤️','8°'],['9pm','🌙','4°']];
+const R=[['East Acton','Central','Minor delays',1,[[2,'Epping'],[6,'Hainault'],[14,'Epping']]],['Acton Central','Mildmay','Good service',0,[[4,'Stratford'],[17,'Stratford'],[30,'Stratford']]]];
+const c=v=>`style="--c:${v}"`;
+const date=`<div class="date"><b>14</b><div><span class="t">10:20</span><br>Thursday, January 2027</div></div>`;
+const H0=7,H1=23;
+const grid=(px,body)=>`<div class="hrs" style="height:${(H1-H0)*px}px">${[...Array(H1-H0)].map((_,i)=>`<div class="hr" style="top:${i*px}px">${i+H0==Math.floor(NOW)?"":hm(i+H0)}</div>`).join('')}${body}</div>`;
+const bk=(e,px,l,w,past)=>{const h=(e[2]-e[1])*px;return `<div class="bk ${past?'past':''} ${w<.16?'slim':''} ${e[0]==14&&e[1]<=NOW&&e[2]>NOW?'on':''}" style="--c:${e[4]};top:${(e[1]-H0)*px}px;height:${h}px;left:calc(72px + (100% - 72px)*${l});width:calc((100% - 72px)*${w})">${e[3]}${h>=px?` ${h>=px*1.5||w<.4?'<br>':''}<small>${hm(e[1])}</small>`:''}</div>`};
+const line=px=>`<div class="nowl" style="top:${(NOW-H0)*px}px"><span>10:20</span></div>`;
+const next=ds=>`<div class="next" style="grid-template-columns:repeat(${ds.length},1fr)">${ds.map(d=>`<div>${wd(d)}<b>${d}</b>${pips(d)}</div>`).join('')}</div>`;
+const today=date+`<div class="cols" style="grid-template-columns:1fr 1fr"><span ${c(M)}>Meldee</span><span ${c(J)}>Jaye</span></div>`+grid(73,on(14).map(e=>bk(e,73,e[4]==J?.5:0,e[4]==S?1:.5,e[2]<NOW)).join('')+line(73))+next([15,16,17,18,19,20]);
+const CW=[.42,.29,.29],CX=[0,.42,.71],PX=70;
+const lanes=(d,i)=>on(d).map(e=>{const o=on(d).filter(x=>x!=e&&x[1]<e[2]&&x[2]>e[1]),half=o.length>0;return bk(e,PX,CX[i]+(half&&on(d).indexOf(o[0])<on(d).indexOf(e)?CW[i]/2:0),half?CW[i]/2:CW[i],d==14&&e[2]<NOW)}).join('');
+const three=date+`<div class="cols" style="grid-template-columns:42fr 29fr 29fr"><span ${c('var(--ink)')}>Today</span><span ${c('var(--ink)')}>Fri <em>15</em></span><span ${c('var(--ink)')}>Sat <em>16</em></span></div><div class="ad"><span style="--c:${J};left:42%">Recycling</span></div>`+grid(PX,`<div class="tint" style="width:calc((100% - 72px)*.42)"></div>`+[14,15,16].map(lanes).join('')+line(PX).replace('right:0','').replace('style="','style="right:calc((100% - 72px)*.58);'))+next([17,18,19,20]);
+const list=date+`<div class="lst">${on(14).map(e=>`<div class="row ${e[2]<NOW?'past':e[1]<=NOW?'on':''}"><em>${hm(e[1])}–${hm(e[2])}</em><strong ${c(e[4])}>${e[3]}</strong><i>${e[1]<=NOW&&e[2]>NOW?'Now':e[1]==11?'In 40 min':''}</i></div>`).join('')}</div><div class="wk">${[15,16,17,18,19,20].map(d=>`<div class="w1"><b>${wd(d)} ${d}</b><span>${on(d)[0][3]} <em>${hm(on(d)[0][1])}${on(d).length>1?` · +${on(d).length-1} more`:''}</em></span>${pips(d)}</div>`).join('')}</div>`;
+const cal={g1:three,g2:three,g3:three};
+const wall=k=>`<div class="wall ${k}"><div class="top"><div class="cal">${cal[k]}</div><div class="todo">${T.map(t=>`<section ${c(t[1])}><h3>${t[0]}</h3><ul>${t[2].map(i=>`<li class="${i[2]?'x':''}">${i[0]}${i[1]?`<small>${i[1]}</small>`:''}</li>`).join('')}</ul></section>`).join('')}</div></div>
+<div class="band w"><div class="wx">${X.map(x=>`<div>${x[0]}<div class="deg">${x[1]} ${x[2]}</div></div>`).join('')}<div class="say">🧥 Coat + ☂️ umbrella<small>Rain until 11am, cold tonight</small></div></div></div>
+<div class="band"><div class="tr">${R.map(r=>`<div><div class="st">${r[0]} · ${r[1]}<span class="${r[3]?'bad':''}">${r[2]}</span></div><div class="go">${r[4].map(g=>`<div><b>${g[0]} <small>min</small></b><p>${g[1]}</p></div>`).join('')}</div></div>`).join('')}</div></div></div>`;
+const phone=k=>`<div><div class="phone ${k}"><h4>Thursday 14</h4><section>${on(14).filter(e=>e[2]>NOW).slice(0,4).map(e=>`<div class="r"><b ${c(e[4])}>${e[3]}</b><em>${hm(e[1])}</em></div>`).join('')}<div class="r"><em>+4 more today</em></div></section><section>${T.map(t=>t[2].slice(0,3).map(i=>`<div class="k" ${c(t[1])}>${i[0]}</div>`).join('')).join('')}</section><section><div class="r"><span>🌧️ 6° › ☁️ 9° › 🌙 4°</span></div><strong>🧥 Coat + ☂️ umbrella</strong></section><section>${R.map(r=>`<div class="r"><span>${r[0]}</span><span class="${r[3]?'bad':''}">${r[4].map(g=>g[0]).join(', ')} min</span></div>`).join('')}</section><nav><b>Home</b><span>Calendar</span><span>To-dos</span><span>Money</span><span>More</span></nav></div><p class="cap">iPhone home screen</p></div>`;
+const O=[['g1','E1. Black, soft','Near-black with tinted blocks and a bright edge. The calmest, with no large bright areas.'],['g2','E2. Black, solid','The same black with fully coloured blocks. The easiest to tell apart from across the room, but the brightest.'],['g3','E3. Classic purple-grey, soft','Dracula’s familiar purple-grey background with the tinted blocks.']];
+document.getElementById('m').innerHTML=O.map(o=>`<article class="opt" id="${o[0]}"><h2>${o[1]}</h2><p>${o[2]} <a href="?full=${o[0]}">View full size</a></p><div class="key"><span style="--c:#ff80bf">Meldee</span><span style="--c:#80ffea">Jaye</span><span style="--c:#9580ff">Both of you</span><span style="--c:#ffca80">Delays only</span></div><div class="pair">${wall(o[0])}${phone(o[0])}</div></article>`).join('');
+const f=new URLSearchParams(location.search).get('full');
+if(['g1','g2','g3'].includes(f)){document.body.classList.add('full');document.getElementById(f).classList.add('show')}
+}</script></body></html>

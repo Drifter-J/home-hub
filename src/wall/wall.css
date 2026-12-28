@@ -1,0 +1,326 @@
+/* The wall, drawn at 1080 x 1920. Colours come from index.css. */
+.wall {
+  width: 1080px;
+  height: 1920px;
+  background: var(--background);
+  color: var(--foreground);
+  display: grid;
+  grid-template-rows: 1fr 186px 186px;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.wall em,
+.wall i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.wall small {
+  font-weight: 400;
+}
+.wall-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  min-height: 0;
+}
+
+.calendar {
+  padding: 44px 36px 0 44px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.calendar header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+.calendar header > b {
+  font-size: 120px;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+}
+.calendar header > div {
+  text-align: right;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.calendar time {
+  display: block;
+  font-size: 56px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.day-names {
+  display: grid;
+  margin: 16px 0 12px 76px;
+  font-size: 25px;
+  font-weight: 600;
+}
+.day-names span {
+  padding-left: 6px;
+}
+.day-names em {
+  font-size: 21px;
+}
+
+.hours {
+  position: relative;
+  flex: none;
+}
+.hour {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--border);
+  font-size: 23px;
+  line-height: 1;
+  padding-top: 5px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.days {
+  position: absolute;
+  inset: 0 0 0 76px;
+  display: grid;
+}
+.day {
+  position: relative;
+}
+.day.today {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.plan {
+  position: absolute;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--background);
+  border: 2px solid var(--background);
+  border-radius: 6px;
+  padding: 1px 9px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+.plan small {
+  font-size: 19px;
+}
+.plan.narrow {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  padding-inline: 5px;
+}
+.plan.narrow small {
+  font-size: 17px;
+}
+.plan.past {
+  background: color-mix(in srgb, var(--c) 30%, var(--background));
+  color: var(--past-text);
+  box-shadow: inset 9px 0 0 var(--c);
+  padding-left: 18px;
+}
+.plan.current {
+  outline: 3px solid var(--foreground);
+  outline-offset: -2px;
+  z-index: 2;
+}
+.plan.more {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: var(--foreground);
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+.now {
+  position: absolute;
+  left: 0;
+  width: 76px;
+  border-top: 4px solid var(--foreground);
+}
+.now span {
+  position: absolute;
+  left: 0;
+  top: -17px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 30px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-days {
+  border-top: 2px solid var(--border);
+  margin-top: 22px;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.next-days h3 {
+  font-size: 25px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.next-days h3 em {
+  font-size: 21px;
+}
+.next-days p {
+  background: var(--c);
+  color: var(--background);
+  border-radius: 6px;
+  padding: 5px 8px 6px;
+  margin-bottom: 5px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.next-days p small {
+  display: block;
+  font-size: 18px;
+}
+.next-days i {
+  font-size: 20px;
+}
+
+.todos {
+  padding: 44px 36px 30px 32px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.todos h2 {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c);
+  margin-bottom: 8px;
+}
+.todos li {
+  position: relative;
+  font-size: 29px;
+  padding: 13px 0 13px 46px;
+}
+.todos li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+}
+.todos li small {
+  display: block;
+  width: fit-content;
+  font-size: 23px;
+  color: var(--muted-foreground);
+}
+.todos li small.late {
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 21px;
+  font-weight: 600;
+  border-radius: 14px;
+  padding: 2px 11px;
+}
+.todos li.done {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.todos li.done::before {
+  background: var(--c);
+}
+.todos div > i {
+  font-size: 25px;
+  padding-left: 46px;
+}
+
+.weather,
+.trains {
+  border-top: 2px solid var(--border);
+  padding: 0 30px 0 44px;
+}
+.weather {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.95fr;
+  align-items: center;
+  font-size: 28px;
+}
+.weather b {
+  display: block;
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.weather p {
+  border-left: 2px solid var(--border);
+  padding-left: 30px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.weather p small {
+  display: block;
+  font-size: 25px;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.trains {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 44px;
+  align-items: center;
+}
+.trains h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+.trains h3 span {
+  font-size: 20px;
+  padding: 4px 11px;
+  border: 2px solid var(--border);
+  border-radius: 30px;
+}
+.trains h3 span.delayed {
+  background: var(--delay);
+  border-color: var(--delay);
+  color: var(--background);
+}
+.trains ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.trains li {
+  font-size: 25px;
+  color: var(--muted-foreground);
+}
+.trains li b {
+  display: block;
+  font-size: 58px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+.trains li b small {
+  font-size: 24px;
+  letter-spacing: 0;
+}
