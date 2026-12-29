@@ -84,6 +84,7 @@ let auth: AuthState = cloud ? { status: 'loading' } : { status: 'local' }
 let pending: Change[] = cloud ? readPending() : []
 let sync: SyncState = { waiting: pending.length, problem: null }
 let userId: string | null | undefined
+let email: string | null = null
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
@@ -266,7 +267,8 @@ async function findRole() {
   await flush()
 }
 
-function onSession(next: string | null) {
+function onSession(next: string | null, address: string | null) {
+  email = address
   if (next === userId) return
   userId = next
   stopListening()
@@ -282,7 +284,9 @@ function onSession(next: string | null) {
 
 if (cloud) {
   /* Supabase asks that nothing be awaited inside this callback, hence the timeout. */
-  cloud.auth.onAuthStateChange((_event, session) => setTimeout(() => onSession(session?.user.id ?? null), 0))
+  cloud.auth.onAuthStateChange((_event, session) =>
+    setTimeout(() => onSession(session?.user.id ?? null, session?.user.email ?? null), 0),
+  )
   addEventListener('online', () => void flush().then(loadAll))
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void flush().then(loadAll)
@@ -313,6 +317,8 @@ export function useHub<T>(select: (data: HubData) => T): T {
 }
 
 export const useAuth = () => useSyncExternalStore(subscribe, () => auth)
+/** The address of the account signed in on this device, to show before a choice that can't be undone. */
+export const useEmail = () => useSyncExternalStore(subscribe, () => email)
 export const useSync = () => useSyncExternalStore(subscribe, () => sync)
 
 /** Who is holding this phone: their account's role, or the choice made on this device when offline-only. */
