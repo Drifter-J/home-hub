@@ -30,6 +30,10 @@ const fresh = () => ({
   allowed: undefined as string | undefined,
   /** Set this to answer some requests differently. Return nothing to answer as usual. */
   answer: (_asked: Asked): Answer | Promise<Answer> | undefined => undefined,
+  /** What the server function for Google Calendar answers. `null` is a failure. */
+  google: (_action: string): unknown => ({ ok: true }),
+  /** Everything the app asked that function to do, in order. */
+  askedGoogle: [] as object[],
   /** Everything that was asked, in order. */
   asked: [] as Asked[],
   /** Resolves once the household's list of who may be what has answered. */
@@ -93,6 +97,13 @@ export const createClient = () => ({
   channel: () => channel,
   removeChannel: () => Promise.resolve(),
   rpc: () => server.claim(),
+  functions: {
+    invoke: (_name: string, { body }: { body: { action: string } }) => {
+      server.askedGoogle.push(body)
+      const data = server.google(body.action)
+      return Promise.resolve(data === null ? { data, error: { message: 'failed' } } : { data, error: null })
+    },
+  },
   auth: {
     onAuthStateChange: (listener: (event: string, session: Session) => void) => {
       server.session = (session) => listener('SIGNED_IN', session)
