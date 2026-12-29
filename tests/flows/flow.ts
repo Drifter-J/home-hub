@@ -154,6 +154,9 @@ export const test = base.extend<Flow>({
   ],
 })
 
+/** Today as the app stores it, such as `2027-01-14`, by the home's clock. */
+export const isoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London' }).format(new Date())
+
 export type Person = 'Meldee' | 'Jaye'
 
 /** Opens the app the way a phone does the first time: it asks who is using it, then shows Home. */

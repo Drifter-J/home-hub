@@ -126,6 +126,16 @@
   outline-offset: -2px;
   z-index: 2;
 }
+/* Not accepted by everyone yet: an outline, not a solid block. */
+.plan.tentative,
+.next-days p.tentative {
+  background: var(--background);
+  color: var(--c);
+  border: 2px dashed var(--c);
+}
+.all-day span.tentative {
+  border-style: dashed;
+}
 .plan.more {
   background: var(--background);
   color: var(--foreground);

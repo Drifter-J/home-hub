@@ -7,7 +7,7 @@ import { STATIONS, TRAINS_STALE_MS } from '@/shared/live/trains'
 import { advise, icon, pickSlots } from '@/shared/live/weather'
 import { useNow } from '@/shared/useNow'
 import { ScreenTitle } from '../parts'
-import { ownerBg } from '../styles'
+import { ownerBg, ownerTentative } from '../styles'
 import { TodoRow } from './TodosScreen'
 
 const MAX_PLANS = 3
@@ -51,9 +51,15 @@ export function HomeScreen() {
         {left.length === 0 && <p className="text-muted-foreground">No more plans today</p>}
         {left.slice(0, MAX_PLANS).map((plan) => (
           <p key={plan.id} className="flex min-h-10 items-center gap-2.5">
-            <span className={cn('h-7 w-1.5 rounded-full', ownerBg[plan.owner])} />
+            <span
+              className={cn(
+                'h-7 w-1.5 rounded-full',
+                plan.tentative ? ownerTentative[plan.owner] : ownerBg[plan.owner],
+              )}
+            />
             <span className="flex-1 truncate font-semibold">{plan.title}</span>
             <span className="text-muted-foreground">
+              {plan.tentative && 'Tentative, '}
               {plan.start === undefined ? 'All day' : plan.start <= minute ? 'Now' : clockFromMinutes(plan.start)}
             </span>
           </p>
