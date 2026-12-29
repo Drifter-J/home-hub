@@ -118,7 +118,9 @@ export function MoreScreen({ me }: { me: Person }) {
       </a>
       {shared && (
         <Button variant="outline" size="touch" className="mt-4 w-full" onClick={() => void signOut()}>
-          Sign out
+          {sync.waiting === 0
+            ? 'Sign out'
+            : `Sign out and lose ${sync.waiting} unsent ${sync.waiting === 1 ? 'change' : 'changes'}`}
         </Button>
       )}
     </>
