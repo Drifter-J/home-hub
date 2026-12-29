@@ -113,8 +113,9 @@ export function GoogleCalendar() {
   const connect = async () => {
     setStarting(true)
     const url = await googleConnectUrl()
-    if (url) return location.assign(url)
+    /* Before leaving, so the button works again if Back brings this page out of the browser's memory. */
     setStarting(false)
+    if (url) return location.assign(url)
     say('Couldn’t reach Google. Try again.')
   }
 

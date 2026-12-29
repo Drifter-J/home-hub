@@ -1,20 +1,28 @@
 import { expect, expectFitsPhone, isoToday, openPhoneWith, test, write } from '../flow.ts'
 
 /** Plans as the Google sync leaves them: one waiting for an answer, one only Google can change, one that repeats. */
-test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({ page, step }) => {
+test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({ context, page, step }) => {
+  /* Morning, so every plan is still to come. */
+  await context.clock.install({ time: new Date(`${isoToday()}T09:00:00Z`) })
   const plan = (id: string, title: string, rest: object) => ({ id, title, date: isoToday(), owner: 'both', ...rest })
   const saved = {
     plans: [
       plan('a', 'Ramen night', { start: 720, end: 840, tentative: true, google: 'open' }),
       plan('b', 'Busy', { owner: 'jaye', google: 'locked' }),
       plan('c', 'Yoga', { owner: 'meldee', start: 480, end: 540, google: 'repeat' }),
+      plan('d', 'Late film', { owner: 'jaye', start: 1320, end: 1440, google: 'open' }),
     ],
   }
   await page.addInitScript((data) => {
     localStorage.setItem('hub-me', 'jaye')
     localStorage.setItem('hub-data-v1', data)
   }, JSON.stringify(saved))
-  await page.goto('/#/calendar')
+  await page.goto('/')
+
+  await step('On Home', 'A plan someone hasn’t accepted yet says Tentative.', async () => {
+    await expect(page.getByText('Tentative, 12:00')).toBeVisible()
+    await page.getByRole('link', { name: 'Today’s plans, open the calendar' }).click()
+  })
 
   await step('Waiting for an answer', 'A dashed outline means someone hasn’t accepted yet.', async () => {
     await page.getByRole('button', { name: 'Ramen night 12:00 tentative' }).click()
@@ -29,6 +37,18 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
     await expectFitsPhone(page)
   })
   await page.keyboard.press('Escape')
+
+  await step(
+    'Until midnight',
+    'A plan that ends at midnight shows 00:00, and can be changed like any other.',
+    async () => {
+      await page.getByRole('button', { name: /^Late film/ }).click()
+      await expect(page.getByLabel('Ends')).toHaveValue('00:00')
+      await write(page.getByLabel('Plan', { exact: true }), 'Late film, screen 2')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('button', { name: /^Late film, screen 2/ })).toBeVisible()
+    },
+  )
 
   await step('Private and shared events', 'Private ones just say Busy. Change these in Google Calendar.', async () => {
     await page.getByRole('button', { name: 'Busy' }).click()
