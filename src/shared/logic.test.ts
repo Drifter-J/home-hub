@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceFor, categoryIcon, formatPence, owedInFull, parseAmount, splitEqually } from './data/money'
+import { balanceFor, categoryIcon, formatPence, owedInFull, parseAmount, parseShare, splitEqually } from './data/money'
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
@@ -374,5 +374,16 @@ describe('trying again after a failed fetch', () => {
   it('never waits longer than the usual pace', () => {
     expect(retryDelay(30, 20 * 60_000)).toBe(20 * 60_000)
     expect(retryDelay(3, 30_000)).toBe(30_000)
+  })
+})
+
+describe('a share typed by hand', () => {
+  it.each(['0', '0.0', '0.00', ' 00 '])('accepts nothing at all, written as %j', (text) =>
+    expect(parseShare(text)).toBe(0),
+  )
+  it('reads other amounts as usual', () => {
+    expect(parseShare('42')).toBe(4200)
+    expect(parseShare('abc')).toBeNull()
+    expect(parseShare('')).toBeNull()
   })
 })

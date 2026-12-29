@@ -38,6 +38,10 @@ export function parseAmount(text: string): number | null {
   return pence > 0 ? pence : null
 }
 
+/** Like `parseAmount`, but nothing at all is allowed too, as one person's share can be zero. */
+export const parseShare = (text: string): number | null =>
+  /^0+(\.0{1,2})?$/.test(text.replace(/[£,\s]/g, '')) ? 0 : parseAmount(text)
+
 export const formatPence = (pence: number) =>
   `£${Math.floor(Math.abs(pence) / 100).toLocaleString('en-GB')}.${String(Math.abs(pence) % 100).padStart(2, '0')}`
 
