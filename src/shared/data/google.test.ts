@@ -18,6 +18,10 @@ describe('the notice about Google Calendar', () => {
   })
   it('owns up when nothing has arrived for over an hour', () =>
     expect(googleNotice(working, NOW + 61 * 60_000)).toMatch(/hour/))
+  it('owns up when the first update never arrived', () => {
+    expect(googleNotice({ connected: true, ready: true, problem: 'failed' }, NOW)).toMatch(/hasn’t updated yet/)
+    expect(googleNotice({ connected: true, ready: true }, NOW)).toBeNull()
+  })
 })
 
 describe('choosing calendars', () => {
