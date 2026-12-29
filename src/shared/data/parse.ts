@@ -1,6 +1,6 @@
 import { isIsoDate } from '@/shared/dates'
 import { isOwner, isPerson } from '@/shared/people'
-import type { HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
+import type { GoogleLink, HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
 
 /** Saved data is checked on the way in, so one damaged item can't break the app. */
 export type Fields = Record<string, unknown>
@@ -36,9 +36,19 @@ export function parseMoney(f: Fields): MoneyEntry | null {
   return { kind: 'expense', ...base, title: f.title, paidBy: f.paidBy, shares: { meldee, jaye } }
 }
 
+const isGoogleLink = (value: unknown): value is GoogleLink =>
+  value === 'open' || value === 'repeat' || value === 'locked'
+
 export function parsePlan(f: Fields): Plan | null {
   if (!isText(f.id) || !isText(f.title) || !isOwner(f.owner) || !isIsoDate(f.date)) return null
-  const base = { id: f.id, title: f.title, owner: f.owner, date: f.date }
+  const base = {
+    id: f.id,
+    title: f.title,
+    owner: f.owner,
+    date: f.date,
+    ...(f.tentative === true && { tentative: true as const }),
+    ...(isGoogleLink(f.google) && { google: f.google }),
+  }
   if (f.start === undefined && f.end === undefined) return base
   return isMinute(f.start) && isMinute(f.end) && f.end > f.start ? { ...base, start: f.start, end: f.end } : null
 }
