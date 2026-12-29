@@ -1,0 +1,199 @@
+// Proves the database locks hold, against the real hosted project.
+// Plays a stranger, an account with no role, a person and the wall, using throwaway accounts
+// that are removed at the end. Run with: npm run test:locks
+//
+// The secret key is fetched through your Supabase sign-in each run and kept in memory only.
+import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+
+const env = Object.fromEntries(
+  readFileSync(new URL('../../.env', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => line.includes('=') && !line.startsWith('#'))
+    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+)
+const url = env.VITE_SUPABASE_URL
+const publicKey = env.VITE_SUPABASE_KEY
+const ref = new URL(url).host.split('.')[0]
+
+const keys = execFileSync('npx', ['supabase', 'projects', 'api-keys', '--project-ref', ref, '--reveal', '-o', 'json'], {
+  encoding: 'utf8',
+  stdio: ['ignore', 'pipe', 'ignore'],
+})
+const secretKey = JSON.parse(keys.slice(keys.indexOf('['))).find((k) => k.type === 'secret').api_key
+
+const options = { auth: { persistSession: false, autoRefreshToken: false } }
+const admin = createClient(url, secretKey, options)
+const id = () => randomBytes(12).toString('hex')
+const today = new Date().toISOString().slice(0, 10)
+
+let failed = 0
+const check = (name, ok, detail = '') => {
+  if (!ok) failed += 1
+  console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : detail)
+}
+/** Refused means an error, or no rows touched. A lock can show either way. */
+const refused = ({ data, error }) => !!error || data === null || data.length === 0
+const allowed = ({ data, error }) => !error && Array.isArray(data) && data.length > 0
+
+const made = []
+async function account(role) {
+  const email = `locks-test-${id()}@example.com`
+  const password = randomBytes(24).toString('base64url')
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  if (error) throw error
+  made.push(data.user.id)
+  if (role) {
+    const added = await admin.from('members').insert({ user_id: data.user.id, role })
+    if (added.error) throw added.error
+  }
+  const client = createClient(url, publicKey, options)
+  const signedIn = await client.auth.signInWithPassword({ email, password })
+  if (signedIn.error) throw signedIn.error
+  return client
+}
+
+const todo = () => ({ id: id(), list: 'both', title: 'Locks test' })
+const expense = () => ({
+  id: id(),
+  kind: 'expense',
+  date: today,
+  pence: 101,
+  title: 'Locks test',
+  paid_by: 'jaye',
+  share_meldee: 50,
+  share_jaye: 51,
+})
+const TABLES = ['todos', 'plans', 'money', 'settings', 'members']
+
+try {
+  // A row for others to try to read or change.
+  const seedTodo = todo()
+  const seedMoney = expense()
+  await admin.from('todos').insert(seedTodo).throwOnError()
+  await admin.from('money').insert(seedMoney).throwOnError()
+
+  // 1. A stranger with only the public key
+  const stranger = createClient(url, publicKey, options)
+  for (const table of TABLES) check(`stranger can't read ${table}`, refused(await stranger.from(table).select('*')))
+  check("stranger can't add a to-do", refused(await stranger.from('todos').insert(todo()).select()))
+  check("stranger can't add money", refused(await stranger.from('money').insert(expense()).select()))
+  check(
+    "stranger can't change a to-do",
+    refused(await stranger.from('todos').update({ title: 'hacked' }).eq('id', seedTodo.id).select()),
+  )
+  check("stranger can't delete a to-do", refused(await stranger.from('todos').delete().eq('id', seedTodo.id).select()))
+  check("stranger can't claim a role", !!(await stranger.rpc('claim_role', { wanted: 'jaye' })).error)
+  const signUp = await stranger.auth.signUp({
+    email: `locks-test-${id()}@example.com`,
+    password: randomBytes(24).toString('base64url'),
+  })
+  check("stranger can't create an account", !!signUp.error && !signUp.data.user, signUp.error?.message)
+  if (signUp.data.user) made.push(signUp.data.user.id)
+
+  // 2. A real account that has no role
+  const nobody = await account(null)
+  for (const table of ['todos', 'plans', 'money', 'settings'])
+    check(`account with no role can't read ${table}`, refused(await nobody.from(table).select('*')))
+  check("account with no role can't add a to-do", refused(await nobody.from('todos').insert(todo()).select()))
+  check(
+    "account with no role can't give itself one directly",
+    refused(
+      await nobody
+        .from('members')
+        .insert({ user_id: made.at(-1), role: 'jaye' })
+        .select(),
+    ),
+  )
+  check('claiming an unknown role is refused', !!(await nobody.rpc('claim_role', { wanted: 'admin' })).error)
+
+  // 3. A person
+  const person = await account('jaye')
+  const mine = todo()
+  check('person can add a to-do', allowed(await person.from('todos').insert(mine).select()))
+  check('person can read to-dos', allowed(await person.from('todos').select('*')))
+  check(
+    'person can change a to-do',
+    allowed(await person.from('todos').update({ title: 'Changed' }).eq('id', mine.id).select()),
+  )
+  check('person can delete a to-do', allowed(await person.from('todos').delete().eq('id', mine.id).select()))
+  const plan = { id: id(), owner: 'both', title: 'Locks test', date: today, start_min: 600, end_min: 660 }
+  check('person can add a plan', allowed(await person.from('plans').insert(plan).select()))
+  const spent = expense()
+  check('person can add money', allowed(await person.from('money').insert(spent).select()))
+  check('person can read money', allowed(await person.from('money').select('*')))
+  check('person can read settings', allowed(await person.from('settings').select('*')))
+  check(
+    'shares that do not add up are refused',
+    refused(
+      await person
+        .from('money')
+        .insert({ ...expense(), share_jaye: 40 })
+        .select(),
+    ),
+  )
+  check(
+    'a plan that ends before it starts is refused',
+    refused(
+      await person
+        .from('plans')
+        .insert({ ...plan, id: id(), start_min: 700, end_min: 600 })
+        .select(),
+    ),
+  )
+  check(
+    'a made-up list is refused',
+    refused(
+      await person
+        .from('todos')
+        .insert({ ...todo(), list: 'everyone' })
+        .select(),
+    ),
+  )
+  check(
+    "person can't change who is who",
+    refused(await person.from('members').update({ role: 'wall' }).neq('role', 'none').select()),
+  )
+  check("person can't remove a member", refused(await person.from('members').delete().neq('role', 'none').select()))
+  check("person can't claim a second role", !!(await person.rpc('claim_role', { wanted: 'meldee' })).error)
+
+  // 4. The wall
+  const wall = await account('wall')
+  check('wall can read to-dos', allowed(await wall.from('todos').select('*')))
+  check('wall can read plans', allowed(await wall.from('plans').select('*')))
+  check('wall can read settings', allowed(await wall.from('settings').select('*')))
+  check("wall can't read money", refused(await wall.from('money').select('*')))
+  check("wall can't add money", refused(await wall.from('money').insert(expense()).select()))
+  check("wall can't add a to-do", refused(await wall.from('todos').insert(todo()).select()))
+  check(
+    "wall can't change a to-do",
+    refused(await wall.from('todos').update({ title: 'hacked' }).eq('id', seedTodo.id).select()),
+  )
+  check("wall can't delete a to-do", refused(await wall.from('todos').delete().eq('id', seedTodo.id).select()))
+  check("wall can't delete a plan", refused(await wall.from('plans').delete().eq('id', plan.id).select()))
+  check(
+    "wall can't change settings",
+    refused(await wall.from('settings').update({ wake_minutes: 99 }).eq('id', true).select()),
+  )
+
+  // Nothing above got through
+  const after = await admin.from('todos').select('title').eq('id', seedTodo.id).single()
+  check('the to-do is untouched', after.data?.title === 'Locks test', JSON.stringify(after.data))
+  const wake = await admin.from('settings').select('wake_minutes').single()
+  check('settings are untouched', wake.data?.wake_minutes !== 99)
+} catch (error) {
+  failed += 1
+  console.log('STOPPED:', error.message)
+} finally {
+  await admin.from('todos').delete().eq('title', 'Locks test')
+  await admin.from('todos').delete().eq('title', 'Changed')
+  await admin.from('plans').delete().eq('title', 'Locks test')
+  await admin.from('money').delete().eq('title', 'Locks test')
+  for (const userId of made) await admin.auth.admin.deleteUser(userId)
+  const left = await admin.from('members').select('user_id').in('user_id', made)
+  check('test accounts removed', (left.data ?? []).length === 0)
+}
+console.log(failed ? `${failed} failed` : 'All locks hold')
+process.exit(failed ? 1 : 0)

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only what is listed here is ever pushed to the hosted project. Everything else keeps
+  // the value set in the Supabase dashboard. Preview with: npx supabase config diff
+  "project_id": "home-hub",
+  "auth": {
+    // Nobody can create an account. The only accounts are made by hand in the dashboard.
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false
+  }
+}
