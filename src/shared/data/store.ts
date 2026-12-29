@@ -207,22 +207,21 @@ let retry: ReturnType<typeof setTimeout> | undefined
 
 const NO_ANSWER: Answer = { status: 0, error: { code: '' } }
 
-async function send(change: Change): Promise<Answer> {
-  if (!cloud) return { status: 200, error: null }
+async function send(client: NonNullable<typeof cloud>, change: Change): Promise<Answer> {
   try {
     if (change.kind === 'delete') {
-      const removed = await cloud.from(change.table).delete().eq('id', change.id).select('id')
+      const removed = await client.from(change.table).delete().eq('id', change.id).select('id')
       if (removed.error || removed.data.length > 0) return { status: removed.status, error: removed.error }
       /* Nothing was removed. If it was already gone that's fine, but if it's still there the row rules kept it. */
-      const still = await cloud.from(change.table).select('id').eq('id', change.id)
+      const still = await client.from(change.table).select('id').eq('id', change.id)
       if (still.error) return { status: still.status, error: still.error }
       return { status: still.status, error: null, rows: still.data.length > 0 ? 0 : undefined }
     }
     /* Ask for the saved row back: the row rules can turn a save away by saving nothing, with no error. */
     const saved =
       change.table === 'settings'
-        ? await cloud.from('settings').update(change.row).eq('id', true).select('id')
-        : await cloud.from(change.table).upsert(change.row).select('id')
+        ? await client.from('settings').update(change.row).eq('id', true).select('id')
+        : await client.from(change.table).upsert(change.row).select('id')
     return { status: saved.status, error: saved.error, rows: saved.data?.length ?? 0 }
   } catch {
     return NO_ANSWER
@@ -237,7 +236,7 @@ async function flush() {
   let refused = false
   try {
     for (let next = pending[0]; next; next = pending[0]) {
-      const outcome = outcomeOf(await send(next))
+      const outcome = outcomeOf(await send(cloud, next))
       if (outcome === 'retry') {
         retry = setTimeout(() => void flush(), RETRY_MS)
         break
@@ -258,9 +257,8 @@ async function flush() {
 }
 
 /** The role the household has allowed this account, read fresh in case it was set after sign-in. */
-async function allowedRole(): Promise<Role | null> {
-  if (!cloud) return null
-  const { data } = await cloud.auth.getUser()
+async function allowedRole(client: NonNullable<typeof cloud>): Promise<Role | null> {
+  const { data } = await client.auth.getUser()
   const allowed: unknown = data.user?.app_metadata.home_role
   return isRole(allowed) ? allowed : null
 }
@@ -282,7 +280,7 @@ async function findRole() {
   if (!isRole(role)) {
     if (error) return setAuth({ status: 'signedOut' })
     write(ROLE_KEY, null)
-    const allowed = await allowedRole()
+    const allowed = await allowedRole(cloud)
     if (userId === asked) setAuth({ status: 'needsRole', allowed })
     return
   }

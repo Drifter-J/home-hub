@@ -1,4 +1,4 @@
-import { expect, openPhone, test } from '../flow.ts'
+import { expect, openPhone, openPhoneWith, test } from '../flow.ts'
 import { serveLive } from '../live.ts'
 
 test('Home shows what to wear and the next trains', { tag: '@tutorial' }, async ({ page, step }) => {
@@ -90,5 +90,63 @@ test('Home hides weather and trains once they are out of date', async ({ page, c
   await step('Hours later', 'A forecast over three hours old is hidden too.', async () => {
     await page.clock.runFor('03:00:00')
     await expect(weather).toHaveText('Weather unavailable')
+  })
+})
+
+test('Home shows what is left of today', async ({ page, step }) => {
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const date = '2027-01-14'
+  const plan = (title: string, start?: number, end?: number) => ({ id: title, owner: 'both', title, date, start, end })
+  const todo = (title: string, due: string) => ({ id: title, list: 'jaye', title, due, createdAt: 1 })
+  await openPhoneWith(page, {
+    plans: [
+      plan('Cinema', 1200, 1320),
+      plan('Breakfast', 480, 540),
+      plan('Lunch', 720, 780),
+      plan('Recycling'),
+      plan('Holiday'),
+      plan('Yoga', 600, 660),
+    ],
+    todos: [todo('Water the plants', date), todo('Post the parcel', '2027-01-12')],
+  })
+
+  await step('Plans', 'All-day plans first, then by time. Finished ones are gone, and three are shown.', async () => {
+    const plans = page.getByRole('link', { name: 'Today’s plans, open the calendar' }).getByRole('paragraph')
+    await expect(plans).toHaveText(['RecyclingAll day', 'HolidayAll day', 'YogaNow', '+2 more today'])
+  })
+
+  await step('To-dos', 'The most overdue is first, and says how late it is.', async () => {
+    const due = page.getByRole('region', { name: 'Due today' }).getByRole('listitem')
+    await expect(due).toHaveText(['Post the parcel2 days lateJaye', 'Water the plantsTodayJaye'])
+  })
+})
+
+test('Home shows the time of the next plan', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const plan = { id: 'a', owner: 'both', title: 'Lunch', date: '2027-01-14', start: 720, end: 780 }
+  await openPhoneWith(page, { plans: [plan] })
+  await expect(page.getByRole('link', { name: 'Today’s plans, open the calendar' })).toHaveText('Lunch12:00')
+})
+
+test.describe('when a line has a fault', () => {
+  test.use({ live: 'suspended' })
+
+  test('Home says why there are no trains', async ({ page }) => {
+    await openPhone(page)
+    const trains = page.getByRole('region', { name: 'Trains' })
+    await expect(trains.getByText('East Acton')).toContainText('No service while we fix a signal failure.')
+    /* TfL gave no reason for this one. */
+    await expect(trains.getByText('Acton Central')).toContainText('No trains')
+  })
+})
+
+test.describe('when the lines have closed for the night', () => {
+  test.use({ live: 'closed' })
+
+  test('Home doesn’t call it a fault', async ({ page }) => {
+    await openPhone(page)
+    const trains = page.getByRole('region', { name: 'Trains' })
+    await expect(trains.getByText('No trains listed')).toHaveCount(2)
+    await expect(trains.getByText('Service ended')).toHaveCount(2)
   })
 })

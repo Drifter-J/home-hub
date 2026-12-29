@@ -3,7 +3,7 @@ import { addEntry, gapMessage, readLog } from './healthLog'
 import { clock, placePlans, type Plan } from '@/shared/lanes'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { isWallOn } from './schedule'
-import { defaultRotation, fitScale, parseRotation } from './stage'
+import { defaultRotation, fitScale, nextRotation, parseRotation } from './stage'
 
 const at = (h: number, m: number, s = 0) => new Date(2027, 0, 14, h, m, s)
 const plan = (title: string, start: number, end: number): Plan => ({ title, start, end, owner: 'jaye' })
@@ -40,6 +40,8 @@ describe('rotation', () => {
     expect(fitScale(1920, 1080, 90)).toBe(1)
     expect(fitScale(1920, 1080, 0)).toBeCloseTo(0.5625)
   })
+  it('turns upright, one way, then the other', () =>
+    expect(([0, 90, 270] as const).map(nextRotation)).toEqual([90, 270, 0]))
   it('ignores a rotation it does not know', () => expect(parseRotation('45')).toBeNull())
 })
 
@@ -77,6 +79,7 @@ describe('health log', () => {
   })
   it('survives a damaged log', () => {
     expect(readLog('{oops')).toEqual([])
+    expect(readLog('{"at":1}')).toEqual([])
     expect(readLog('[{"at":1,"what":"x"},{"at":"no"}]')).toEqual([{ at: 1, what: 'x' }])
   })
   it('does not grow for ever', () => {

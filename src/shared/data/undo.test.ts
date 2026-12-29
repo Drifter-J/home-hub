@@ -53,6 +53,11 @@ describe('undo', () => {
     expect(result.settings).toBe(after.settings)
   })
 
+  it('changes nothing when a list was only copied', () => {
+    const now: HubData = { ...before, todos: [a, b, todo('c')] }
+    expect(undoChange(now, before, { ...before, todos: [a, b] }).todos).toBe(now.todos)
+  })
+
   it('puts settings back only when settings were what changed', () => {
     const settings = { ...EMPTY.settings, wakeMinutes: 30 }
     expect(undoChange({ ...before, settings }, before, { ...before, settings }).settings).toBe(before.settings)

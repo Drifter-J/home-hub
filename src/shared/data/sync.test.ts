@@ -1,0 +1,375 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackListeners } from '../../../tests/units/listeners'
+import type { Answer, Asked } from '../../../tests/units/supabase'
+import type { Todo } from './types'
+
+let forget = () => {}
+const pretend = await vi.hoisted(() => import('../../../tests/units/supabase'))
+vi.mock('@supabase/supabase-js', () => pretend)
+const { server, ok, offline, refused } = pretend
+
+/** Sharing changes with the other phone and the wall, against a pretend Supabase. */
+const JAYE = { user: { id: 'u1', email: 'someone@example.com' } }
+const todo = (id: string, title = id): Todo => ({ id, list: 'both', title, createdAt: 1000 })
+const row = (id: string, title = id) => ({ id, list: 'both', title, created_at: new Date(1000).toISOString() })
+const retried = 15_000
+
+const settle = (ms = 1) => act(() => vi.advanceTimersByTimeAsync(ms))
+/** What a screen using this hook would show now. */
+const now = <T>(hook: () => T): T => renderHook(hook).result.current
+
+async function load() {
+  const store = await import('./store')
+  const titles = () => now(() => store.useHub((d) => d.todos)).map((t) => t.title)
+  const add = (item: Todo) => {
+    let kept = false
+    act(() => void (kept = store.updateHub((old) => ({ ...old, todos: [...old.todos, item] }))))
+    return kept
+  }
+  const remove = (id: string) =>
+    act(() => void store.updateHub((old) => ({ ...old, todos: old.todos.filter((t) => t.id !== id) })))
+  const sent = () => server.asked.filter((asked) => asked.verb !== 'select')
+  return { store, titles, add, remove, sent }
+}
+
+/** Opens the app signed in, with the role its account has. */
+async function open(role: string | null = 'jaye', todos: unknown[] = []) {
+  const app = await load()
+  server.rows.members = role && { role }
+  server.rows.todos = todos
+  server.session(JAYE)
+  await settle()
+  return app
+}
+
+/** An answer that comes when the test says so. */
+function later() {
+  let give = (_answer: Answer) => {}
+  const answer = new Promise<Answer>((resolve) => (give = resolve))
+  return { answer, give }
+}
+const only = (table: string, verb: Asked['verb'], answer: Answer | Promise<Answer>) => (asked: Asked) =>
+  asked.table === table && asked.verb === verb ? answer : undefined
+
+beforeEach(() => {
+  vi.resetModules()
+  pretend.reset()
+  forget = trackListeners()
+  vi.useFakeTimers()
+  localStorage.clear()
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://example.test')
+  vi.stubEnv('VITE_SUPABASE_KEY', 'placeholder')
+  vi.stubEnv('VITE_LOCAL_ONLY', '')
+})
+afterEach(() => {
+  forget()
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+describe('sending changes', () => {
+  it('sends a change as soon as it is made', async () => {
+    const { store, add, sent } = await open()
+    expect(add(todo('a'))).toBe(true)
+    expect(now(store.useSync).waiting).toBe(1)
+    await settle()
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+    expect(sent()).toMatchObject([{ table: 'todos', verb: 'upsert', row: { id: 'a' } }])
+  })
+
+  it('sends settings to the one row that holds them', async () => {
+    const { store, sent } = await open()
+    act(() => void store.updateHub((old) => ({ ...old, settings: { ...old.settings, wakeMinutes: 30 } })))
+    await settle()
+    expect(sent()).toMatchObject([{ table: 'settings', verb: 'update', row: { wake_minutes: 30 } }])
+  })
+
+  it('sends nothing when nothing changed', async () => {
+    const { store, sent } = await open()
+    expect(store.updateHub((old) => ({ ...old }))).toBe(true)
+    await settle()
+    expect(sent()).toEqual([])
+  })
+
+  it('keeps a change made offline and tries again', async () => {
+    const { store, titles, add } = await open()
+    server.answer = only('todos', 'upsert', offline)
+    add(todo('a'))
+    await settle()
+    expect(now(store.useSync).waiting).toBe(1)
+    expect(titles()).toEqual(['a'])
+    server.answer = () => undefined
+    await settle(retried)
+    expect(now(store.useSync).waiting).toBe(0)
+  })
+
+  it('keeps a change when asking fails outright', async () => {
+    const { store, add } = await open()
+    server.answer = (asked) => {
+      if (asked.verb === 'upsert') throw new Error('Load failed')
+      return undefined
+    }
+    add(todo('a'))
+    await settle()
+    expect(now(store.useSync).waiting).toBe(1)
+  })
+
+  it('sends what was waiting when the app was closed', async () => {
+    const change = { table: 'todos', kind: 'save', id: 'a', row: row('a') }
+    localStorage.setItem('hub-pending-v1', JSON.stringify([change]))
+    const { sent } = await open()
+    expect(sent()).toMatchObject([{ table: 'todos', verb: 'upsert', row: { id: 'a' } }])
+  })
+
+  it.each(['{oops', '{"not":"a list"}'])(
+    'starts with an empty queue if the saved one is damaged: %s',
+    async (saved) => {
+      localStorage.setItem('hub-pending-v1', saved)
+      const { store } = await open()
+      expect(now(store.useSync).waiting).toBe(0)
+    },
+  )
+
+  it.each([
+    ['the database says no', 'refused'],
+    ['the row rules quietly save nothing', 'nothing'],
+  ])('undoes a change and says so when %s', async (_name, how) => {
+    const { store, titles, add } = await open('jaye', [row('old')])
+    server.answer = only('todos', 'upsert', how === 'refused' ? refused : ok(null))
+    add(todo('a'))
+    expect(titles()).toEqual(['old', 'a'])
+    await settle()
+    expect(titles()).toEqual(['old'])
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: 'A change couldn’t be saved, so it was undone.' })
+  })
+})
+
+describe('sending a delete', () => {
+  it('removes the row', async () => {
+    const { store, remove, sent } = await open('jaye', [row('a')])
+    remove('a')
+    await settle()
+    expect(sent()).toMatchObject([{ table: 'todos', verb: 'delete' }])
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+  })
+
+  it('is happy if the other phone already deleted it', async () => {
+    const { store, remove } = await open('jaye', [row('a')])
+    server.rows.todos = []
+    server.answer = only('todos', 'delete', ok([]))
+    remove('a')
+    await settle()
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+  })
+
+  it('brings the item back if the row rules kept it', async () => {
+    const { store, titles, remove } = await open('jaye', [row('a')])
+    server.answer = only('todos', 'delete', ok([]))
+    remove('a')
+    await settle()
+    expect(titles()).toEqual(['a'])
+    expect(now(store.useSync).problem).toMatch('undone')
+  })
+
+  it('tries again if it can’t tell whether the row is still there', async () => {
+    const { store, remove } = await open('jaye', [row('a')])
+    server.answer = ({ verb }) => (verb === 'delete' ? ok([]) : offline)
+    remove('a')
+    await settle()
+    expect(now(store.useSync)).toEqual({ waiting: 1, problem: null })
+  })
+})
+
+describe('fetching everything', () => {
+  it('shows what the database has, without any damaged rows', async () => {
+    const { store, titles } = await load()
+    Object.assign(server.rows, { members: { role: 'jaye' }, todos: [row('a'), { id: 'bad' }], plans: null })
+    server.rows.settings = { wall_times: [], wake_minutes: 30 }
+    server.session(JAYE)
+    await settle()
+    expect(titles()).toEqual(['a'])
+    expect(now(() => store.useHub((d) => d.plans))).toEqual([])
+    expect(now(() => store.useHub((d) => d.settings))).toEqual({ wallTimes: [], wakeMinutes: 30 })
+  })
+
+  it('keeps the copy on this device if any part fails', async () => {
+    const { titles } = await open('jaye', [row('a')])
+    server.rows.todos = []
+    server.answer = only('plans', 'select', offline)
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(titles()).toEqual(['a'])
+  })
+
+  it('keeps a change that was saved while the fetch was on its way', async () => {
+    const { titles, add } = await open()
+    const slow = later()
+    server.answer = only('todos', 'select', slow.answer)
+    dispatchEvent(new Event('online'))
+    await settle()
+    add(todo('mine'))
+    await settle()
+    slow.give(ok([row('theirs')]))
+    await settle()
+    expect(titles()).toEqual(['theirs', 'mine'])
+  })
+
+  it.each([
+    ['back in front', false, 1],
+    ['put away', true, 0],
+  ])('happens when the app is %s: %s', async (_name, hidden, times) => {
+    await open()
+    server.asked.length = 0
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(server.asked.filter((asked) => asked.table === 'todos')).toHaveLength(times)
+  })
+
+  it('does nothing when nobody is signed in', async () => {
+    await load()
+    server.session(null)
+    await settle()
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(server.asked).toEqual([])
+  })
+
+  it('never asks for Money on the wall, which can’t change anything either', async () => {
+    const { store, add } = await open('wall')
+    expect(server.asked.map((asked) => asked.table)).toContain('todos')
+    expect(server.asked.map((asked) => asked.table)).not.toContain('money')
+    expect(add(todo('a'))).toBe(false)
+    expect(now(store.useMe)).toBeNull()
+  })
+})
+
+describe('live updates', () => {
+  it('shows what the other phone adds and deletes', async () => {
+    const { titles } = await open()
+    act(() => void server.live('todos', { eventType: 'INSERT', new: row('a') }))
+    expect(titles()).toEqual(['a'])
+    act(() => void server.live('todos', { eventType: 'INSERT', new: { title: 'no id' } }))
+    expect(titles()).toEqual(['a'])
+    act(() => void server.live('todos', { eventType: 'DELETE', old: { id: 'a' } }))
+    expect(titles()).toEqual([])
+  })
+
+  it('lets our own unsent change win for now', async () => {
+    const { store, titles, add } = await open()
+    server.answer = () => offline
+    add(todo('a', 'mine'))
+    act(() => void store.updateHub((old) => ({ ...old, settings: { ...old.settings, wakeMinutes: 30 } })))
+    await settle()
+    act(() => {
+      server.live('todos', { eventType: 'UPDATE', new: row('a', 'theirs') })
+      server.live('settings', { eventType: 'UPDATE', new: { wake_minutes: 5 } })
+    })
+    expect(titles()).toEqual(['mine'])
+    expect(now(() => store.useHub((d) => d.settings.wakeMinutes))).toBe(30)
+  })
+
+  it('takes new settings, but not damaged ones', async () => {
+    const { store } = await open()
+    const minutes = () => now(() => store.useHub((d) => d.settings.wakeMinutes))
+    act(() => void server.live('settings', { new: { wall_times: [], wake_minutes: 5 } }))
+    expect(minutes()).toBe(5)
+    act(() => void server.live('settings', { new: null }))
+    expect(minutes()).toBe(5)
+  })
+
+  it('fetches again after the connection drops and comes back', async () => {
+    const { titles } = await open()
+    server.connection('SUBSCRIBED')
+    await settle()
+    server.rows.todos = [row('missed')]
+    server.connection('CHANNEL_ERROR')
+    await settle()
+    expect(titles()).toEqual([])
+    server.connection('SUBSCRIBED')
+    await settle()
+    expect(titles()).toEqual(['missed'])
+  })
+})
+
+describe('who this is', () => {
+  it('opens offline as who it was last time', async () => {
+    localStorage.setItem('hub-role', 'meldee')
+    const { store } = await load()
+    server.answer = () => offline
+    server.session(JAYE)
+    await settle()
+    expect(now(store.useMe)).toBe('meldee')
+    expect(now(store.useEmail)).toBe('someone@example.com')
+  })
+
+  it('asks for sign-in if it is offline and was never used', async () => {
+    const { store } = await load()
+    server.answer = () => offline
+    server.session(JAYE)
+    await settle()
+    expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+  })
+
+  it('carries on when the same sign-in is renewed', async () => {
+    await open()
+    server.asked.length = 0
+    server.session({ user: { id: JAYE.user.id } })
+    await settle()
+    expect(server.asked).toEqual([])
+  })
+
+  it('forgets what someone may be if they sign out before it is known', async () => {
+    let answer = () => {}
+    server.userKnown = () => new Promise<void>((resolve) => (answer = resolve))
+    const { store } = await open(null)
+    server.session(null)
+    await settle()
+    answer()
+    await settle()
+    expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+  })
+
+  it('listens once, even if the role is confirmed again', async () => {
+    const { store } = await open()
+    await act(() => store.claimRole('jaye'))
+    expect(server.channels).toBe(1)
+  })
+
+  it('stays signed out if that happens while a role is being taken', async () => {
+    const { store } = await open(null)
+    server.session(null)
+    await settle()
+    await act(() => store.claimRole('jaye'))
+    expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+  })
+})
+
+describe('without online accounts', () => {
+  beforeEach(() => vi.stubEnv('VITE_LOCAL_ONLY', '1'))
+
+  it('has nothing to sign in to', async () => {
+    const { store } = await load()
+    expect(await store.signIn('someone@example.com', 'x')).toBeNull()
+    expect(await store.claimRole('jaye')).toBeNull()
+    await store.signOut()
+    expect(now(store.useAuth)).toEqual({ status: 'local' })
+  })
+
+  it('says when a change can’t be kept, because storage is full or blocked', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full')
+    })
+    await load()
+    const { saveTodo } = await import('@/phone/actions')
+    const say = vi.fn<(text: string) => void>()
+    act(() => saveTodo({ list: 'both', title: 'Water the plants' }, say, 'Added'))
+    expect(say.mock.calls).toEqual([['Couldn’t save on this phone']])
+  })
+})

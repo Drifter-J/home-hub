@@ -6,6 +6,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run dev`: local development
 - `npm run check`: lint, formatting, tests, build. Run it before calling work finished.
 - `npm run test:browser`: runs the flows in `tests/flows/`, which use the app in a browser the way a person would, phone and wall. Data stays in the test browser, and weather and trains are answered by the tests. Run it after changing screens.
+- `npm run coverage`: runs the flows, then the unit tests, and counts what the two cover together. It fails below 100% of `src/`. Run it after changing `src/`.
 - `npm run tutorial`: replays the flows marked `@tutorial` slowly and saves each as a video in `tutorials/`, with one page, `tutorials/tutorials.html`, that plays them all.
 - `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
@@ -24,6 +25,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `src/index.css`: every colour and shared design value.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains. Flows find things by their role and name, as a person would, not by class names.
+- `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
 - `design/`: approved mockups. Match them. `design/user-flows.html` is the main one. They are references, not code to copy.
 
 ## Database
@@ -44,6 +46,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - Ask before adding a dependency. Say what it saves and what it costs in size.
 - Keep every package, React included, on its latest stable version. Run `npm outdated` at the start of each step and update before building, then run the checks. No beta or canary versions.
 - Words on screen are plain British English. Times are 24-hour. Weeks start on Monday.
+- Each behaviour is tested once. What a person can do is a flow; what they can't cause on demand, such as a refused save or a lost connection, is a unit test. Never repeat one in the other to raise coverage.
 - A change to what a screen does changes its flow in `tests/flows/` in the same commit. A new thing a person can do gets a flow, written in `step`s whose title and description make sense on a tutorial card.
 
 ## Rules

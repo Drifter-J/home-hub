@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, test } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, test } from '../flow.ts'
 
 test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -48,4 +48,55 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
     await expect(page.getByText('Everything is saved on this device only.')).toBeVisible()
     await expectFitsPhone(page)
   })
+})
+
+test('set the wall’s times by hand', async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/more')
+  const from = page.getByLabel('From')
+  const until = page.getByLabel('Until')
+  const remove = page.getByRole('button', { name: 'Remove this time' })
+  const backwards = page.getByText('An end needs to be after its start, or that time is ignored.')
+
+  await step('Change a time', 'Each time is kept as soon as you leave it.', async () => {
+    await from.first().fill('06:45')
+    await from.first().blur()
+    await until.first().fill('08:15')
+    await until.first().blur()
+    await page.reload()
+    await expect(from.first()).toHaveValue('06:45')
+    await expect(until.first()).toHaveValue('08:15')
+    /* The evening is as it was. */
+    await expect(from.nth(1)).toHaveValue('17:30')
+  })
+
+  await step('A slip', 'An end before its start is pointed out. An empty time changes nothing.', async () => {
+    await until.first().fill('05:00')
+    await until.first().blur()
+    await expect(backwards).toBeVisible()
+    await until.first().fill('08:00')
+    await until.first().blur()
+    await expect(backwards).toBeHidden()
+    await from.first().fill('')
+    await from.first().blur()
+    await until.first().fill('')
+    await until.first().blur()
+    await page.reload()
+    await expect(from.first()).toHaveValue('06:45')
+    await expect(until.first()).toHaveValue('08:00')
+  })
+
+  await step('No times at all', 'The wall then stays off until someone touches it.', async () => {
+    await remove.first().click()
+    await remove.click()
+    await expect(page.getByText('No times set, so the wall stays off until someone wakes it.')).toBeVisible()
+  })
+})
+
+test('hand the phone to the other person', async ({ page }) => {
+  await openPhoneWith(page, {}, '/#/more')
+  const who = page.getByRole('group', { name: 'Who is using this phone' })
+  await who.getByRole('button', { name: 'Meldee' }).click()
+  await expect(who.getByRole('button', { name: 'Meldee' })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(who.getByRole('button', { name: 'Meldee' })).toHaveAttribute('aria-pressed', 'true')
 })

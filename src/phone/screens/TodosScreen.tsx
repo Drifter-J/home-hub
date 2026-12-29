@@ -181,10 +181,7 @@ function ListPage({ list, todos, now }: { list: TodoList | 'today'; todos: Todo[
   const [openId, setOpenId] = useState<string | null>(null)
   const today = isoDate(now)
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const shown =
-    list === 'today'
-      ? dueTodayOrLate(todos, today).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
-      : forList(todos, list, startOfToday)
+  const shown = list === 'today' ? dueTodayOrLate(todos, today) : forList(todos, list, startOfToday)
   const open = todos.find((t) => t.id === openId)
   return (
     <>

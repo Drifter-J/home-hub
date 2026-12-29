@@ -31,6 +31,7 @@ type Draft = Omit<Plan, 'id'> & { id?: string }
 
 function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const say = useSay()
+  const { id } = draft
   const [title, setTitle] = useState(draft.title)
   const [owner, setOwner] = useState<Owner>(draft.owner)
   const [date, setDate] = useState(draft.date)
@@ -43,13 +44,13 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const save = () => {
     if (!ready) return
     const plan: Draft = {
-      ...(draft.id && { id: draft.id }),
+      ...(id && { id }),
       title: title.trim(),
       owner,
       date,
       ...(!allDay && { start: toMinutes(start), end: toMinutes(end) }),
     }
-    savePlan(plan, say, draft.id ? 'Plan saved' : 'Plan added')
+    savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
     onClose()
   }
 
@@ -100,14 +101,14 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       )}
       {!allDay && !endsAfter && <p className="text-sm text-muted-foreground">The end needs to be after the start.</p>}
       <div className="flex gap-2">
-        {draft.id && (
+        {id && (
           <Button
             type="button"
             variant="outline"
             size="touch"
             className="flex-1"
             onClick={() => {
-              if (draft.id) deletePlan(draft.id, say, 'Plan deleted')
+              deletePlan(id, say, 'Plan deleted')
               onClose()
             }}
           >
@@ -138,7 +139,8 @@ export function CalendarScreen({ me }: { me: Owner }) {
   )
   const placed = placePlans(
     timed.map((p) => ({
-      title: p.id,
+      stored: p,
+      title: p.title,
       owner: p.owner,
       start: Math.max(p.start / 60, FIRST_HOUR),
       end: Math.max(p.end / 60, FIRST_HOUR + 0.5),
@@ -262,11 +264,10 @@ export function CalendarScreen({ me }: { me: Owner }) {
         ))}
         <div className="pointer-events-none absolute inset-y-0 right-0 left-11">
           {placed.map(({ plan, left, width, more }) => {
-            const stored = timed.find((p) => p.id === plan.title)
-            if (!stored) return null
+            const { stored } = plan
             return (
               <button
-                key={`${plan.title}-${more ?? 0}`}
+                key={`${stored.id}-${more ?? 0}`}
                 type="button"
                 onClick={() => setDraft(stored)}
                 className={cn(
