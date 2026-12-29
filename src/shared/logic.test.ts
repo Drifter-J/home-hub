@@ -6,7 +6,7 @@ import type { MoneyEntry, Todo } from './data/types'
 import { isHomeAddress } from './homeAddress'
 import { clockFromMinutes, daysBetween, isIsoDate, isoDate } from './dates'
 import { parseArrivals, parseStatus, STATIONS } from './live/trains'
-import { retryDelay } from './live/useLive'
+import { retryDelay, untilDue } from './live/useLive'
 import { advise, icon, parseWeather, pickSlots, type Hour } from './live/weather'
 
 const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
@@ -376,6 +376,16 @@ describe('trying again after a failed fetch', () => {
     expect(retryDelay(30, 20 * 60_000)).toBe(20 * 60_000)
     expect(retryDelay(3, 30_000)).toBe(30_000)
   })
+})
+
+describe('opening a screen with live values again', () => {
+  const every = 30_000
+  it('asks at once when there is nothing yet, or it is due', () =>
+    expect([untilDue(0, 1_000_000, every), untilDue(1_000_000, 1_030_000, every)]).toEqual([0, 0]))
+  it('waits out the rest when it was fetched a moment ago', () =>
+    expect(untilDue(1_000_000, 1_010_000, every)).toBe(20_000))
+  it('never waits longer than usual if the clock was put back', () =>
+    expect(untilDue(9_000_000, 1_000_000, every)).toBe(every))
 })
 
 describe('a share typed by hand', () => {
