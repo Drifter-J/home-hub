@@ -138,6 +138,7 @@ const landed = (change: Change) => landing.forEach((list) => list.push(change))
 /** Fetches everything this account may see, then puts what landed meanwhile and unsent changes on top. */
 async function loadAll() {
   if (!cloud || auth.status !== 'ready') return
+  const asked = userId
   const meanwhile: Change[] = []
   landing.add(meanwhile)
   try {
@@ -147,6 +148,8 @@ async function loadAll() {
       ...tables.map((table) => cloud.from(table).select('*')),
     ])
     if (settings.error || lists.some((list) => list.error)) return
+    /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
+    if (userId !== asked) return
     let next: HubData = { ...EMPTY, settings: settingsFromRow(settings.data) ?? data.settings }
     tables.forEach((table, i) => {
       const rows: unknown[] = lists[i]?.data ?? []
@@ -264,12 +267,17 @@ async function allowedRole(): Promise<Role | null> {
 
 async function findRole() {
   if (!cloud || !userId) return
+  const asked = userId
   const { data: row, error } = await cloud.from('members').select('role').eq('user_id', userId).maybeSingle()
+  /* Signed out while waiting: the answer is about someone who has left. */
+  if (userId !== asked) return
   /* Offline at start-up: carry on as who we were last time, with the copy saved here. */
   const role: unknown = error ? read(ROLE_KEY) : row?.role
   if (!isRole(role)) {
     if (error) return setAuth({ status: 'signedOut' })
-    return setAuth({ status: 'needsRole', allowed: await allowedRole() })
+    const allowed = await allowedRole()
+    if (userId === asked) setAuth({ status: 'needsRole', allowed })
+    return
   }
   write(ROLE_KEY, role)
   setAuth({ status: 'ready', role })
