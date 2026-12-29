@@ -37,5 +37,13 @@
     "tests/security",
     "dist-test",
     "dist-test-sync"
+  ],
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
   ]
 }

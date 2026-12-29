@@ -38,7 +38,8 @@ export type AuthState =
   | { status: 'local' }
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'needsRole' }
+  /** Signed in, with no role yet. `allowed` is the one role this account may take, if any. */
+  | { status: 'needsRole'; allowed: Role | null }
   | { status: 'ready'; role: Role }
 
 export interface SyncState {
@@ -254,12 +255,23 @@ async function flush() {
   if (refused) await loadAll()
 }
 
+/** The role the household has allowed this account, read fresh in case it was set after sign-in. */
+async function allowedRole(): Promise<Role | null> {
+  if (!cloud) return null
+  const { data } = await cloud.auth.getUser()
+  const allowed: unknown = data.user?.app_metadata.home_role
+  return isRole(allowed) ? allowed : null
+}
+
 async function findRole() {
   if (!cloud || !userId) return
   const { data: row, error } = await cloud.from('members').select('role').eq('user_id', userId).maybeSingle()
   /* Offline at start-up: carry on as who we were last time, with the copy saved here. */
   const role: unknown = error ? read(ROLE_KEY) : row?.role
-  if (!isRole(role)) return setAuth({ status: error ? 'signedOut' : 'needsRole' })
+  if (!isRole(role)) {
+    if (error) return setAuth({ status: 'signedOut' })
+    return setAuth({ status: 'needsRole', allowed: await allowedRole() })
+  }
   write(ROLE_KEY, role)
   setAuth({ status: 'ready', role })
   listen()
@@ -357,7 +369,11 @@ export async function claimRole(role: Role): Promise<string | null> {
   if (!cloud) return null
   const { error } = await cloud.rpc('claim_role', { wanted: role })
   if (error)
-    return error.code === '23505' ? 'Another account already has that one.' : 'Couldn’t set that up. Try again.'
+    return error.code === '23505'
+      ? 'Another account already has that one.'
+      : error.code === '42501'
+        ? 'This account isn’t allowed that one.'
+        : 'Couldn’t set that up. Try again.'
   await findRole()
   return null
 }

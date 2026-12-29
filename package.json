@@ -16,6 +16,7 @@
     "test:browser": "sh tests/browser/run.sh",
     "test:locks": "node tests/security/locks.mjs",
     "test:sync": "sh tests/browser/run-sync.sh",
+    "allow-role": "node scripts/allow-role.mjs",
     "deploy": "npm run check && npx wrangler deploy"
   },
   "dependencies": {

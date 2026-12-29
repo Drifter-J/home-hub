@@ -8,6 +8,7 @@ A shared home app for two people: a phone web app and a view-only wall screen.
 - `npm run test:browser`: drives the app in Chrome, phone then wall, with data kept in the test browser. Run it after changing screens.
 - `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
+- `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
 - `npm run format`: fix formatting
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 - `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
@@ -26,6 +27,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 ## Database
 - Every change to tables or rules is a new file in `supabase/migrations/`, applied with `npx supabase db push --remote --yes`. Never edit one that has been applied.
 - New tables are closed until a migration grants access and adds row rules. Then add checks for them to `tests/security/locks.mjs`.
+- An account can only take the role set as `home_role` in its app metadata, and each role is held by one account. Test accounts are added as members with `test: true`, which is how they can share a role with the real household.
 - `supabase/config.jsonc` lists only the settings we manage. Preview with `npx supabase config diff` before `config push`.
 - Supabase commands that take typed input hang here. Add `</dev/null`, and write migration files directly.
 - The secret key is fetched by the tests at run time. It is never written to a file.
