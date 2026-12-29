@@ -17,6 +17,7 @@
     "tutorial": "TUTORIAL=1 playwright test --grep @tutorial && node tests/flows/tutorial-page.mjs",
     "test:locks": "node tests/security/locks.mjs",
     "test:sync": "sh tests/browser/run-sync.sh",
+    "prepare": "sh scripts/install-hooks.sh",
     "allow-role": "node scripts/allow-role.mjs",
     "deploy": "npm run check && npx wrangler deploy"
   },
