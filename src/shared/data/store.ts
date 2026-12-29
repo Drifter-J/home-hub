@@ -165,9 +165,8 @@ function listen() {
   if (!cloud || channel) return
   let joinedBefore = false
   const live = cloud.channel('hub')
-  /* The wall does not listen for money at all, so not even the ids of deleted entries reach it. */
-  const isWall = auth.status === 'ready' && auth.role === 'wall'
-  for (const table of TABLES.filter((t) => t !== 'money' || !isWall)) {
+  /* Money is not sent live at all, because deletes would reach the wall too. It arrives with loadAll. */
+  for (const table of TABLES.filter((t) => t !== 'money')) {
     live.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
       const row: Record<string, unknown> = payload.eventType === 'DELETE' ? payload.old : payload.new
       const id = row.id

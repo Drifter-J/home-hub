@@ -253,6 +253,38 @@ try {
     refused(await wall.from('settings').update({ wake_minutes: 99 }).eq('id', true).select()),
   )
 
+  // 5. Live updates: the wall hears about to-dos, but nothing at all about money, not even deletes.
+  // Two channels: once money is out of live updates, a channel that also asks for money hears nothing.
+  const heard = []
+  const join = (table) =>
+    new Promise((resolve) => {
+      const channel = wall
+        .channel(`locks-${table}-${id()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table }, (p) => heard.push(`${table} ${p.eventType}`))
+      channel.subscribe((status) => status !== 'SUBSCRIBED' || resolve(channel))
+      setTimeout(() => resolve(channel), 15_000)
+    })
+  const channels = [await join('todos'), await join('money')]
+  // Listening starts a moment after joining, so add to-dos until one is heard. Only then is a
+  // silence about money worth anything.
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  for (let i = 0; i < 10 && !heard.includes('todos INSERT'); i++) {
+    await admin.from('todos').insert(todo()).throwOnError()
+    for (let j = 0; j < 4 && !heard.includes('todos INSERT'); j++) await sleep(500)
+  }
+  check('wall hears a new to-do live', heard.includes('todos INSERT'), JSON.stringify(heard))
+  const gone = expense()
+  await admin.from('money').insert(gone).throwOnError()
+  await admin.from('money').update({ pence: 102, share_jaye: 52 }).eq('id', gone.id).throwOnError()
+  await admin.from('money').delete().eq('id', gone.id).throwOnError()
+  await sleep(5000)
+  check(
+    'wall hears nothing about money, not even a delete',
+    !heard.some((h) => h.startsWith('money')),
+    JSON.stringify(heard),
+  )
+  for (const channel of channels) await wall.removeChannel(channel)
+
   // Nothing above got through
   const after = await admin.from('todos').select('title').eq('id', seedTodo.id).single()
   check('the to-do is untouched', after.data?.title === LABEL, JSON.stringify(after.data))
