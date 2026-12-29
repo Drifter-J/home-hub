@@ -4,6 +4,8 @@ export interface Live<T> {
   value: T | null
   /** When `value` was last fetched successfully. */
   at: number
+  /** The latest try failed. Without this, and with no `value`, the first answer is still on its way. */
+  failed: boolean
 }
 
 const TIMEOUT_MS = 15_000 // 15 sec
@@ -30,7 +32,9 @@ const lastGood = new Map<unknown, Live<unknown>>()
  * so each screen decides how old is too old. `load` must be a stable function.
  */
 export function useLive<T>(load: (signal: AbortSignal) => Promise<T | null>, everyMs: number): Live<T> {
-  const [live, setLive] = useState(() => (lastGood.get(load) as Live<T> | undefined) ?? { value: null, at: 0 })
+  const [live, setLive] = useState(
+    () => (lastGood.get(load) as Live<T> | undefined) ?? { value: null, at: 0, failed: false },
+  )
 
   useEffect(() => {
     const stop = new AbortController()
@@ -41,6 +45,7 @@ export function useLive<T>(load: (signal: AbortSignal) => Promise<T | null>, eve
       /* Offline, or the service is down or sent nonsense. The old value stays, and its age shows. */
       if (stop.signal.aborted) return
       failures += 1
+      setLive((old) => (old.failed ? old : { ...old, failed: true }))
       retry = setTimeout(refresh, retryDelay(failures, everyMs))
     }
     const refresh = () => {
@@ -50,7 +55,7 @@ export function useLive<T>(load: (signal: AbortSignal) => Promise<T | null>, eve
         if (stop.signal.aborted) return
         if (value === null) return failed()
         failures = 0
-        const latest: Live<T> = { value, at: Date.now() }
+        const latest: Live<T> = { value, at: Date.now(), failed: false }
         lastGood.set(load, latest)
         setLive(latest)
       }, failed)

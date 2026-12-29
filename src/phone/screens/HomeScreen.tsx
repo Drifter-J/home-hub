@@ -89,12 +89,18 @@ export function HomeScreen() {
             <p className="text-sm text-muted-foreground">{advice.detail}</p>
           </>
         ) : (
-          <p className="text-muted-foreground">Weather unavailable</p>
+          <p className="text-muted-foreground">
+            {forecast || weather.failed ? 'Weather unavailable' : 'Loading the weather…'}
+          </p>
         )}
       </section>
 
       <section aria-label="Trains" className="py-2">
-        {!board && <p className="py-1 text-muted-foreground">Live train times paused</p>}
+        {!board && (
+          <p className="py-1 text-muted-foreground">
+            {trains.failed ? 'Live train times paused' : 'Loading train times…'}
+          </p>
+        )}
         {board &&
           STATIONS.map((station) => {
             const status = board.status[station.id]
