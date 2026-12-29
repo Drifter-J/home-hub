@@ -19,12 +19,18 @@ const FIRST_RETRY_MS = 10_000 // 10 sec
 /** After a failure, try again soon, then less often, but never slower than the usual pace. */
 export const retryDelay = (failures: number, everyMs: number) => Math.min(everyMs, FIRST_RETRY_MS * 2 ** (failures - 1))
 
+/** How long until a value fetched at `at` is due again. Never longer than the usual pace, even if the clock was changed. */
+export const untilDue = (at: number, now: number, everyMs: number) => Math.min(everyMs, Math.max(0, at + everyMs - now))
+
+/** The last good answer from each `load`, so a screen that is opened again has it at once and needn't ask again. */
+const lastGood = new Map<unknown, Live<unknown>>()
+
 /**
  * Keeps a value fresh from the internet. On failure it keeps the last good value and its time,
  * so each screen decides how old is too old. `load` must be a stable function.
  */
 export function useLive<T>(load: (signal: AbortSignal) => Promise<T | null>, everyMs: number): Live<T> {
-  const [live, setLive] = useState<Live<T>>({ value: null, at: 0 })
+  const [live, setLive] = useState(() => (lastGood.get(load) as Live<T> | undefined) ?? { value: null, at: 0 })
 
   useEffect(() => {
     const stop = new AbortController()
@@ -44,11 +50,15 @@ export function useLive<T>(load: (signal: AbortSignal) => Promise<T | null>, eve
         if (stop.signal.aborted) return
         if (value === null) return failed()
         failures = 0
-        setLive({ value, at: Date.now() })
+        const latest: Live<T> = { value, at: Date.now() }
+        lastGood.set(load, latest)
+        setLive(latest)
       }, failed)
     }
 
-    refresh()
+    const wait = untilDue(lastGood.get(load)?.at ?? 0, Date.now(), everyMs)
+    if (wait === 0) refresh()
+    else retry = setTimeout(refresh, wait)
     const timer = setInterval(refresh, everyMs)
     addEventListener('online', refresh)
     document.addEventListener('visibilitychange', refresh)
