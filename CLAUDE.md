@@ -42,3 +42,8 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - Keep every package, React included, on its latest stable version. Run `npm outdated` at the start of each step and update before building, then run the checks. No beta or canary versions.
 - Words on screen are plain British English. Times are 24-hour. Weeks start on Monday.
 
+## Rules
+More rules are in `.claude/rules/`. Read the one that covers what you are changing.
+- `react.md`: components, state, effects, loading, speed, accessibility, TypeScript and tests. Applies to `src/**/*.{ts,tsx}`.
+- `tailwind.md`: colour, class names, phone layout and the wall's fixed-size CSS. Applies to `src/**/*.{tsx,css}`.
+- `commits.md`: commit messages and pull request titles. Applies everywhere.
