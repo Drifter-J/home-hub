@@ -41,14 +41,17 @@ const refused = ({ data, error }) => !!error || data === null || data.length ===
 const allowed = ({ data, error }) => !error && Array.isArray(data) && data.length > 0
 
 const made = []
-async function account(role) {
+/** `role` makes it a member straight away; `allowed` only lets it claim that role itself. */
+async function account(role, allowed = null) {
   const email = `locks-test-${id()}@example.com`
   const password = randomBytes(24).toString('base64url')
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  const app_metadata = allowed ? { home_role: allowed } : {}
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata })
   if (error) throw error
   made.push(data.user.id)
   if (role) {
-    const added = await admin.from('members').insert({ user_id: data.user.id, role })
+    // Marked as a test account, so it can play a role the real household already holds.
+    const added = await admin.from('members').insert({ user_id: data.user.id, role, test: true })
     if (added.error) throw added.error
   }
   const client = createClient(url, publicKey, options)
@@ -110,6 +113,43 @@ try {
     ),
   )
   check('claiming an unknown role is refused', !!(await nobody.rpc('claim_role', { wanted: 'admin' })).error)
+  const notAllowed = (result) => result.error?.code === '42501'
+  check(
+    "account with no role allowed can't claim one",
+    notAllowed(await nobody.rpc('claim_role', { wanted: 'jaye' })),
+    JSON.stringify((await nobody.rpc('claim_role', { wanted: 'jaye' })).error),
+  )
+  await nobody.auth.updateUser({ data: { home_role: 'jaye' } })
+  check(
+    "account can't allow itself a role through its own details",
+    notAllowed(await nobody.rpc('claim_role', { wanted: 'jaye' })),
+  )
+
+  // 2b. An account allowed one role, but no member yet
+  const allowedMeldee = await account(null, 'meldee')
+  check(
+    "account allowed one role can't claim another",
+    notAllowed(await allowedMeldee.rpc('claim_role', { wanted: 'jaye' })),
+  )
+  check(
+    "account allowed the wall can't claim a person",
+    notAllowed(await (await account(null, 'wall')).rpc('claim_role', { wanted: 'meldee' })),
+  )
+  const allowedJaye = await account(null, 'jaye')
+  const second = await allowedJaye.rpc('claim_role', { wanted: 'jaye' })
+  check(
+    "an allowed role someone already holds can't be claimed",
+    second.error?.code === '23505',
+    JSON.stringify(second.error ?? second.data),
+  )
+  const realJaye = await admin.from('members').select('user_id').eq('role', 'jaye').eq('test', false).maybeSingle()
+  if (realJaye.data) {
+    const extra = await admin.auth.admin.createUser({ email: `locks-test-${id()}@example.com`, email_confirm: true })
+    if (extra.error) throw extra.error
+    made.push(extra.data.user.id)
+    const duplicate = await admin.from('members').insert({ user_id: extra.data.user.id, role: 'jaye' }).select()
+    check('even the admin key cannot give a second real account the same role', refused(duplicate))
+  }
 
   // 3. A person
   const person = await account('jaye')

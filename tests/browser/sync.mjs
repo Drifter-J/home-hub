@@ -33,7 +33,8 @@ async function account(role) {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
   if (error) throw error
   made.push(data.user.id)
-  await admin.from('members').insert({ user_id: data.user.id, role }).throwOnError()
+  // Marked as a test account, so it can play a role the real household already holds.
+  await admin.from('members').insert({ user_id: data.user.id, role, test: true }).throwOnError()
   return { email, password }
 }
 

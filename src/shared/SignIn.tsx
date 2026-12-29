@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { claimRole, signIn, signOut, useAuth, useEmail, type Role } from '@/shared/data/store'
+import { ownerName } from '@/shared/people'
 
 const field =
   'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring'
@@ -68,80 +69,62 @@ function SignInForm() {
   )
 }
 
-interface RoleChoice {
-  role: Role
-  label: string
-  /** Asked before going ahead, because the choice can only be changed in the Supabase dashboard. */
-  confirm: string
-}
-
-function ChooseRole({ choices, title, note }: { choices: RoleChoice[]; title: string; note: string }) {
+/** Says, once, which person or the wall this account is. Only the role the household allowed it is offered. */
+function ConfirmRole({ role, as }: { role: Role; as: 'phone' | 'wall' }) {
   const email = useEmail()
-  const [chosen, setChosen] = useState<RoleChoice | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const isWall = role === 'wall'
 
-  const claim = (role: Role) => {
+  const claim = () => {
     setBusy(true)
     claimRole(role)
       .catch(() => 'Something went wrong. Try again.')
       .then((message) => {
         setProblem(message)
         setBusy(false)
-        if (message) setChosen(null)
       })
   }
 
   return (
-    <Page title={title}>
+    <Page title={as === 'wall' ? 'Wall screen' : 'Who are you?'}>
       <p className="text-muted-foreground">
-        Signed in as <b className="text-foreground">{email ?? 'this account'}</b>. {note}
+        Signed in as <b className="text-foreground">{email ?? 'this account'}</b>.
       </p>
-      {chosen ? (
-        <>
-          <p>{chosen.confirm}</p>
-          <Button size="touch" className="h-14 text-lg" disabled={busy} onClick={() => claim(chosen.role)}>
-            Yes, that’s right
-          </Button>
-          <Button variant="outline" size="touch" disabled={busy} onClick={() => setChosen(null)}>
-            Go back
-          </Button>
-        </>
-      ) : (
-        choices.map((choice) => (
-          <Button key={choice.role} size="touch" className="h-14 text-lg" onClick={() => setChosen(choice)}>
-            {choice.label}
-          </Button>
-        ))
-      )}
+      <p>
+        {isWall
+          ? 'This account is set up to be the wall. It will only be able to look, and can never see Money.'
+          : `This account is set up to be ${ownerName[role]}.`}{' '}
+        It can’t be changed in the app.
+      </p>
+      <Button size="touch" className="h-14 text-lg" disabled={busy} onClick={claim}>
+        {isWall ? 'Set up the wall' : `Yes, I’m ${ownerName[role]}`}
+      </Button>
       <p className="min-h-6 text-sm" role="alert">
         {problem}
       </p>
-      {!chosen && (
-        <Button variant="outline" size="touch" onClick={() => void signOut()}>
-          Not you? Sign out
-        </Button>
-      )}
+      <Button variant="outline" size="touch" disabled={busy} onClick={() => void signOut()}>
+        Not you? Sign out
+      </Button>
     </Page>
   )
 }
 
-const PHONE_CHOICES: RoleChoice[] = [
-  {
-    role: 'meldee',
-    label: 'Meldee',
-    confirm: 'This account will be Meldee from now on. It can’t be changed in the app.',
-  },
-  { role: 'jaye', label: 'Jaye', confirm: 'This account will be Jaye from now on. It can’t be changed in the app.' },
-]
-const WALL_CHOICES: RoleChoice[] = [
-  {
-    role: 'wall',
-    label: 'Set this account up as the wall',
-    confirm:
-      'This account will only ever show the wall. It won’t be able to use the app as a person. Only do this with the account made for the wall, not your own.',
-  },
-]
+/** Signed in with an account that can't be used here: not allowed a role yet, or meant for the other screen. */
+function WrongAccount({ title, message }: { title: string; message: string }) {
+  const email = useEmail()
+  return (
+    <Page title={title}>
+      <p className="text-muted-foreground">
+        Signed in as <b className="text-foreground">{email ?? 'this account'}</b>.
+      </p>
+      <p>{message}</p>
+      <Button variant="outline" size="touch" onClick={() => void signOut()}>
+        Sign out
+      </Button>
+    </Page>
+  )
+}
 
 /**
  * Shows sign-in and first-time setup when they are needed, and `children` once the account is ready.
@@ -152,13 +135,27 @@ export function SignedIn({ as, children }: { as: 'phone' | 'wall'; children: Rea
   if (auth.status === 'local' || auth.status === 'ready') return children
   if (auth.status === 'loading') return null
   if (auth.status === 'signedOut') return <SignInForm />
-  return as === 'wall' ? (
-    <ChooseRole
-      choices={WALL_CHOICES}
-      title="Wall screen"
-      note="Use the account made for the wall. It will only be able to look, and can never see Money."
-    />
-  ) : (
-    <ChooseRole choices={PHONE_CHOICES} title="Who are you?" note="Choose who you are. You only do this once." />
-  )
+  const { allowed } = auth
+  if (!allowed)
+    return (
+      <WrongAccount
+        title="Not set up yet"
+        message="This account hasn’t been given a role yet. Whoever looks after the home hub needs to allow it one first."
+      />
+    )
+  if (as === 'wall' && allowed !== 'wall')
+    return (
+      <WrongAccount
+        title="Wall screen"
+        message={`This is ${ownerName[allowed]}’s account. Sign in with the account made for the wall.`}
+      />
+    )
+  if (as === 'phone' && allowed === 'wall')
+    return (
+      <WrongAccount
+        title="This is the wall’s account"
+        message="It can only be used on the wall screen. Sign in with your own account to use the app."
+      />
+    )
+  return <ConfirmRole role={allowed} as={as} />
 }
