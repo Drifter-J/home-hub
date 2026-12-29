@@ -14,7 +14,13 @@ const fake = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => {
   const request = (table: string) => {
     const answer = new Promise<Answer>((resolve) => fake.waiting.set(table, resolve))
-    const chain = Object.assign(answer, { select: () => chain, eq: () => chain, maybeSingle: () => answer })
+    const chain = Object.assign(answer, {
+      select: () => chain,
+      eq: () => chain,
+      order: () => chain,
+      range: () => answer,
+      maybeSingle: () => answer,
+    })
     return chain
   }
   const channel = { on: () => channel, subscribe: () => channel }
@@ -95,6 +101,21 @@ describe('starting up', () => {
   it('stays closed when nobody is signed in', async () => {
     saved.set('hub-role', 'jaye')
     expect(isReady(await start(null))).toBe(false)
+  })
+})
+
+describe('fetching', () => {
+  it('keeps asking until it has every plan, because the database sends at most 1000 at a time', async () => {
+    const row = (_: unknown, i: number) => ({ id: `p${i}`, owner: 'both', title: 'Plan', date: '2027-01-14' })
+    const plans = Array.from({ length: 1001 }, row)
+    await start(session)
+    await answer('members', { role: 'jaye' })
+    await answer('settings', null)
+    await answer('todos', [])
+    await answer('money', [])
+    await answer('plans', plans.slice(0, 1000))
+    await answer('plans', plans.slice(1000))
+    expect(JSON.parse(saved.get('hub-data-v1') ?? '{}').plans).toHaveLength(1001)
   })
 })
 
