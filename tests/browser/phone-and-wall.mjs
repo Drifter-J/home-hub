@@ -37,6 +37,10 @@ T('balance is 19.20 - 26 + 42',await J(`document.querySelector('p b.block')?.tex
 await click('+ Add expense');await type('What for','Bad');await type('Cost in pounds','12.345');T('refuses a bad amount',await J(`(${F})('Save').disabled`),true);await c('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await S(300);
 await click('Settle up');T('settle prefilled',await J(`[...document.querySelectorAll('input')].find(i=>i.closest('label')?.firstChild?.textContent.trim()==='Amount in pounds').value`),'35.20');await click('Record payment');
 T('settled',await has('You are all settled up'),true);T('money fits the phone',await wide(),true);
+// a long history, put in saved data and taken out again
+const kept=await J(`localStorage['hub-data-v1']`);await J(`(()=>{const d=JSON.parse(localStorage['hub-data-v1']);d.money=Array.from({length:8},(_,i)=>({kind:'payment',id:'old'+i,date:'2020-0'+(i+1)+'-01',createdAt:1,from:'jaye',pence:100}));localStorage['hub-data-v1']=JSON.stringify(d);location.reload()})()`);await S(900);
+const months=()=>J(`document.querySelectorAll('main section h2').length`);T('six months at first',await months(),6);await click('Show older');T('then the rest',[await months(),await has('Show older')],[8,false]);
+await J(`localStorage['hub-data-v1']=${JSON.stringify(kept)};location.reload()`);await S(900);
 // calendar
 const h=new Date().getHours(),hh=String(Math.min(h+1,22)).padStart(2,'0');
 await go('/#/calendar');await click('Add a plan');await type('Plan','Ramen night');await click('Both');await click('Save');

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { balanceFor, categoryIcon, formatPence, owedInFull, parseAmount, parseShare, splitEqually } from './data/money'
+import {
+  balanceFor,
+  byMonth,
+  categoryIcon,
+  formatPence,
+  owedInFull,
+  parseAmount,
+  parseShare,
+  splitEqually,
+} from './data/money'
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
@@ -68,6 +77,27 @@ describe('money', () => {
     expect(categoryIcon('Council tax')).toBe('🏠')
     expect(categoryIcon('Mystery')).toBe('🧾')
   })
+})
+
+describe('money by month', () => {
+  const paid = (id: string, date: string, createdAt: number): MoneyEntry => ({
+    kind: 'payment',
+    id,
+    date,
+    createdAt,
+    from: 'jaye',
+    pence: 100,
+  })
+  it('puts the newest month, day and entry first, and leaves the list it was given alone', () => {
+    const entries = [paid('a', '2026-11-30', 1), paid('b', '2026-12-01', 2), paid('c', '2026-12-01', 3)]
+    const months = byMonth(entries).map(([month, list]) => [month, list.map((e) => e.id)])
+    expect(months).toEqual([
+      ['2026-12', ['c', 'b']],
+      ['2026-11', ['a']],
+    ])
+    expect(entries.map((e) => e.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('has no months when there is no money', () => expect(byMonth([])).toEqual([]))
 })
 
 describe('dates', () => {
