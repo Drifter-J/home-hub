@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { claimRole, signIn, signOut, useAuth, useEmail, type Role } from '@/shared/data/store'
+import { claimRole, signIn, signOut, useEmail, type AuthState, type Role } from '@/shared/data/store'
 import { ownerName } from '@/shared/people'
 
 const field =
@@ -126,14 +126,14 @@ function WrongAccount({ title, message }: { title: string; message: string }) {
   )
 }
 
-/**
- * Shows sign-in and first-time setup when they are needed, and `children` once the account is ready.
- * In the offline-only version it shows `children` straight away.
- */
-export function SignedIn({ as, children }: { as: 'phone' | 'wall'; children: ReactNode }) {
-  const auth = useAuth()
-  if (auth.status === 'local' || auth.status === 'ready') return children
-  if (auth.status === 'loading') return null
+/** The page for an account that isn't ready: sign-in, or first-time setup. */
+export default function SignIn({
+  auth,
+  as,
+}: {
+  auth: Extract<AuthState, { status: 'signedOut' | 'needsRole' }>
+  as: 'phone' | 'wall'
+}) {
   if (auth.status === 'signedOut') return <SignInForm />
   const { allowed } = auth
   if (!allowed)
