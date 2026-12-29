@@ -9,7 +9,7 @@ A shared home app for two people: a phone web app and a view-only wall screen.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 
 ## Stack
-React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint. Supabase comes with step 2.
+React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint, Oxfmt. Supabase comes with step 2.
 
 ## Where things go
 - `src/phone/`: the phone app. `src/wall/`: the wall. Neither imports from the other.
