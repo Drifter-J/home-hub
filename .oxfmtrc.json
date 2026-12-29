@@ -19,6 +19,7 @@
     "supabase",
     "dist-test",
     "dist-test-sync",
+    "test-results",
     ".wrangler",
     "wrangler.jsonc"
   ]

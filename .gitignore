@@ -29,6 +29,7 @@ dist-ssr
 !.env.example
 dist-test
 dist-test-sync
+test-results
 .wrangler
 
 # Working copies made for subagents
