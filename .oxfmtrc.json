@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "printWidth": 120,
+  "sortPackageJson": false,
+  "sortTailwindcss": {
+    "stylesheet": "./src/index.css",
+    "functions": ["cn", "cva"]
+  },
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    "package-lock.json",
+    "design",
+    "src/components/ui",
+    "*.md",
+    "tests/browser",
+    "supabase",
+    "dist-test",
+    "dist-test-sync"
+  ]
+}

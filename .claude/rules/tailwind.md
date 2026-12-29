@@ -22,7 +22,7 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 - Repeated markup becomes a component. Don't use `@apply` to invent new class names.
 - Prefer `gap` on the parent over margins on the children.
 - Use the standard spacing and text sizes. An exact value like `w-[37px]` needs a good reason.
-- Prettier sorts the classes. Don't order them by hand.
+- Oxfmt sorts the classes. Don't order them by hand.
 
 ## Phones
 - Design for a 390px-wide iPhone first. Nothing scrolls sideways.
