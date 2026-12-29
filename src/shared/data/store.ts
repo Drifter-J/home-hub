@@ -163,7 +163,9 @@ function listen() {
   if (!cloud || channel) return
   let joinedBefore = false
   const live = cloud.channel('hub')
-  for (const table of TABLES) {
+  /* The wall does not listen for money at all, so not even the ids of deleted entries reach it. */
+  const isWall = auth.status === 'ready' && auth.role === 'wall'
+  for (const table of TABLES.filter((t) => t !== 'money' || !isWall)) {
     live.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
       const row: Record<string, unknown> = payload.eventType === 'DELETE' ? payload.old : payload.new
       const id = row.id
@@ -338,7 +340,9 @@ export async function signIn(email: string, password: string): Promise<string | 
     : 'Couldn’t sign in. Check the connection and try again.'
 }
 
+/** Sends anything still waiting first. Changes that can't be sent are lost; `useSync` says how many. */
 export async function signOut() {
+  await flush()
   await cloud?.auth.signOut({ scope: 'local' })
 }
 
