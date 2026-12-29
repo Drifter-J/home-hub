@@ -30,6 +30,7 @@ dist-ssr
 dist-test
 dist-test-sync
 test-results
+tutorials
 .wrangler
 
 # Working copies made for subagents

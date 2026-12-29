@@ -3,6 +3,9 @@ import { defineConfig } from '@playwright/test'
 /** Its own port, so the flows never meet a wall or dev server that is already running. */
 const PORT = 4180
 
+/** `npm run tutorial` sets this. The flows then run slowly and save their own videos: see `tests/flows/flow.ts`. */
+const TUTORIAL = process.env.TUTORIAL === '1'
+
 /**
  * The browser flows: the app driven the way a person would, phone and wall.
  * They run against a build that keeps everything in the test browser, so they never touch the real database.
@@ -13,6 +16,9 @@ export default defineConfig({
   fullyParallel: true,
   /* A stray `test.only` must not make the other flows pass by not running. */
   forbidOnly: Boolean(process.env.CI),
+  /* A tutorial pauses to be watched, and two at once is as many as record smoothly. */
+  timeout: TUTORIAL ? 180_000 : 30_000,
+  ...(TUTORIAL && { workers: 2 }),
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
@@ -20,8 +26,8 @@ export default defineConfig({
     timezoneId: 'Europe/London',
     locale: 'en-GB',
     /* What a failed flow looked like, step by step. */
-    trace: 'retain-on-failure',
-    video: 'retain-on-failure',
+    trace: TUTORIAL ? 'off' : 'retain-on-failure',
+    video: TUTORIAL ? 'off' : 'retain-on-failure',
   },
   projects: [
     {

@@ -9,19 +9,70 @@ export { expect } from '@playwright/test'
  */
 export type Step = (title: string, description: string, body: () => Promise<void>) => Promise<void>
 
+/**
+ * `TUTORIAL=1` (as `npm run tutorial` sets) replays the flows at a pace a person can follow and saves each
+ * as a video: a card introduces every step, a pointer shows where each tap lands, and typing is letter by letter.
+ * The checks still run, so a tutorial can't show something the app doesn't do.
+ */
+const TUTORIAL = process.env.TUTORIAL === '1'
+const CARD_MS = 2600
+const TAP_MS = 700
+const LOOK_MS = 1200
+const KEY_MS = 55
+/* White, so it is never mistaken for a person's colour or a train's. */
+const TAP_MARK =
+  'width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; background: rgba(255, 255, 255, 0.35)'
+
+/** The longest side of a saved video, in pixels. The wall is drawn at 1920, which makes files too big to share. */
+const LONGEST_SIDE = 1280
+
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/**
+ * The card that introduces a step. Sized from the page's shorter side, so it reads as well on the wall as on a phone.
+ * Black and white only: the app's colours each mean a person or a train.
+ */
+const card = (title: string, description: string) => `
+  <div style="position: fixed; inset: 0; display: grid; place-content: center; padding: 8vmin;
+    background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); font-family: 'Geist Variable', system-ui, sans-serif">
+    <div style="max-width: 84vmin; padding: 6vmin; border-radius: 4vmin; background: black; border: 1px solid rgba(255, 255, 255, 0.25);
+      color: white; text-align: center">
+      <div style="font-size: 6.4vmin; font-weight: 700; letter-spacing: -0.02em">${escapeHtml(title)}</div>
+      <div style="padding-top: 2.4vmin; font-size: 4.1vmin; line-height: 1.4; color: rgba(255, 255, 255, 0.75)">
+        ${escapeHtml(description)}
+      </div>
+    </div>
+  </div>`
+
+/** `phone-keep-to-dos-and-a-shopping-list`, from the project and the flow's title. */
+const fileName = (project: string, title: string) =>
+  `${project}-${title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`
+
 interface Flow {
   step: Step
   /** Whether weather and trains answer. Change it for a file or a group with `test.use({ live: 'down' })`. */
   live: Live
   servedLive: void
   noErrors: void
+  recorded: void
 }
 
 export const test = base.extend<Flow>({
-  // Playwright reads the names of the fixtures a fixture needs from this pattern. This one needs none.
-  // oxlint-disable-next-line no-empty-pattern
-  step: async ({}, provide) => {
-    await provide((title, _description, body) => base.step(title, body))
+  step: async ({ page }, provide) => {
+    await provide((title, description, body) =>
+      base.step(title, async () => {
+        if (TUTORIAL) {
+          await page.screencast.showOverlay(card(title, description), { duration: CARD_MS })
+          await page.waitForTimeout(CARD_MS)
+        }
+        await body()
+        /* Time to see what the step did before the next card covers it. */
+        if (TUTORIAL) await page.waitForTimeout(LOOK_MS)
+      }),
+    )
   },
   live: ['working', { option: true }],
   /* Every flow gets its weather and trains from `live.ts`, never from the internet. */
@@ -48,6 +99,22 @@ export const test = base.extend<Flow>({
     },
     { auto: true },
   ],
+  /* In tutorial mode, the flow's own page is recorded from before it opens until the flow ends. */
+  recorded: [
+    async ({ page }, provide, testInfo) => {
+      if (!TUTORIAL) return provide()
+      const { width, height } = page.viewportSize() ?? { width: 390, height: 844 }
+      const shrink = Math.min(1, LONGEST_SIDE / Math.max(width, height))
+      const size = { width: Math.round((width * shrink) / 2) * 2, height: Math.round((height * shrink) / 2) * 2 }
+      /* The first card is shown before the app opens. Give it a dark page to sit on, like the app's. */
+      await page.evaluate(() => (document.documentElement.style.background = 'black'))
+      await page.screencast.start({ path: `tutorials/${fileName(testInfo.project.name, testInfo.title)}.webm`, size })
+      await page.screencast.showActions({ duration: TAP_MS, style: { point: TAP_MARK, title: 'display: none' } })
+      await provide()
+      await page.screencast.stop()
+    },
+    { auto: true },
+  ],
 })
 
 export type Person = 'Meldee' | 'Jaye'
@@ -60,7 +127,9 @@ export async function openPhone(page: Page, as: Person = 'Jaye') {
 
 /** Types into a field, replacing what was there. Flows use this instead of `fill`, so one place sets the pace. */
 export async function write(field: Locator, text: string) {
-  await field.fill(text)
+  if (!TUTORIAL) return field.fill(text)
+  await field.fill('')
+  await field.pressSequentially(text, { delay: KEY_MS })
 }
 
 /** Nothing may be wider than the phone: no sideways scrolling. */
