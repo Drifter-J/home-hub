@@ -135,9 +135,26 @@ if (!cloud) {
 const landing = new Set<Change[]>()
 const landed = (change: Change) => landing.forEach((list) => list.push(change))
 
+const PAGE = 1000
+/** The database hands over at most 1000 rows at a time, and a year of two calendars can be more. */
+async function everyRow(client: NonNullable<typeof cloud>, table: Table): Promise<unknown[] | null> {
+  const rows: unknown[] = []
+  let more = true
+  while (more) {
+    const from = client.from(table).select('*').order('id')
+    const { data: page, error } = await from.range(rows.length, rows.length + PAGE - 1)
+    if (error) return null
+    const found: unknown[] = page ?? []
+    rows.push(...found)
+    more = found.length === PAGE
+  }
+  return rows
+}
+
 /** Fetches everything this account may see, then puts what landed meanwhile and unsent changes on top. */
 async function loadAll() {
   if (!cloud || auth.status !== 'ready') return
+  const client = cloud
   const asked = userId
   const meanwhile: Change[] = []
   landing.add(meanwhile)
@@ -145,16 +162,16 @@ async function loadAll() {
     const tables = TABLES.filter((table) => table !== 'money' || auth.status !== 'ready' || auth.role !== 'wall')
     const [settings, ...lists] = await Promise.all([
       cloud.from('settings').select('*').maybeSingle(),
-      ...tables.map((table) => cloud.from(table).select('*')),
+      ...tables.map(async (table) => ({ table, rows: await everyRow(client, table) })),
     ])
-    if (settings.error || lists.some((list) => list.error)) return
+    if (settings.error) return
     /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
     if (userId !== asked) return
     let next: HubData = { ...EMPTY, settings: settingsFromRow(settings.data) ?? data.settings }
-    tables.forEach((table, i) => {
-      const rows: unknown[] = lists[i]?.data ?? []
+    for (const { table, rows } of lists) {
+      if (!rows) return
       next = { ...next, [table]: rows.flatMap((row) => fromRow[table](row) ?? []) }
-    })
+    }
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
     setData(withChanges(next, [...meanwhile, ...pending]))
   } finally {
