@@ -178,7 +178,7 @@ try {
 } finally {
   for (const table of ['todos', 'plans', 'money']) await admin.from(table).delete().like('title', `Sync test ${tag}%`)
   for (const userId of made) await admin.auth.admin.deleteUser(userId)
-  const left = await Promise.all(['todos', 'plans', 'money'].map((t) => admin.from(t).select('id').like('title', 'Sync test%')))
+  const left = await Promise.all(['todos', 'plans', 'money'].map((t) => admin.from(t).select('id').like('title', `Sync test ${tag}%`)))
   check('everything the test added is removed', left.every((r) => (r.data ?? []).length === 0))
   chromes.forEach((c) => c.kill())
 }
