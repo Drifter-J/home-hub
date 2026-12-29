@@ -43,6 +43,9 @@
 
 /* E2 design. Every colour, for the phones and the wall, is set here and nowhere else. */
 :root {
+  /* Tells the browser the app is dark, so the parts it draws itself (date and time pickers,
+     their small icons, scroll bars) come out light on dark too. */
+  color-scheme: dark;
   --background: #0b0d0f;
   --foreground: #f8f8f2;
   --card: #171b20;
