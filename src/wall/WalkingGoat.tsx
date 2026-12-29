@@ -45,7 +45,7 @@ function goat(step: number | null, blink: boolean): Dot[] {
   dots.push([0, 6 + bob, BIG], [0, 7 + bob, BIG], [1, 8 + bob, BIG])
   for (const leg of LEGS) {
     const phase = step === null ? 1 : (step + leg.phase) % 4
-    const swing = [1, 0, -1, 0][phase] ?? 0
+    const swing = phase === 0 ? 1 : phase === 2 ? -1 : 0
     const lifted = step !== null && phase === 3 ? 1 : 0
     for (let y = 15 + bob; y < 20 - lifted; y++)
       for (const k of [0, 1]) dots.push([leg.x + k + (y > 16 ? swing : 0), y, leg.near ? BIG : SMALL])
@@ -69,17 +69,18 @@ function whereIsIt(seconds: number) {
   )[0]
   let t = seconds % total
   let from = start
-  let facing = 1
+  let standing = { column: start, facing: 1, walking: false }
   for (const [to, pause] of STOPS) {
     const walk = Math.abs(to - from) / COLUMNS_PER_SECOND
-    facing = to > from ? 1 : -1
+    const facing = to > from ? 1 : -1
     if (t < walk) return { column: Math.round(from + ((to - from) * t) / walk), facing, walking: true }
     t -= walk
-    if (t < pause) return { column: to, facing, walking: false }
+    standing = { column: to, facing, walking: false }
+    if (t < pause) break
     t -= pause
     from = to
   }
-  return { column: start, facing, walking: false }
+  return standing
 }
 
 export function WalkingGoat({ width, height, dot }: { width: number; height: number; dot: number }) {

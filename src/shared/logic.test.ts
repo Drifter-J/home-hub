@@ -152,6 +152,7 @@ describe('saved data', () => {
     expect(parseHub(null)).toEqual(EMPTY)
     expect(parseHub('{oops')).toEqual(EMPTY)
     expect(parseHub('[1,2]')).toEqual(EMPTY)
+    expect(parseHub('7')).toEqual(EMPTY)
   })
   it('keeps good items and drops damaged ones', () => {
     const raw = JSON.stringify({
@@ -182,8 +183,13 @@ describe('saved data', () => {
           createdAt: 1,
         },
         { kind: 'payment', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jaye', createdAt: 1 },
+        { kind: 'payment', id: 'q', date: '2027-01-14', pence: 12, from: 'nobody', createdAt: 1 },
+        { kind: 'gift', id: 'g', date: '2027-01-14', pence: 12, createdAt: 1 },
       ],
-      plans: [{ id: 'p', owner: 'both', title: 'x', date: '2027-01-14', start: 600, end: 540 }],
+      plans: [
+        { id: 'p', owner: 'both', title: 'x', date: '2027-01-14', start: 600, end: 540 },
+        { id: 'q', owner: 'both', title: 'x', date: '2027-02-31x' },
+      ],
       settings: {
         wallTimes: [
           { from: 60, to: 30 },
@@ -198,6 +204,11 @@ describe('saved data', () => {
     expect(hub.plans).toEqual([])
     expect(hub.settings).toEqual({ wallTimes: [{ from: 0, to: 60 }], wakeMinutes: 10 })
   })
+  it('uses the usual wall times when they are missing', () =>
+    expect(parseHub(JSON.stringify({ settings: { wakeMinutes: 5 } })).settings).toEqual({
+      ...EMPTY.settings,
+      wakeMinutes: 5,
+    }))
   it('lets the wall have no on times at all', () =>
     expect(parseHub(JSON.stringify({ settings: { wallTimes: [], wakeMinutes: 5 } })).settings).toEqual({
       wallTimes: [],
@@ -311,6 +322,13 @@ describe('weather', () => {
     expect(icon({ code: 0, isDay: false })).toBe('🌙')
     expect(icon({ code: 63, isDay: false })).toBe('🌧️')
   })
+  it.each([
+    [1, '🌤️'],
+    [45, '🌫️'],
+    [73, '🌨️'],
+    [86, '🌨️'],
+    [95, '⛈️'],
+  ])('draws weather code %i as %s', (code, drawn) => expect(icon({ code, isDay: true })).toBe(drawn))
   it('reads the real answer shape and refuses a broken one', () => {
     const good = {
       hourly: {
@@ -326,6 +344,11 @@ describe('weather', () => {
       { time: '2027-01-14T00:00', degrees: 11.7, feelsLike: 9, rainChance: 0, code: 3, isDay: false },
     ])
     expect(parseWeather({ hourly: { ...good.hourly, is_day: [] } })).toBeNull()
+    expect(parseWeather({ hourly: { ...good.hourly, is_day: [0, 1] } })).toBeNull()
+    expect(parseWeather({ hourly: { ...good.hourly, time: undefined } })).toBeNull()
+    expect(parseWeather({ hourly: { ...good.hourly, temperature_2m: [null] } })).toBeNull()
+    expect(parseWeather({ hourly: { ...good.hourly, weather_code: ['3'] } })).toBeNull()
+    expect(parseWeather({ hourly: 'soon' })).toBeNull()
     expect(parseWeather({ error: true })).toBeNull()
     expect(parseWeather('oops')).toBeNull()
   })
@@ -397,6 +420,15 @@ describe('trains', () => {
       text: 'Service ended',
     }))
   it('refuses a broken answer', () => expect(parseStatus({ oops: true })).toBeNull())
+  it('skips lines it doesn’t show, and statuses it can’t read', () =>
+    expect(
+      parseStatus([
+        null,
+        line('victoria', [10, 'Good Service']),
+        { id: 'central', lineStatuses: [null, { statusSeverity: 'bad' }] },
+        line('mildmay', [10, 'Good Service']),
+      ]),
+    ).toEqual({ mildmay: { level: 'good', text: 'Good service', reason: '' } }))
 })
 
 describe('trying again after a failed fetch', () => {

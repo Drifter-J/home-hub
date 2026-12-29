@@ -26,9 +26,10 @@ describe('plans on a day', () => {
       stored('early', '2027-01-15', 480, 540),
       stored('other day', '2027-01-16', 480, 540),
       stored('all day', '2027-01-15'),
+      stored('also all day', '2027-01-15'),
     ]
     const byDate = plansByDate(plans)
-    expect(plansOn(byDate, today, 1).map((p) => p.id)).toEqual(['all day', 'early', 'late'])
+    expect(plansOn(byDate, today, 1).map((p) => p.id)).toEqual(['all day', 'also all day', 'early', 'late'])
     expect(plansOn(byDate, today, 0)).toEqual([])
   })
 })

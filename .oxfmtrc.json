@@ -20,6 +20,7 @@
     "dist-test",
     "dist-test-sync",
     "test-results",
+    "/coverage",
     ".wrangler",
     "wrangler.jsonc"
   ]

@@ -4,8 +4,10 @@ import type { BrowserContext, Route } from '@playwright/test'
  * Weather and trains for the flows, answered here instead of by the internet, so a flow sees the same
  * thing every time and passes with no connection. The replies have the shapes that
  * `src/shared/live/weather.ts` and `src/shared/live/trains.ts` read.
+ *
+ * `suspended` has no trains on either line because of a fault, and `closed` none because it is night.
  */
-export type Live = 'working' | 'down'
+export type Live = 'working' | 'down' | 'suspended' | 'closed'
 
 const HOURS = 72
 
@@ -67,6 +69,26 @@ const STATUS = [
   },
 ]
 
+/** TfL gives a reason for most faults, but not all. */
+const SUSPENDED = [
+  {
+    id: 'central',
+    lineStatuses: [
+      {
+        statusSeverity: 2,
+        statusSeverityDescription: 'Suspended',
+        reason: 'Central Line: No service while we fix a signal failure.',
+      },
+    ],
+  },
+  { id: 'mildmay', lineStatuses: [{ statusSeverity: 2, statusSeverityDescription: 'Suspended' }] },
+]
+const CLOSED = ['central', 'mildmay'].map((id) => ({
+  id,
+  lineStatuses: [{ statusSeverity: 20, statusSeverityDescription: 'Service Closed' }],
+}))
+const STATUSES = { working: STATUS, suspended: SUSPENDED, closed: CLOSED }
+
 /** The app asks from another address, so the browser wants to be told that is allowed. */
 const json = (route: Route, body: unknown) =>
   route.fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
@@ -85,10 +107,10 @@ export async function serveLive(context: BrowserContext, live: Live, now?: Date)
     (route) => route.abort(),
   )
   await context.route('**/v1/forecast?*', (route) => (live === 'down' ? down(route) : json(route, weatherReply(now))))
-  await context.route('**/Line/*/Status', (route) => (live === 'down' ? down(route) : json(route, STATUS)))
+  await context.route('**/Line/*/Status', (route) => (live === 'down' ? down(route) : json(route, STATUSES[live])))
   await context.route('**/Line/*/Arrivals/*', (route) => {
     const line = new URL(route.request().url()).pathname.split('/')[2]
     const trains = line === 'central' || line === 'mildmay' ? ARRIVALS[line] : null
-    return live === 'down' || !trains ? down(route) : json(route, trains)
+    return live === 'down' || !trains ? down(route) : json(route, live === 'working' ? trains : [])
   })
 }

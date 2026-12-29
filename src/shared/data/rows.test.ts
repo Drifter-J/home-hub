@@ -66,7 +66,7 @@ describe('database rows', () => {
   it('refuses a damaged row', () => {
     expect(todoFromRow({ id: 'x', list: 'nobody' })).toBeNull()
     expect(moneyFromRow({ ...moneyToRow(expense), share_jaye: 5 })).toBeNull()
-    expect(planFromRow(null)).toBeNull()
+    for (const read of [todoFromRow, planFromRow, moneyFromRow, settingsFromRow]) expect(read(null)).toBeNull()
   })
 })
 
@@ -175,5 +175,10 @@ describe('data fetched while changes were landing', () => {
     const settings = { ...EMPTY.settings, wakeMinutes: 45 }
     const change: Change = { table: 'settings', kind: 'save', id: 'settings', row: settingsToRow(settings) }
     expect(withChanges(fetched, [change]).settings).toEqual(settings)
+  })
+
+  it('keeps the settings it has if a saved change to them is damaged', () => {
+    const damaged = JSON.parse('{"table":"settings","kind":"save","id":"settings","row":null}') as Change
+    expect(withChanges(fetched, [damaged]).settings).toBe(fetched.settings)
   })
 })

@@ -33,7 +33,7 @@ export function HomeScreen() {
   const left = plans
     .filter((p) => p.date === today && (p.end === undefined || p.end > minute))
     .sort((a, b) => (a.start ?? -1) - (b.start ?? -1))
-  const due = dueTodayOrLate(todos, today).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
+  const due = dueTodayOrLate(todos, today)
   const nowTime = `${today}T${clockFromMinutes(minute)}`
   const forecast = weather.value && now.getTime() - weather.at < WEATHER_STALE_MS ? weather.value : null
   const advice = forecast && advise(forecast, nowTime)

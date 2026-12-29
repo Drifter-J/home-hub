@@ -1,4 +1,4 @@
-import { expect, test } from '../flow.ts'
+import { expect, openPhoneWith, test } from '../flow.ts'
 
 test('asks who is using the phone, then opens Home', { tag: '@tutorial' }, async ({ page, step }) => {
   await step('Say who you are', 'The first time, the app asks whose phone this is.', async () => {
@@ -12,4 +12,10 @@ test('asks who is using the phone, then opens Home', { tag: '@tutorial' }, async
     await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByText('Nothing due today')).toBeVisible()
   })
+})
+
+test('an address that doesn’t exist opens Home', async ({ page }) => {
+  await openPhoneWith(page, {}, '/#/recipes')
+  await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByText('Nothing due today')).toBeVisible()
 })
