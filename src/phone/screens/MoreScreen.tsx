@@ -8,6 +8,7 @@ import { saveSettings } from '../actions'
 import { ScreenTitle, Segmented } from '../parts'
 import { inputClass } from '../styles'
 import { useSay } from '../route'
+import { withKeys } from '../wallTimes'
 
 const toMinutes = (time: string) => {
   const [h = 0, m = 0] = time.split(':').map(Number)
@@ -47,8 +48,8 @@ export function MoreScreen({ me }: { me: Person }) {
         <p className="py-2 text-muted-foreground">No times set, so the wall stays off until someone wakes it.</p>
       )}
       <ul className="grid gap-2">
-        {settings.wallTimes.map((period, index) => (
-          <li key={`${period.from}-${period.to}`} className="flex items-center gap-2 text-muted-foreground">
+        {withKeys(settings.wallTimes).map(({ period, key }, index) => (
+          <li key={key} className="flex items-center gap-2 text-muted-foreground">
             <input
               className={inputClass}
               type="time"
