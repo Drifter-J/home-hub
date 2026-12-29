@@ -30,3 +30,6 @@ dist-ssr
 dist-test
 dist-test-sync
 .wrangler
+
+# Working copies made for subagents
+.claude/worktrees
