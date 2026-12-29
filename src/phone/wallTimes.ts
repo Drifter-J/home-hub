@@ -1,12 +1,9 @@
 import type { OnPeriod } from '@/shared/data/types'
 
-/** A key for each wall time. Two can be the same, just after "Add a time" is tapped twice, so repeats are counted. */
-export function withKeys(periods: OnPeriod[]): { period: OnPeriod; key: string }[] {
-  const seen = new Map<string, number>()
-  return periods.map((period) => {
-    const times = `${period.from}-${period.to}`
-    const earlier = seen.get(times) ?? 0
-    seen.set(times, earlier + 1)
-    return { period, key: `${times}-${earlier}` }
-  })
-}
+/**
+ * A key for each row of wall times, from its place in the list. The times themselves can't be the key: they
+ * change as they are typed, and React would then replace the row while someone is moving to its next field.
+ * Nothing is left behind when a row is removed, because each field in a row is keyed by the time it shows.
+ */
+export const withKeys = (periods: OnPeriod[]): { period: OnPeriod; key: string }[] =>
+  periods.map((period, index) => ({ period, key: `row-${index}` }))
