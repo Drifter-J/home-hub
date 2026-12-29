@@ -13,7 +13,8 @@ pkill -f "remote-debugging-port=939[23]" 2>/dev/null
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep .3; done
 node tests/browser/phone-and-wall.mjs > "$SC/phone.txt" 2>&1 & A=$!
 node tests/browser/wall-times.mjs > "$SC/wall.txt" 2>&1 & B=$!
-wait $A; PHONE=$?; wait $B
+wait $A; PHONE=$?; wait $B; WALL=$?
 cat "$SC/phone.txt" "$SC/wall.txt"
 echo "Screenshots: $SC"
-! grep -q "^FAIL\|^STOPPED" "$SC/phone.txt" "$SC/wall.txt" && [ $PHONE -eq 0 ]
+# A crash counts as a failure too, not only a line that says FAIL.
+! grep -q "^FAIL\|^STOPPED" "$SC/phone.txt" "$SC/wall.txt" && [ $PHONE -eq 0 ] && [ $WALL -eq 0 ]

@@ -38,7 +38,6 @@ await click('+ Add expense');await type('What for','Bad');await type('Cost in po
 await click('Settle up');T('settle prefilled',await J(`[...document.querySelectorAll('input')].find(i=>i.closest('label')?.firstChild?.textContent.trim()==='Amount in pounds').value`),'35.20');await click('Record payment');
 T('settled',await has('You are all settled up'),true);T('money fits the phone',await wide(),true);
 // calendar
-const h=new Date().getHours(),hh=String(Math.min(h+1,22)).padStart(2,'0');
 await go('/#/calendar');await click('Add a plan');await type('Plan','Ramen night');await click('Both');await click('Save');
 T('plan on the day',await J(`!!(${F})('Ramen night09:00')||[...document.querySelectorAll('button')].some(b=>b.innerText.startsWith('Ramen night'))`),true);
 await click('Add a plan');T('new plan has a time',await J(`document.querySelector('[role=switch]').getAttribute('aria-checked')`),'false');await type('Plan','Recycling');await J(`document.querySelector('[role=switch]').click()`);await S(150);await click('Save');T('all-day row',await has('All day'),true);await shot('e-cal.png');T('calendar fits the phone',await wide(),true);
