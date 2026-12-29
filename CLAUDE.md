@@ -10,6 +10,7 @@ A shared home app for two people: a phone web app and a view-only wall screen.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run format`: fix formatting
 - `npm run wall`: build and serve the wall on the home Wi-Fi
+- `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
 React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
