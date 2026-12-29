@@ -7,6 +7,16 @@ export const WEATHER_URL =
   `${API}/v1/forecast?latitude=${PLACE.latitude}&longitude=${PLACE.longitude}` +
   '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day&timezone=Europe%2FLondon&forecast_days=2'
 
+/** How often the forecast is fetched. It changes slowly, so this is plenty. */
+export const WEATHER_EVERY_MS = 20 * 60_000
+
+/**
+ * A forecast older than this is too old to dress by: about three hours, or nine missed fetches in a
+ * row. Until then, an hourly forecast is still close enough to pick a coat or an umbrella, and a short
+ * outage doesn't blank the block.
+ */
+export const WEATHER_STALE_MS = 9 * WEATHER_EVERY_MS
+
 export interface Hour {
   /** Local time as `2027-01-14T13:00`. */
   time: string

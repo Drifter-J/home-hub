@@ -9,7 +9,7 @@ import {
   type Train,
 } from './trains'
 import { getJson, useLive } from './useLive'
-import { parseWeather, WEATHER_URL } from './weather'
+import { parseWeather, WEATHER_EVERY_MS, WEATHER_URL } from './weather'
 
 const loadWeather = async (signal: AbortSignal) => parseWeather(await getJson(WEATHER_URL, signal))
 
@@ -30,5 +30,5 @@ async function loadTrains(signal: AbortSignal): Promise<TrainBoard | null> {
 }
 
 /** The forecast changes slowly; trains are checked twice a minute, well inside TfL's limits. */
-export const useWeather = () => useLive(loadWeather, 20 * 60_000)
+export const useWeather = () => useLive(loadWeather, WEATHER_EVERY_MS)
 export const useTrains = () => useLive(loadTrains, 30_000)

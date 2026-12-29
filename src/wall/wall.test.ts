@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addEntry, gapMessage, readLog } from './healthLog'
-import { clock, placePlans, type Plan } from './lanes'
-import { isWallOn, USUAL_TIMES } from './schedule'
+import { clock, placePlans, type Plan } from '@/shared/lanes'
+import { USUAL_WALL_TIMES } from '@/shared/data/parse'
+import { isWallOn } from './schedule'
 import { defaultRotation, fitScale, parseRotation } from './stage'
 
 const at = (h: number, m: number, s = 0) => new Date(2027, 0, 14, h, m, s)
@@ -17,15 +18,17 @@ describe('wall times', () => {
     [17, 30, true],
     [19, 0, false],
     [0, 0, false],
-  ])('at %i:%i is on: %s', (h, m, on) => expect(isWallOn(at(h, m), USUAL_TIMES)).toBe(on))
+  ])('at %i:%i is on: %s', (h, m, on) => expect(isWallOn(at(h, m), USUAL_WALL_TIMES, 10)).toBe(on))
 
   it('stays on for ten minutes after someone wakes it', () => {
-    expect(isWallOn(at(14, 9, 59), USUAL_TIMES, at(14, 0))).toBe(true)
-    expect(isWallOn(at(14, 10), USUAL_TIMES, at(14, 0))).toBe(false)
+    expect(isWallOn(at(14, 9, 59), USUAL_WALL_TIMES, 10, at(14, 0))).toBe(true)
+    expect(isWallOn(at(14, 10), USUAL_WALL_TIMES, 10, at(14, 0))).toBe(false)
+    expect(isWallOn(at(14, 10), USUAL_WALL_TIMES, 30, at(14, 0))).toBe(true)
+    expect(isWallOn(at(8, 0), [], 10)).toBe(false)
   })
 
   it('ignores a wake time in the future, as after a clock change', () =>
-    expect(isWallOn(at(14, 0), USUAL_TIMES, at(15, 0))).toBe(false))
+    expect(isWallOn(at(14, 0), USUAL_WALL_TIMES, 10, at(15, 0))).toBe(false))
 })
 
 describe('rotation', () => {
