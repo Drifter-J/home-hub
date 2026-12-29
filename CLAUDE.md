@@ -39,4 +39,4 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - Keep every package, React included, on its latest stable version. Run `npm outdated` at the start of each step and update before building, then run the checks. No beta or canary versions.
 - Words on screen are plain British English. Times are 24-hour. Weeks start on Monday.
 
-Rules for React and Tailwind are in `.claude/rules/`.
+Rules for React, Tailwind, and commits and pull requests are in `.claude/rules/`.
