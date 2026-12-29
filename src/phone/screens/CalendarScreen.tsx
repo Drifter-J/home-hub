@@ -49,7 +49,7 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       date,
       ...(!allDay && { start: toMinutes(start), end: toMinutes(end) }),
     }
-    say(draft.id ? 'Plan saved' : 'Plan added', savePlan(plan, say))
+    savePlan(plan, say, draft.id ? 'Plan saved' : 'Plan added')
     onClose()
   }
 
@@ -107,7 +107,7 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             size="touch"
             className="flex-1"
             onClick={() => {
-              if (draft.id) say('Plan deleted', deletePlan(draft.id, say))
+              if (draft.id) deletePlan(draft.id, say, 'Plan deleted')
               onClose()
             }}
           >

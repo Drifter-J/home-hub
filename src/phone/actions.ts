@@ -1,14 +1,17 @@
 import { newId, updateHub } from '@/shared/data/store'
 import type { HubData, MoneyEntry, Plan, Settings, Todo } from '@/shared/data/types'
+import { undoChange } from '@/shared/data/undo'
 
 /**
- * Every change to saved data goes through here. Each returns a function that undoes it.
- * `false` means the phone could not save, so the screen can say so.
+ * Every change to saved data goes through here.
+ *
+ * `say` shows a short message. Give `done` to confirm the change with an Undo beside it.
+ * If the phone could not save, it says so instead, and never claims success.
  */
-type Undo = () => void
+type Say = (text: string, undo?: () => void) => void
 const NOT_SAVED = 'Couldn’t save on this phone'
 
-function change(apply: (old: HubData) => HubData, onFail: (message: string) => void): Undo {
+function change(apply: (old: HubData) => HubData, say: Say, done?: string) {
   let before: HubData | undefined
   let after: HubData | undefined
   const saved = updateHub((old) => {
@@ -16,51 +19,47 @@ function change(apply: (old: HubData) => HubData, onFail: (message: string) => v
     after = apply(old)
     return after
   })
-  if (!saved) onFail(NOT_SAVED)
-  /* Undo puts back only the part that changed. It is offered for a few seconds only. */
-  return () => {
-    const [was, became] = [before, after]
-    if (was && became) updateHub((now) => restore(now, was, became))
-  }
+  if (!saved) return say(NOT_SAVED)
+  const [was, became] = [before, after]
+  /* Undo takes back only what this change touched, so anything added since is kept. */
+  if (done && was && became) say(done, () => void updateHub((now) => undoChange(now, was, became)))
 }
 
-function restore(now: HubData, before: HubData, after: HubData): HubData {
-  return {
-    todos: before.todos === after.todos ? now.todos : before.todos,
-    money: before.money === after.money ? now.money : before.money,
-    plans: before.plans === after.plans ? now.plans : before.plans,
-    settings: before.settings === after.settings ? now.settings : before.settings,
-  }
-}
-
-type Fail = (message: string) => void
 const put = <T extends { id: string }>(items: T[], item: T) =>
   items.some((i) => i.id === item.id) ? items.map((i) => (i.id === item.id ? item : i)) : [...items, item]
 const without = <T extends { id: string }>(items: T[], id: string) => items.filter((i) => i.id !== id)
 
-export const saveTodo = (todo: Omit<Todo, 'id' | 'createdAt'> & Partial<Pick<Todo, 'id' | 'createdAt'>>, fail: Fail) =>
-  change((d) => ({ ...d, todos: put(d.todos, { id: newId(), createdAt: Date.now(), ...todo }) }), fail)
-export const deleteTodo = (id: string, fail: Fail) => change((d) => ({ ...d, todos: without(d.todos, id) }), fail)
-export const tickTodo = (id: string, done: boolean, fail: Fail) =>
+export const saveTodo = (
+  todo: Omit<Todo, 'id' | 'createdAt'> & Partial<Pick<Todo, 'id' | 'createdAt'>>,
+  say: Say,
+  done?: string,
+) => change((d) => ({ ...d, todos: put(d.todos, { id: newId(), createdAt: Date.now(), ...todo }) }), say, done)
+export const deleteTodo = (id: string, say: Say, done?: string) =>
+  change((d) => ({ ...d, todos: without(d.todos, id) }), say, done)
+export const tickTodo = (id: string, ticked: boolean, say: Say, done?: string) =>
   change(
     (d) => ({
       ...d,
       todos: d.todos.map((t) => {
         if (t.id !== id) return t
         const { doneAt: _old, ...open } = t
-        return done ? { ...open, doneAt: Date.now() } : open
+        return ticked ? { ...open, doneAt: Date.now() } : open
       }),
     }),
-    fail,
+    say,
+    done,
   )
 
 type NewEntry = MoneyEntry extends infer E ? (E extends MoneyEntry ? Omit<E, 'id' | 'createdAt'> : never) : never
-export const addMoney = (entry: NewEntry, fail: Fail) =>
-  change((d) => ({ ...d, money: [...d.money, { ...entry, id: newId(), createdAt: Date.now() }] }), fail)
-export const deleteMoney = (id: string, fail: Fail) => change((d) => ({ ...d, money: without(d.money, id) }), fail)
+export const addMoney = (entry: NewEntry, say: Say, done?: string) =>
+  change((d) => ({ ...d, money: [...d.money, { ...entry, id: newId(), createdAt: Date.now() }] }), say, done)
+export const deleteMoney = (id: string, say: Say, done?: string) =>
+  change((d) => ({ ...d, money: without(d.money, id) }), say, done)
 
-export const savePlan = (plan: Omit<Plan, 'id'> & { id?: string }, fail: Fail) =>
-  change((d) => ({ ...d, plans: put(d.plans, { id: newId(), ...plan }) }), fail)
-export const deletePlan = (id: string, fail: Fail) => change((d) => ({ ...d, plans: without(d.plans, id) }), fail)
+export const savePlan = (plan: Omit<Plan, 'id'> & { id?: string }, say: Say, done?: string) =>
+  change((d) => ({ ...d, plans: put(d.plans, { id: newId(), ...plan }) }), say, done)
+export const deletePlan = (id: string, say: Say, done?: string) =>
+  change((d) => ({ ...d, plans: without(d.plans, id) }), say, done)
 
-export const saveSettings = (settings: Settings, fail: Fail) => change((d) => ({ ...d, settings }), fail)
+export const saveSettings = (settings: Settings, say: Say, done?: string) =>
+  change((d) => ({ ...d, settings }), say, done)

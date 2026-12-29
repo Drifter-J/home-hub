@@ -29,8 +29,7 @@ export function TodoRow({
   const open = isOpen(todo)
   const due = todo.due && open ? dueLabel(todo.due, today) : null
   const tick = () => {
-    const undo = tickTodo(todo.id, open, say)
-    if (open) say('Done', undo)
+    tickTodo(todo.id, open, say, open ? 'Done' : undefined)
   }
   return (
     <li className="flex items-center gap-1 border-b border-border">
@@ -96,7 +95,7 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
           size="touch"
           className="flex-1"
           onClick={() => {
-            say('Deleted', deleteTodo(todo.id, say))
+            deleteTodo(todo.id, say, 'Deleted')
             onClose()
           }}
         >

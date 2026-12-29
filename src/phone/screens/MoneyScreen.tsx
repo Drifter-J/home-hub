@@ -8,6 +8,7 @@ import {
   formatPence,
   owedInFull,
   parseAmount,
+  parseShare,
   splitEqually,
 } from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
@@ -40,7 +41,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
 
   const pence = parseAmount(amount)
   const nonPayer = otherPerson(paidBy)
-  const typedShare = otherShare.trim() === '0' ? 0 : parseAmount(otherShare)
+  const typedShare = parseShare(otherShare)
   const shares =
     pence === null
       ? null
@@ -59,7 +60,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
   const save = () => {
     if (!preview) return
     const { id: _id, createdAt: _at, ...entry } = preview
-    say('Expense added', addMoney(entry, say))
+    addMoney(entry, say, 'Expense added')
     onClose()
   }
 
@@ -148,7 +149,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
       onSubmit={(e) => {
         e.preventDefault()
         if (pence === null || tooMuch) return
-        say('Payment recorded', addMoney({ kind: 'payment', date: isoDate(new Date()), from, pence }, say))
+        addMoney({ kind: 'payment', date: isoDate(new Date()), from, pence }, say, 'Payment recorded')
         onClose()
       }}
     >
@@ -323,7 +324,7 @@ export function MoneyScreen({ me }: { me: Person }) {
               variant="outline"
               size="touch"
               onClick={() => {
-                say('Deleted', deleteMoney(open.id, say))
+                deleteMoney(open.id, say, 'Deleted')
                 setOpenId(null)
               }}
             >
