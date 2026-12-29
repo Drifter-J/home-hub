@@ -1,0 +1,10 @@
+{
+  // Cloudflare serves the built app from dist. Publish with: npm run deploy
+  "name": "home-hub",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    // /wall and any other address are handled by the app itself.
+    "not_found_handling": "single-page-application"
+  }
+}
