@@ -41,7 +41,7 @@ export interface Store {
   finished: (problem: Problem | null) => Promise<void>
 }
 
-const DAYS_BACK = 31
+export const DAYS_BACK = 31
 const DAYS_AHEAD = 366
 const MOST_TRIES = 3
 const MOST_ROUNDS = 3
@@ -81,8 +81,9 @@ async function sendOne(item: Waiting, store: Store, google: GoogleCalendar, cale
       ...(event.location && { location: event.location }),
     }
     await insertOnce(google, calendars[home], copy, false)
-    await store.saveLink({ plan_id: plan.id, event_key: '', calendar_id: calendars[home], event_id: copy.id })
-    return google.remove(link.calendar_id, event.id, invited)
+    /* The link moves last, so a try that stops halfway comes back here and finishes removing the old one. */
+    await google.remove(link.calendar_id, event.id, invited)
+    return store.saveLink({ plan_id: plan.id, event_key: '', calendar_id: calendars[home], event_id: copy.id })
   }
 
   if (!plan) return link ? store.dropLink(item.plan_id) : undefined
@@ -117,8 +118,17 @@ async function insertOnce(google: GoogleCalendar, calendar: string, event: Retur
   }
 }
 
-/** Sends what people changed in the hub. One plan Google refuses doesn't hold up the others. */
+/**
+ * Sends what people changed in the hub. One plan Google refuses doesn't hold up the others.
+ *
+ * A calendar that is no longer shared, or is view-only, refuses every plan. That is not the plans' fault, so
+ * nothing is sent and nothing is given up on until both calendars can be changed again.
+ */
 async function send(waiting: Waiting[], store: Store, google: GoogleCalendar, calendars: Calendars) {
+  if (waiting.length === 0) return
+  const shared = await google.calendars()
+  if (!PEOPLE.every((person) => shared.some((c) => c.id === calendars[person] && c.writable)))
+    throw new GoogleError(403, 'calendar not shared for changes')
   for (const item of waiting) {
     try {
       await sendOne(item, store, google, calendars)
@@ -136,8 +146,9 @@ async function read(store: Store, google: GoogleCalendar, calendars: Calendars, 
   const today = inLondon(now).date
   const from = addDays(today, -DAYS_BACK)
   const to = addDays(today, DAYS_AHEAD)
+  /* Asked from a day early: in summer London's first day starts at 23:00 UTC the day before. */
   const [meldee, jaye] = await Promise.all(
-    PEOPLE.map((person) => google.events(calendars[person], `${from}T00:00:00Z`, `${to}T00:00:00Z`)),
+    PEOPLE.map((person) => google.events(calendars[person], `${addDays(from, -1)}T00:00:00Z`, `${to}T00:00:00Z`)),
   )
   const found = await toPlans({ meldee: meldee ?? [], jaye: jaye ?? [] }, calendars)
   const inRange = new Set(found.plans.filter((plan) => plan.date >= from && plan.date < to).map((plan) => plan.id))

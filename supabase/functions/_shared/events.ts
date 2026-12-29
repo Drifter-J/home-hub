@@ -174,6 +174,9 @@ function idFromHub(event: GoogleEvent): string | null {
   return /^[0-9a-f]{24}$/.test(id) && event.id.startsWith(id) && !event.recurringEventId ? id : null
 }
 
+/** Cut by whole characters. Half an emoji is text the database refuses, which would stop the whole read. */
+const shortTitle = (title = '') => Array.from(title.trim()).slice(0, LONGEST_TITLE).join('').trim()
+
 /**
  * Both calendars' events as plans, each shown once. An invitation is on both calendars, and its copies
  * become one plan: for both people, and tentative until everyone here who is invited has accepted.
@@ -192,6 +195,8 @@ export async function toPlans(
 
   const plans: PlanRow[] = []
   const links: LinkRow[] = []
+  /* Two events can claim one plan, when moving it to the other calendar stopped halfway. The database refuses the same id twice. */
+  const taken = new Set<string>()
   for (const [key, copies] of groups) {
     const replies = PEOPLE.map((person) => ({ person, reply: replyOf(person, copies, calendars) }))
     const coming = replies.filter(({ reply }) => reply === 'going' || reply === 'waiting')
@@ -213,11 +218,13 @@ export async function toPlans(
 
     for (const [index, piece] of pieces.entries()) {
       const id = (index === 0 && idFromHub(event)) || (await planId(key, index))
+      if (taken.has(id)) continue
+      taken.add(id)
       plans.push({
         id,
         owner: coming.length === 2 ? 'both' : firstComing.person,
         /* A private event's name never leaves Google, so it can't reach the wall or the other phone. */
-        title: isPrivate ? 'Busy' : event.summary?.trim().slice(0, LONGEST_TITLE) || 'No title',
+        title: isPrivate ? 'Busy' : shortTitle(event.summary) || 'No title',
         date: piece.date,
         start_min: piece.start,
         end_min: piece.end,

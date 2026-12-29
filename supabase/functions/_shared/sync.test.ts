@@ -18,8 +18,8 @@ function pretendGoogle() {
     organizer: { email: event.calendar, ...(event.calendar === calendar && { self: true }) },
     attendees: event.attendees?.map((a) => ({ ...a, ...(a.email === calendar && { self: true }) })),
   })
-  const google: GoogleCalendar & { fail?: GoogleError } = {
-    calendars: async () => [],
+  const google: GoogleCalendar & { fail?: GoogleError; viewOnly?: string; failRemove?: GoogleError } = {
+    calendars: async () => Object.values(calendars).map((id) => ({ id, name: id, writable: id !== google.viewOnly })),
     events: async (calendar) => {
       if (google.fail) throw google.fail
       return [...events.values()]
@@ -46,6 +46,7 @@ function pretendGoogle() {
     },
     remove: async (calendar, id) => {
       calls.push('remove')
+      if (google.failRemove) throw google.failRemove
       const event = events.get(at(calendar, id))
       if (event) events.set(at(calendar, id), { ...event, status: 'cancelled' })
     },
@@ -75,6 +76,7 @@ function pretendStore() {
     linkedPlans: async (from, to) =>
       [...plans.values()].filter((p) => links.has(p.id) && p.date >= from && p.date < to).map((p) => p.id),
     apply: async (found, foundLinks, gone) => {
+      if (new Set(found.map((plan) => plan.id)).size < found.length) throw new Error('The same plan twice')
       for (const id of gone.filter((g) => !outbox.has(g))) {
         plans.delete(id)
         links.delete(id)
@@ -185,6 +187,18 @@ describe('from the hub to Google', () => {
     expect((await live('meldee')).map((e) => e.description)).toEqual(['Blue bin'])
     expect([...hub.plans.values()]).toEqual([expect.objectContaining({ id: ID, owner: 'meldee' })])
   })
+  it('finishes a hand-over that stopped before the old one was removed', async () => {
+    hub.save({})
+    await run()
+    hub.save({ owner: 'meldee' })
+    g.google.failRemove = new GoogleError(503, '')
+    expect(await run()).toEqual({ busy: false, problem: 'failed' })
+    delete g.google.failRemove
+    expect(await run()).toEqual({ busy: false, problem: null })
+    expect(await live('jaye')).toEqual([])
+    expect(await live('meldee')).toHaveLength(1)
+    expect([...hub.plans.values()]).toEqual([expect.objectContaining({ id: ID, owner: 'meldee' })])
+  })
   it('hands over a plan that was for both', async () => {
     hub.save({ owner: 'both' })
     await run()
@@ -273,6 +287,29 @@ describe('when something goes wrong', () => {
       expect(hub.state.problem).toBe(problem)
       expect(hub.plans.size).toBe(1)
     }
+  })
+  it('keeps going when two events claim the same plan', async () => {
+    hub.save({})
+    await run()
+    const made = g.events.get(`${calendars.jaye}/${ID}`)
+    if (made) g.events.set(`${calendars.meldee}/${ID}1`, { ...made, id: `${ID}1`, calendar: calendars.meldee })
+    expect(await run()).toEqual({ busy: false, problem: null })
+    expect([...hub.plans.keys()]).toEqual([ID])
+  })
+  it('asks Google from a day early, for the first hour of a summer day', async () => {
+    const events = vi.spyOn(g.google, 'events')
+    await run()
+    expect(events).toHaveBeenCalledWith(calendars.meldee, '2026-12-13T00:00:00Z', '2028-01-15T00:00:00Z')
+  })
+  it('gives up on nothing while a calendar is view-only, and sends it once it is shared again', async () => {
+    hub.save({ owner: 'meldee' })
+    g.google.viewOnly = calendars.meldee
+    for (let i = 0; i < 4; i++) expect(await run()).toEqual({ busy: false, problem: 'calendar_missing' })
+    expect(g.calls).toEqual([])
+    expect(hub.outbox.size).toBe(1)
+    delete g.google.viewOnly
+    expect(await run()).toEqual({ busy: false, problem: null })
+    expect(await live('meldee')).toHaveLength(1)
   })
   it('keeps changes made while signed out, and sends them after', async () => {
     hub.save({})

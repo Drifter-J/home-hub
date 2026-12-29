@@ -105,6 +105,10 @@ describe('other events', () => {
     const plans = await one([base({ summary: 'x'.repeat(500) }), base({ id: 'b', iCalUID: 'b', summary: undefined })])
     expect(plans.map((p) => p.title.length)).toEqual([200, 'No title'.length])
   })
+  it('never cuts an emoji in half, which the database would refuse', async () => {
+    const [plan] = await one([base({ summary: `${'x'.repeat(199)}🎂 and more` })])
+    expect(plan?.title).toBe(`${'x'.repeat(199)}🎂`)
+  })
 })
 
 describe('days and times', () => {

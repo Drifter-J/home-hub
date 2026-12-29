@@ -1,11 +1,12 @@
-import { admin, call, client, REDIRECT, sha256 } from '../_shared/database.ts'
+import { admin, call, client, REDIRECT, setting, sha256 } from '../_shared/database.ts'
 import { tokenFromCode } from '../_shared/google.ts'
 
 /**
  * Where Google sends someone back after they agree. Google can't sign in to the hub, so what proves the
  * request is the one-time code word a household member was given when they started. It works once, for 10 minutes.
  */
-const APP = Deno.env.get('APP_URL') ?? 'https://home-hub.dev-jaye-p.workers.dev'
+/** Where the app is hosted. Set once with `npx supabase secrets set APP_URL=https://<address>`. */
+const APP = setting('APP_URL')
 const goTo = (page: string) => new Response(null, { status: 302, headers: { Location: `${APP}/${page}` } })
 const FAILED = 'google-not-connected'
 
