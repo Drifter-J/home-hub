@@ -1,0 +1,378 @@
+import { describe, expect, it } from 'vitest'
+import { balanceFor, categoryIcon, formatPence, owedInFull, parseAmount, splitEqually } from './data/money'
+import { EMPTY, parseHub } from './data/parse'
+import { dueLabel, dueTodayOrLate, forList } from './data/todos'
+import type { MoneyEntry, Todo } from './data/types'
+import { clockFromMinutes, daysBetween, isIsoDate, isoDate } from './dates'
+import { parseArrivals, parseStatus, STATIONS } from './live/trains'
+import { retryDelay } from './live/useLive'
+import { advise, icon, parseWeather, pickSlots, type Hour } from './live/weather'
+
+const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
+  kind: 'expense',
+  id: `${pence}`,
+  date: '2027-01-14',
+  title: 'x',
+  pence,
+  paidBy,
+  shares,
+  createdAt: 1,
+})
+
+describe('money', () => {
+  it.each([1, 2, 3, 99, 100, 3841, 999_999])('shares of %ip always add up', (pence) => {
+    for (const payer of ['meldee', 'jaye'] as const) {
+      const { meldee, jaye } = splitEqually(pence, payer)
+      expect(meldee + jaye).toBe(pence)
+      expect(Math.abs(meldee - jaye)).toBeLessThanOrEqual(1)
+    }
+  })
+  it('gives the odd penny to whoever paid', () => expect(splitEqually(101, 'jaye')).toEqual({ meldee: 50, jaye: 51 }))
+  it('can make the other person owe it all', () => expect(owedInFull(6200, 'jaye')).toEqual({ meldee: 6200, jaye: 0 }))
+
+  it('works out who owes whom', () => {
+    const entries: MoneyEntry[] = [
+      expense(3840, 'jaye'),
+      expense(5200, 'meldee'),
+      expense(6200, 'jaye', { meldee: 4200, jaye: 2000 }),
+    ]
+    expect(balanceFor(entries, 'jaye')).toBe(1920 - 2600 + 4200)
+    expect(balanceFor(entries, 'meldee')).toBe(-balanceFor(entries, 'jaye'))
+  })
+  it('settles to exactly nothing after a payment', () => {
+    const entries: MoneyEntry[] = [expense(3841, 'jaye')]
+    const owed = balanceFor(entries, 'jaye')
+    const paid: MoneyEntry = { kind: 'payment', id: 'p', date: '2027-01-14', from: 'meldee', pence: owed, createdAt: 2 }
+    expect(balanceFor([...entries, paid], 'jaye')).toBe(0)
+  })
+
+  it.each([
+    ['38.40', 3840],
+    ['38.4', 3840],
+    ['38', 3800],
+    ['£1,250.05', 125005],
+    [' 0.01 ', 1],
+  ])('reads %s', (text, pence) => expect(parseAmount(text)).toBe(pence))
+  it.each(['', '0', '0.00', '-5', '3.999', 'abc', '1e3', '12.', '.5'])('refuses %j', (text) =>
+    expect(parseAmount(text)).toBeNull(),
+  )
+  it('never drifts the way decimals do', () => expect((parseAmount('0.10') ?? 0) + (parseAmount('0.20') ?? 0)).toBe(30))
+  it('writes amounts', () => {
+    expect(formatPence(3840)).toBe('£38.40')
+    expect(formatPence(5)).toBe('£0.05')
+    expect(formatPence(-125005)).toBe('£1,250.05')
+  })
+  it('picks an icon from the name', () => {
+    expect(categoryIcon('Dinner at Dishoom')).toBe('🍜')
+    expect(categoryIcon('Council tax')).toBe('🏠')
+    expect(categoryIcon('Mystery')).toBe('🧾')
+  })
+})
+
+describe('dates', () => {
+  it('counts days across a clock change', () => {
+    expect(daysBetween('2027-03-27', '2027-03-29')).toBe(2)
+    expect(daysBetween('2027-10-30', '2027-11-01')).toBe(2)
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1)
+  })
+  it('knows a real date from a made-up one', () => {
+    expect(isIsoDate('2027-02-06')).toBe(true)
+    expect(isIsoDate('2027-2-6')).toBe(false)
+    expect(isIsoDate(20270206)).toBe(false)
+  })
+  it('keeps the local day late at night', () => expect(isoDate(new Date(2027, 0, 14, 23, 59))).toBe('2027-01-14'))
+  it('writes times', () => expect(clockFromMinutes(570)).toBe('09:30'))
+})
+
+describe('to-dos', () => {
+  const today = '2027-01-14'
+  it.each([
+    ['2027-01-12', '2 days late', true],
+    ['2027-01-13', '1 day late', true],
+    ['2027-01-14', 'Today', false],
+    ['2027-01-15', 'Tomorrow', false],
+    ['2027-01-16', 'Sat', false],
+    ['2027-02-06', '6 Feb', false],
+  ])('%s reads as %s', (due, text, late) => expect(dueLabel(due, today)).toEqual({ text, late }))
+
+  const todo = (id: string, extra: Partial<Todo> = {}): Todo => ({
+    id,
+    list: 'jaye',
+    title: id,
+    createdAt: 1,
+    ...extra,
+  })
+  const start = new Date(2027, 0, 14).getTime()
+  const todos = [
+    todo('no date'),
+    todo('later', { due: '2027-01-20' }),
+    todo('late', { due: '2027-01-12' }),
+    todo('done today', { doneAt: start + 5 }),
+    todo('done yesterday', { doneAt: start - 5 }),
+    todo('hers', { list: 'meldee', due: today }),
+  ]
+  it('orders a list and drops what was finished before today', () =>
+    expect(forList(todos, 'jaye', start).map((t) => t.id)).toEqual(['late', 'later', 'no date', 'done today']))
+  it('finds what is due', () => expect(dueTodayOrLate(todos, today).map((t) => t.id)).toEqual(['late', 'hers']))
+})
+
+describe('saved data', () => {
+  it('starts empty from nothing or nonsense', () => {
+    expect(parseHub(null)).toEqual(EMPTY)
+    expect(parseHub('{oops')).toEqual(EMPTY)
+    expect(parseHub('[1,2]')).toEqual(EMPTY)
+  })
+  it('keeps good items and drops damaged ones', () => {
+    const raw = JSON.stringify({
+      todos: [
+        { id: 'a', list: 'jaye', title: 'ok', createdAt: 1 },
+        { id: 'b', list: 'nobody', title: 'bad', createdAt: 1 },
+        null,
+      ],
+      money: [
+        {
+          kind: 'expense',
+          id: 'e',
+          date: '2027-01-14',
+          title: 't',
+          pence: 100,
+          paidBy: 'jaye',
+          shares: { meldee: 50, jaye: 50 },
+          createdAt: 1,
+        },
+        {
+          kind: 'expense',
+          id: 'f',
+          date: '2027-01-14',
+          title: 't',
+          pence: 100,
+          paidBy: 'jaye',
+          shares: { meldee: 50, jaye: 49 },
+          createdAt: 1,
+        },
+        { kind: 'payment', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jaye', createdAt: 1 },
+      ],
+      plans: [{ id: 'p', owner: 'both', title: 'x', date: '2027-01-14', start: 600, end: 540 }],
+      settings: {
+        wallTimes: [
+          { from: 60, to: 30 },
+          { from: 0, to: 60 },
+        ],
+        wakeMinutes: 0,
+      },
+    })
+    const hub = parseHub(raw)
+    expect(hub.todos.map((t) => t.id)).toEqual(['a'])
+    expect(hub.money.map((m) => m.id)).toEqual(['e'])
+    expect(hub.plans).toEqual([])
+    expect(hub.settings).toEqual({ wallTimes: [{ from: 0, to: 60 }], wakeMinutes: 10 })
+  })
+  it('lets the wall have no on times at all', () =>
+    expect(parseHub(JSON.stringify({ settings: { wallTimes: [], wakeMinutes: 5 } })).settings).toEqual({
+      wallTimes: [],
+      wakeMinutes: 5,
+    }))
+})
+
+describe('weather', () => {
+  const hours = (feels: (h: number) => number, rain: (h: number) => number): Hour[] =>
+    Array.from({ length: 48 }, (_, i) => ({
+      time: `2027-01-${i < 24 ? 14 : 15}T${String(i % 24).padStart(2, '0')}:00`,
+      degrees: feels(i) + 2,
+      feelsLike: feels(i),
+      rainChance: rain(i),
+      code: rain(i) >= 40 ? 61 : 3,
+      isDay: i % 24 > 7 && i % 24 < 17,
+    }))
+  const now = '2027-01-14T10:20'
+
+  it('says coat and umbrella on a cold wet morning', () =>
+    expect(
+      advise(
+        hours(
+          () => 3,
+          (h) => (h < 11 ? 80 : 5),
+        ),
+        now,
+      ),
+    ).toEqual({ headline: '🧥 Coat + ☂️ umbrella', detail: 'Rain until 11:00, feels like 3° now' }))
+  it('warns of rain later', () =>
+    expect(
+      advise(
+        hours(
+          () => 12,
+          (h) => (h >= 15 && h < 17 ? 60 : 0),
+        ),
+        now,
+      )?.detail,
+    ).toBe('Rain from 15:00, feels like 12° now'))
+  it('says T-shirt on a warm dry day', () =>
+    expect(
+      advise(
+        hours(
+          () => 22,
+          () => 0,
+        ),
+        now,
+      ),
+    ).toEqual({ headline: '👕 T-shirt', detail: 'Dry, feels like 22° now' }))
+  it('dresses for the coldest hour ahead, not just now', () =>
+    expect(
+      advise(
+        hours(
+          (h) => (h > 18 ? 4 : 17),
+          () => 0,
+        ),
+        now,
+      )?.headline,
+    ).toBe('🧥 Coat'))
+  it('shifts for someone who feels the cold', () => {
+    expect(
+      advise(
+        hours(
+          () => 11,
+          () => 0,
+        ),
+        now,
+      )?.headline,
+    ).toBe('🧶 Hoodie')
+    expect(
+      advise(
+        hours(
+          () => 11,
+          () => 0,
+        ),
+        now,
+        2,
+      )?.headline,
+    ).toBe('🧥 Coat')
+  })
+  it('picks now and the next three times of day, into tomorrow', () => {
+    const h = hours(
+      () => 5,
+      () => 0,
+    )
+    expect(pickSlots(h, now).map((s) => s.label)).toEqual(['Now', '13:00', '17:00', '21:00'])
+    expect(pickSlots(h, '2027-01-14T18:05').map((s) => s.label)).toEqual(['Now', '21:00', '08:00', '13:00'])
+  })
+  it('has nothing to say once the forecast has run out', () => {
+    expect(
+      advise(
+        hours(
+          () => 5,
+          () => 0,
+        ),
+        '2027-01-17T10:00',
+      ),
+    ).toBeNull()
+    expect(
+      pickSlots(
+        hours(
+          () => 5,
+          () => 0,
+        ),
+        '2027-01-17T10:00',
+      ),
+    ).toEqual([])
+  })
+  it('draws night and day differently', () => {
+    expect(icon({ code: 0, isDay: true })).toBe('☀️')
+    expect(icon({ code: 0, isDay: false })).toBe('🌙')
+    expect(icon({ code: 63, isDay: false })).toBe('🌧️')
+  })
+  it('reads the real answer shape and refuses a broken one', () => {
+    const good = {
+      hourly: {
+        time: ['2027-01-14T00:00'],
+        temperature_2m: [11.7],
+        apparent_temperature: [9],
+        precipitation_probability: [0],
+        weather_code: [3],
+        is_day: [0],
+      },
+    }
+    expect(parseWeather(good)).toEqual([
+      { time: '2027-01-14T00:00', degrees: 11.7, feelsLike: 9, rainChance: 0, code: 3, isDay: false },
+    ])
+    expect(parseWeather({ hourly: { ...good.hourly, is_day: [] } })).toBeNull()
+    expect(parseWeather({ error: true })).toBeNull()
+    expect(parseWeather('oops')).toBeNull()
+  })
+})
+
+describe('trains', () => {
+  const [central, mildmay] = STATIONS as [(typeof STATIONS)[number], (typeof STATIONS)[number]]
+  const train = (direction: string, timeToStation: number, destinationName: string) => ({
+    direction,
+    timeToStation,
+    destinationName,
+  })
+
+  it('keeps the next three eastbound, soonest first', () => {
+    const json = [
+      train('inbound', 106, 'Ealing Broadway Underground Station'),
+      train('outbound', 886, 'Epping Underground Station'),
+      train('outbound', 345, 'Epping Underground Station'),
+      train('outbound', 1500, 'Hainault Underground Station'),
+      train('outbound', 2000, 'Epping Underground Station'),
+    ]
+    expect(parseArrivals(json, central)).toEqual([
+      { seconds: 345, minutes: 5, to: 'Epping' },
+      { seconds: 886, minutes: 14, to: 'Epping' },
+      { seconds: 1500, minutes: 25, to: 'Hainault' },
+    ])
+  })
+  it('uses the other direction name at Acton Central', () =>
+    expect(
+      parseArrivals(
+        [
+          train('outbound', 551, 'Richmond (London) Rail Station'),
+          train('inbound', 419, 'Willesden Junction Rail Station'),
+        ],
+        mildmay,
+      ),
+    ).toEqual([{ seconds: 419, minutes: 6, to: 'Willesden Jn' }]))
+  it('copes with no trains and with rubbish', () => {
+    expect(parseArrivals([], central)).toEqual([])
+    expect(parseArrivals([null, { direction: 'outbound' }], central)).toEqual([])
+    expect(parseArrivals({ message: 'error' }, central)).toBeNull()
+  })
+
+  const line = (id: string, ...s: [number, string, string?][]) => ({
+    id,
+    lineStatuses: s.map(([statusSeverity, statusSeverityDescription, reason]) => ({
+      statusSeverity,
+      statusSeverityDescription,
+      reason,
+    })),
+  })
+  it('reads each line and tidies the reason', () =>
+    expect(
+      parseStatus([
+        line('central', [9, 'Minor Delays', 'Central Line: Minor delays between White City and Ealing']),
+        line('mildmay', [10, 'Good Service']),
+      ]),
+    ).toEqual({
+      central: { level: 'minor', text: 'Minor delays', reason: 'Minor delays between White City and Ealing' },
+      mildmay: { level: 'good', text: 'Good service', reason: '' },
+    }))
+  it('shows the worst when a line has several', () =>
+    expect(
+      parseStatus([line('central', [9, 'Minor Delays'], [3, 'Part Suspended'], [10, 'Good Service'])])?.central?.text,
+    ).toBe('Part suspended'))
+  it('treats the overnight closure as ended, not as a problem', () =>
+    expect(parseStatus([line('central', [20, 'Service Closed'])])?.central).toMatchObject({
+      level: 'ended',
+      text: 'Service ended',
+    }))
+  it('refuses a broken answer', () => expect(parseStatus({ oops: true })).toBeNull())
+})
+
+describe('trying again after a failed fetch', () => {
+  it('retries quickly at first, then backs off', () =>
+    expect([1, 2, 3, 4].map((n) => retryDelay(n, 20 * 60_000))).toEqual([10_000, 20_000, 40_000, 80_000]))
+  it('never waits longer than the usual pace', () => {
+    expect(retryDelay(30, 20 * 60_000)).toBe(20 * 60_000)
+    expect(retryDelay(3, 30_000)).toBe(30_000)
+  })
+})
