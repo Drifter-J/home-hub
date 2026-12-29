@@ -10,6 +10,8 @@ const ORDER = [
   'phone-home-shows-what-to-wear-and-the-next-trains',
   'phone-keep-to-dos-and-a-shopping-list',
   'phone-add-plans-to-the-calendar',
+  'phone-connect-google-calendar',
+  'phone-open-plans-that-came-from-google-calendar',
   'phone-share-costs-and-settle-up',
   'phone-choose-when-the-wall-is-on',
   'wall-the-wall-shows-what-the-phones-add-but-never-money',

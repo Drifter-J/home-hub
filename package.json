@@ -19,6 +19,7 @@
     "test:sync": "sh tests/browser/run-sync.sh",
     "prepare": "sh scripts/install-hooks.sh",
     "allow-role": "node scripts/allow-role.mjs",
+    "deploy:google": "supabase functions deploy google google-callback --project-ref itgkcgwrtsdafnnbuwvc --use-api --no-verify-jwt",
     "deploy": "npm run check && npx wrangler deploy"
   },
   "dependencies": {

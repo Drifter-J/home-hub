@@ -29,6 +29,7 @@ const todo: Todo = {
 }
 const bare: Todo = { id: 'b'.repeat(24), list: 'shopping', title: 'Eggs', createdAt: 1_799_999_000_000 }
 const timed: Plan = { id: 'c'.repeat(24), owner: 'both', title: 'Ramen', date: '2027-01-18', start: 1140, end: 1260 }
+const invited: Plan = { ...timed, id: '1'.repeat(24), tentative: true, google: 'open' }
 const allDay: Plan = { id: 'd'.repeat(24), owner: 'jaye', title: 'Recycling', date: '2027-01-15' }
 const expense: MoneyEntry = {
   kind: 'expense',
@@ -55,6 +56,7 @@ describe('database rows', () => {
     expect(todoFromRow(todoToRow(bare))).toEqual(bare)
     expect(planFromRow(planToRow(timed))).toEqual(timed)
     expect(planFromRow(planToRow(allDay))).toEqual(allDay)
+    expect(planFromRow(planToRow(invited))).toEqual(invited)
     expect(moneyFromRow(moneyToRow(expense))).toEqual(expense)
     expect(moneyFromRow(moneyToRow(payment))).toEqual(payment)
     expect(settingsFromRow(settingsToRow(EMPTY.settings))).toEqual(EMPTY.settings)

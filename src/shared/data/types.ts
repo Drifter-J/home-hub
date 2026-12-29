@@ -44,7 +44,16 @@ export interface Plan {
   /** Minutes after midnight. Missing for an all-day plan. */
   start?: number
   end?: number
+  /** Someone in the household has been invited and has not accepted yet. */
+  tentative?: true
+  /**
+   * Set once the plan is in Google Calendar, and only by the sync. 'open': change anything here.
+   * 'repeat': one day of a repeating plan, so not whose it is. 'locked': change it in Google.
+   */
+  google?: GoogleLink
 }
+
+export type GoogleLink = 'open' | 'repeat' | 'locked'
 
 /** Minutes after midnight. `to` is the first minute the wall is off again. */
 export interface OnPeriod {

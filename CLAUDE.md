@@ -11,6 +11,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
 - `npm run format`: fix formatting
+- `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 - `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
@@ -23,7 +24,8 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - `src/shared/live/`: weather and trains from the internet. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `src/index.css`: every colour and shared design value.
-- `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains. Flows find things by their role and name, as a person would, not by class names.
+- `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
+- `supabase/functions/`: the Google Calendar sync, which runs on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save. Both are plain and tested; only `database.ts` and `google.ts` touch the network.
 - `design/`: approved mockups. Match them. `design/user-flows.html` is the main one. They are references, not code to copy.
 
 ## Database
@@ -34,6 +36,13 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - `supabase/config.jsonc` lists only the settings we manage. Preview with `npx supabase config diff` before `config push`.
 - Supabase commands that take typed input hang here. Add `</dev/null`, and write migration files directly.
 - The secret key is fetched by the tests at run time. It is never written to a file.
+
+## Google Calendar
+- One Google account, with both calendars shared to it, is connected. Its sign-in is in Supabase Vault. Phones and the wall never see it, or any calendar address except in the calendar picker.
+- A plan for both is one event with an invitation. Its two copies are one plan: tentative until accepted.
+- The `tentative` and `google` columns of `plans` belong to the sync. A database trigger ignores them from phones.
+- Private events are saved as "Busy". Never store or log their names.
+- The functions are published without Supabase's own sign-in check, so each request is checked in the function. Keep test accounts refused.
 
 ## Always
 - The wall never shows Money, and never loads phone code.

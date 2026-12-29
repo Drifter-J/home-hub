@@ -16,9 +16,11 @@
     "src/components/ui",
     "*.md",
     "tests/browser",
-    "supabase",
+    "supabase/migrations",
+    "supabase/config.jsonc",
     "dist-test",
     "dist-test-sync",
+    "dist-test-shared",
     "test-results",
     ".wrangler",
     "wrangler.jsonc"

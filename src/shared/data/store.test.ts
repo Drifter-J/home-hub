@@ -14,7 +14,13 @@ const fake = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => {
   const request = (table: string) => {
     const answer = new Promise<Answer>((resolve) => fake.waiting.set(table, resolve))
-    const chain = Object.assign(answer, { select: () => chain, eq: () => chain, maybeSingle: () => answer })
+    const chain = Object.assign(answer, {
+      select: () => chain,
+      eq: () => chain,
+      order: () => chain,
+      range: () => answer,
+      maybeSingle: () => answer,
+    })
     return chain
   }
   const channel = { on: () => channel, subscribe: () => channel }

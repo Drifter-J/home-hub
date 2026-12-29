@@ -253,6 +253,39 @@ try {
     refused(await wall.from('settings').update({ wake_minutes: 99 }).eq('id', true).select()),
   )
 
+  // 4b. Google Calendar: the sign-in and addresses are for the server only
+  const SERVER_ONLY = ['google_connection', 'google_calendars', 'google_links', 'google_outbox']
+  for (const [name, who] of Object.entries({ stranger, nobody, person, wall })) {
+    for (const table of SERVER_ONLY) check(`${name} can't read ${table}`, refused(await who.from(table).select('*')))
+    for (const [fn, values] of Object.entries({
+      google_get_token: {},
+      google_set_token: { token: 'x' },
+      google_is_timer: { given: 'x' },
+      google_take_turn: {},
+      google_queue_existing: {},
+      google_apply: { plans: [], links: [], gone: [] },
+    }))
+      check(`${name} can't run ${fn}`, !!(await who.rpc(fn, values)).error)
+    // Test accounts are refused too, so no test can ever touch the real calendars.
+    for (const action of ['connect', 'calendars', 'choose', 'sync', 'disconnect']) {
+      const asked = await who.functions.invoke('google', { body: { action } })
+      check(`${name} can't ask Google to ${action}`, asked.error?.context?.status === 403, String(asked.error))
+    }
+  }
+  check('person can see whether Google works', allowed(await person.from('google_status').select('*')))
+  check(
+    "person can't change whether Google works",
+    refused(await person.from('google_status').update({ connected: true }).eq('id', true).select()),
+  )
+  check("wall can't see whether Google works", refused(await wall.from('google_status').select('*')))
+  const forged = await person
+    .from('plans')
+    .insert({ ...plan, id: id(), tentative: true, google: 'locked' })
+    .select()
+  check("person can't mark a plan as from Google", forged.data?.[0]?.google === null, JSON.stringify(forged.error))
+  const noted = await admin.from('google_outbox').select('plan_id').eq('plan_id', plan.id)
+  check('a test plan is never queued for Google', !noted.error && noted.data.length === 0)
+
   // 5. Live updates: the wall hears about to-dos, but nothing at all about money, not even deletes.
   // Two channels: once money is out of live updates, a channel that also asks for money hears nothing.
   const heard = []

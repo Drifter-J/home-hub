@@ -29,6 +29,7 @@ dist-ssr
 !.env.example
 dist-test
 dist-test-sync
+dist-test-shared
 test-results
 tutorials
 .wrangler

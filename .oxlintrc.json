@@ -37,6 +37,7 @@
     "tests/security",
     "dist-test",
     "dist-test-sync",
+    "dist-test-shared",
     "test-results"
   ],
   "overrides": [

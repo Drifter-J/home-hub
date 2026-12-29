@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 import { isPerson, type Person } from '@/shared/people'
-import { EMPTY, parseHub } from './parse'
+import { parseCalendars, parseGoogleStatus, type CalendarList, type GoogleStatus } from './google'
+import { EMPTY, isFields, parseHub } from './parse'
 import { outcomeOf, type Answer } from './outcome'
 import {
   changesBetween,
@@ -86,6 +87,7 @@ let pending: Change[] = cloud ? readPending() : []
 let sync: SyncState = { waiting: pending.length, problem: null }
 let userId: string | null | undefined
 let email: string | null = null
+let google: GoogleStatus | null = null
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
@@ -135,6 +137,23 @@ if (!cloud) {
 const landing = new Set<Change[]>()
 const landed = (change: Change) => landing.forEach((list) => list.push(change))
 
+const PAGE = 1000
+/** The database hands over at most 1000 rows at a time, and a year of two calendars can be more. */
+async function everyRow(table: Table): Promise<unknown[] | null> {
+  if (!cloud) return null
+  const rows: unknown[] = []
+  for (;;) {
+    const { data: page, error } = await cloud
+      .from(table)
+      .select('*')
+      .order('id')
+      .range(rows.length, rows.length + PAGE - 1)
+    if (error) return null
+    rows.push(...page)
+    if (page.length < PAGE) return rows
+  }
+}
+
 /** Fetches everything this account may see, then puts what landed meanwhile and unsent changes on top. */
 async function loadAll() {
   if (!cloud || auth.status !== 'ready') return
@@ -145,14 +164,14 @@ async function loadAll() {
     const tables = TABLES.filter((table) => table !== 'money' || auth.status !== 'ready' || auth.role !== 'wall')
     const [settings, ...lists] = await Promise.all([
       cloud.from('settings').select('*').maybeSingle(),
-      ...tables.map((table) => cloud.from(table).select('*')),
+      ...tables.map(everyRow),
     ])
-    if (settings.error || lists.some((list) => list.error)) return
+    if (settings.error || lists.some((list) => list === null)) return
     /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
     if (userId !== asked) return
     let next: HubData = { ...EMPTY, settings: settingsFromRow(settings.data) ?? data.settings }
     tables.forEach((table, i) => {
-      const rows: unknown[] = lists[i]?.data ?? []
+      const rows: unknown[] = lists[i] ?? []
       next = { ...next, [table]: rows.flatMap((row) => fromRow[table](row) ?? []) }
     })
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
@@ -202,6 +221,32 @@ function stopListening() {
   channel = null
 }
 
+/* ------------------------------------------------------------------------------------------------
+ * Google Calendar. The server does the syncing; phones only ask it to, and show how it is going.
+ * ---------------------------------------------------------------------------------------------- */
+async function loadGoogle() {
+  if (!cloud || auth.status !== 'ready' || auth.role === 'wall') return
+  const asked = userId
+  const { data: row, error } = await cloud.from('google_status').select('*').maybeSingle()
+  if (error || userId !== asked) return
+  google = parseGoogleStatus(row)
+  tell()
+}
+
+/** Returns null if it failed. */
+async function askGoogle(action: string, values: Record<string, string> = {}): Promise<unknown> {
+  if (!cloud) return null
+  const { data: answer, error } = await cloud.functions.invoke<unknown>('google', { body: { action, ...values } })
+  return error ? null : answer
+}
+
+/** Syncs now instead of at the next regular time, so a change shows in Google within seconds. */
+async function syncGoogle() {
+  if (!google?.ready) return
+  await askGoogle('sync')
+  await loadGoogle()
+}
+
 let sending = false
 let retry: ReturnType<typeof setTimeout> | undefined
 
@@ -235,6 +280,7 @@ async function flush() {
   sending = true
   clearTimeout(retry)
   let refused = false
+  let plansSent = false
   try {
     for (let next = pending[0]; next; next = pending[0]) {
       const outcome = outcomeOf(await send(next))
@@ -243,7 +289,10 @@ async function flush() {
         break
       }
       if (outcome === 'refused') refused = true
-      else landed(next)
+      else {
+        landed(next)
+        if (next.table === 'plans') plansSent = true
+      }
       /* Remove exactly what was sent. A newer edit to the same item, made meanwhile, stays to be sent. */
       setPending(
         queueWithout(pending, next),
@@ -255,6 +304,7 @@ async function flush() {
   }
   /* Fetch again so a refused change is undone on screen too. */
   if (refused) await loadAll()
+  if (plansSent) void syncGoogle()
 }
 
 /** The role the household has allowed this account, read fresh in case it was set after sign-in. */
@@ -291,6 +341,7 @@ async function findRole() {
   listen()
   await loadAll()
   await flush()
+  await loadGoogle()
 }
 
 function onSession(next: string | null, address: string | null) {
@@ -300,6 +351,7 @@ function onSession(next: string | null, address: string | null) {
   stopListening()
   if (!next) {
     /* Signed out: nothing of the household's stays on the device. */
+    google = null
     write(ROLE_KEY, null)
     setPending([], null)
     setData(EMPTY)
@@ -315,7 +367,7 @@ if (cloud) {
   )
   addEventListener('online', () => void flush().then(loadAll))
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void flush().then(loadAll)
+    if (!document.hidden) void flush().then(loadAll).then(loadGoogle)
   })
 }
 
@@ -346,6 +398,28 @@ export const useAuth = () => useSyncExternalStore(subscribe, () => auth)
 /** The address of the account signed in on this device, to show before a choice that can't be undone. */
 export const useEmail = () => useSyncExternalStore(subscribe, () => email)
 export const useSync = () => useSyncExternalStore(subscribe, () => sync)
+
+/** Null until it is known, and always without an online account. */
+export const useGoogle = () => useSyncExternalStore(subscribe, () => google)
+
+/** Google's page for agreeing to connect. Null if it couldn't be started. */
+export async function googleConnectUrl(): Promise<string | null> {
+  const answer = await askGoogle('connect')
+  const page: unknown = isFields(answer) ? answer.url : null
+  return typeof page === 'string' && page.startsWith('https://accounts.google.com/') ? page : null
+}
+export const googleCalendars = async (): Promise<CalendarList | null> => parseCalendars(await askGoogle('calendars'))
+/** These two say whether it worked. */
+export async function chooseCalendars(picked: Record<Person, string>): Promise<boolean> {
+  const answer = await askGoogle('choose', picked)
+  await loadGoogle()
+  return answer !== null
+}
+export async function disconnectGoogle(): Promise<boolean> {
+  const answer = await askGoogle('disconnect')
+  await loadGoogle()
+  return answer !== null
+}
 
 /** Who is holding this phone: their account's role, or the choice made on this device when offline-only. */
 export function useMe(): Person | null {
