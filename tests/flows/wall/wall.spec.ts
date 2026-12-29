@@ -1,0 +1,98 @@
+import { expect, openPhone, test, write } from '../flow.ts'
+import { serveLive } from '../live.ts'
+
+/** A Thursday morning, so the day's plans and to-dos are the same on every run. */
+const NOW = new Date('2027-01-14T10:20:00Z')
+
+test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }, async ({ page, context, step }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  const wall = page.locator('.wall')
+  const todos = page.getByRole('region', { name: 'To-dos' })
+  const calendar = page.getByRole('region', { name: 'Calendar' })
+
+  const phone = await context.newPage()
+  await phone.setViewportSize({ width: 390, height: 844 })
+  const tabs = phone.getByRole('navigation', { name: 'Main' })
+  const save = phone.getByRole('button', { name: 'Save' })
+  const addTodo = async (list: RegExp, title: string, when?: string) => {
+    await tabs.getByRole('link', { name: 'To-dos' }).click()
+    await phone.getByRole('link', { name: list }).last().click()
+    const field = phone.getByRole('textbox', { name: /New to-do|Add an item/ })
+    await write(field, title)
+    if (when) await phone.getByRole('button', { name: when }).click()
+    await field.press('Enter')
+  }
+
+  await step('The wall', 'The wall shows the day at a glance. Nobody types on it.', async () => {
+    await page.goto('/wall?on=always&rotate=0')
+    await expect(calendar).toContainText('Thursday, January 2027')
+    await expect(todos.getByText('Nothing to do')).toHaveCount(3)
+  })
+
+  await step('Weather and trains', 'What to wear, and the next trains from each station.', async () => {
+    const weather = page.getByRole('region', { name: 'Weather' })
+    await expect(weather).toContainText('8°')
+    await expect(weather).not.toContainText('Weather unavailable')
+    const trains = page.getByRole('region', { name: 'Trains' })
+    await expect(trains).toContainText('East Acton · Central')
+    await expect(trains).not.toContainText('Live train times paused')
+  })
+
+  await step('To-dos arrive', 'A to-do added on a phone shows on the wall by itself.', async () => {
+    await openPhone(phone)
+    await addTodo(/^Jaye/, 'Clean the bathroom', 'Today')
+    await addTodo(/^Meldee/, 'Fix shelf')
+    for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo(/^Shopping/, item)
+    await expect(todos).toContainText('Clean the bathroom')
+    await expect(todos).toContainText('Fix shelf')
+    /* Shopping is counted, not listed. */
+    await expect(todos).toContainText('3 items')
+    await expect(todos).not.toContainText('Oat milk')
+  })
+
+  await step('Plans arrive', 'So do plans, timed or all day.', async () => {
+    await tabs.getByRole('link', { name: 'Calendar' }).click()
+    await phone.getByRole('button', { name: 'Add a plan', exact: true }).click()
+    await write(phone.getByLabel('Plan', { exact: true }), 'Ramen night')
+    await phone.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Both' }).click()
+    await save.click()
+    await phone.getByRole('button', { name: 'Add a plan', exact: true }).click()
+    await write(phone.getByLabel('Plan', { exact: true }), 'Recycling')
+    await phone.getByRole('switch', { name: 'All day' }).click()
+    await save.click()
+    await expect(calendar).toContainText('Ramen night')
+    await expect(calendar).toContainText('Recycling')
+  })
+
+  await step('Money stays private', 'Money is only ever on the phones. The wall never shows it.', async () => {
+    await tabs.getByRole('link', { name: 'Money' }).click()
+    for (const [title, cost] of [
+      ['Groceries', '38.40'],
+      ['Dinner at Dishoom', '52'],
+    ] as const) {
+      await phone.getByRole('button', { name: '+ Add expense' }).click()
+      await write(phone.getByLabel('What for'), title)
+      await write(phone.getByLabel('Cost in pounds'), cost)
+      await save.click()
+    }
+    await expect(phone.getByRole('main')).toContainText('£45.20')
+    /* One more to-do, so the wall is known to have heard from the phone after the money went in. */
+    await addTodo(/^Both/, 'Water the plants')
+    await expect(todos).toContainText('Water the plants')
+    await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
+  })
+
+  await step('Switched off and on', 'After a restart the wall shows the same, with nothing cut off.', async () => {
+    await page.reload()
+    await expect(todos).toContainText('Clean the bathroom')
+    await expect(calendar).toContainText('Ramen night')
+    await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
+    const spilling = await page.evaluate(() =>
+      [...document.querySelectorAll('.calendar,.todos,.weather,.trains')]
+        .filter((block) => block.scrollHeight > block.clientHeight + 1 || block.scrollWidth > block.clientWidth + 1)
+        .map((block) => block.className),
+    )
+    expect(spilling).toEqual([])
+  })
+})
