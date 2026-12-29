@@ -50,25 +50,46 @@ export const plansOn = (byDate: Map<IsoDate, StoredPlan[]>, today: Date, offset:
 
 const clamp = (value: number, lowest: number, highest: number) => Math.min(Math.max(value, lowest), highest)
 
+/** A plan on the hour grid. `start` and `end` say where it is drawn; `real` is the stored plan, with its true times. */
+export interface GridPlan extends Plan {
+  real: TimedPlan
+}
+
 /**
  * Turns stored minutes into the hours the grid draws. Plans outside the hours on show are pulled
  * to the edge, so nothing is silently dropped.
  */
-export const toGridPlans = (plans: TimedPlan[]): Plan[] =>
+export const toGridPlans = (plans: TimedPlan[]): GridPlan[] =>
   plans.map((plan) => ({
+    real: plan,
     title: plan.title,
     owner: plan.owner,
     start: clamp(plan.start / 60, FIRST_HOUR, LAST_HOUR - SHORTEST_DRAWN_HOURS),
     end: clamp(plan.end / 60, FIRST_HOUR + SHORTEST_DRAWN_HOURS, LAST_HOUR),
   }))
 
+/** How far along a plan is. Only today's plans can be over or under way. */
+export type Progress = 'past' | 'current' | 'ahead'
+
+/**
+ * Goes by the plan's real times, not where it had to be drawn: a plan after 22:00 is drawn at the
+ * bottom edge, and must not look finished before it starts. A "+2" slot stands for several plans,
+ * so it is never over or under way. `now` is the hour of the day for today's column, and null for the other days.
+ */
+export function progress({ plan, more }: PlacedPlan<GridPlan>, now: number | null): Progress {
+  if (more || now === null) return 'ahead'
+  if (plan.real.end / 60 <= now) return 'past'
+  return plan.real.start / 60 <= now ? 'current' : 'ahead'
+}
+
 /** Where a plan's start time goes: nowhere, after the title, or on its own line below it. */
 export type TimePlacement = 'hidden' | 'beside' | 'below'
 
 /** `now` is the hour of the day for today's column, and null for the other days. */
-export function timePlacement({ plan, width, more }: PlacedPlan, now: number | null): TimePlacement {
+export function timePlacement(placed: PlacedPlan<GridPlan>, now: number | null): TimePlacement {
+  const { plan, width, more } = placed
   const isToday = now !== null
-  const isPast = isToday && plan.end <= now
+  const isPast = progress(placed, now) === 'past'
   const isTall = plan.end - plan.start >= TALL_PLAN_HOURS
   const isNarrow = width < 1
   const titleCanWrap = plan.title.includes(' ')

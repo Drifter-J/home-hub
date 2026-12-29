@@ -2,7 +2,7 @@ import { memo } from 'react'
 import type { Plan as StoredPlan } from '@/shared/data/types'
 import { addDays, clockFromMinutes, format, minuteOfDay } from '@/shared/dates'
 import { ownerColour, type Owner } from '@/shared/people'
-import { clock, placePlans, type PlacedPlan, type Plan } from '@/shared/lanes'
+import { clock, placePlans, type PlacedPlan } from '@/shared/lanes'
 import {
   FIRST_HOUR,
   GRID_DAYS,
@@ -13,6 +13,8 @@ import {
   plansOn,
   timePlacement,
   toGridPlans,
+  progress,
+  type GridPlan,
 } from '../calendar'
 
 /** Today's column is wider than the next two days'. */
@@ -64,11 +66,24 @@ function AllDayRow({ days }: { days: GridDay[] }) {
   )
 }
 
-function PlanSlot({ placed, now, hourHeight }: { placed: PlacedPlan; now: number | null; hourHeight: number }) {
+function PlanSlot({
+  placed,
+  now,
+  hourHeight,
+}: {
+  placed: PlacedPlan<GridPlan>
+  now: number | null
+  hourHeight: number
+}) {
   const { plan, left, width, more } = placed
-  const past = now !== null && plan.end <= now
-  const current = now !== null && plan.start <= now && plan.end > now
-  const classes = ['plan', past && 'past', current && 'current', more && 'more', width < 1 && 'narrow']
+  const state = progress(placed, now)
+  const classes = [
+    'plan',
+    state === 'past' && 'past',
+    state === 'current' && 'current',
+    more && 'more',
+    width < 1 && 'narrow',
+  ]
   const time = timePlacement(placed, now)
   return (
     <div
@@ -85,7 +100,7 @@ function PlanSlot({ placed, now, hourHeight }: { placed: PlacedPlan; now: number
       {time !== 'hidden' && (
         <>
           {time === 'below' ? <br /> : ' '}
-          <small>{clock(plan.start)}</small>
+          <small>{clockFromMinutes(plan.real.start)}</small>
         </>
       )}
     </div>
@@ -93,12 +108,12 @@ function PlanSlot({ placed, now, hourHeight }: { placed: PlacedPlan; now: number
 }
 
 /** `now` is the hour of the day for today's column, and null for the other days. */
-function DayColumn({ plans, now, hourHeight }: { plans: Plan[]; now: number | null; hourHeight: number }) {
+function DayColumn({ plans, now, hourHeight }: { plans: GridPlan[]; now: number | null; hourHeight: number }) {
   return (
     <div className={now === null ? 'day' : 'day today'}>
       {placePlans(plans).map((placed) => (
         <PlanSlot
-          key={`${placed.plan.title}-${placed.plan.start}-${placed.more ?? 0}`}
+          key={placed.more ? `more-${placed.plan.real.id}` : placed.plan.real.id}
           placed={placed}
           now={now}
           hourHeight={hourHeight}
