@@ -39,7 +39,9 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 
 ## Google Calendar
 - One Google account, with both calendars shared to it, is connected. Its sign-in is in Supabase Vault. Phones and the wall never see it, or any calendar address except in the calendar picker.
+- A plan for both is one event with an invitation. Its two copies are one plan: tentative until accepted.
 - The `tentative` and `google` columns of `plans` belong to the sync. A database trigger ignores them from phones.
+- Private events are saved as "Busy". Never store or log their names.
 
 ## Always
 - The wall never shows Money, and never loads phone code.
