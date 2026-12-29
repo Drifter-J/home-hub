@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan as StoredPlan } from '@/shared/data/types'
 import type { PlacedPlan } from '@/shared/lanes'
-import { plansByDate, plansOn, timePlacement, toGridPlans } from './calendar'
+import { plansByDate, plansOn, progress, timePlacement, toGridPlans, type GridPlan } from './calendar'
 
 const today = new Date(2027, 0, 14, 10, 0)
 const stored = (id: string, date: string, start?: number, end?: number): StoredPlan => ({
@@ -12,12 +12,12 @@ const stored = (id: string, date: string, start?: number, end?: number): StoredP
   start,
   end,
 })
-const placed = (title: string, start: number, end: number, width = 1, more?: number): PlacedPlan => ({
-  plan: { title, owner: 'jaye', start, end },
-  left: 0,
-  width,
-  more,
-})
+/** A plan as the grid draws it today, from its real start and end in hours. */
+const placed = (title: string, start: number, end: number, width = 1, more?: number): PlacedPlan<GridPlan> => {
+  const [plan] = toGridPlans([{ ...stored(title, '2027-01-14'), start: start * 60, end: end * 60 }])
+  if (!plan) throw new Error('toGridPlans gave nothing back')
+  return { plan, left: 0, width, more }
+}
 
 describe('plans on a day', () => {
   it('keeps only that day, all-day plans first, then by start time', () => {
@@ -68,5 +68,27 @@ describe('where a plan shows its time', () => {
   it('nowhere once the plan is over, or for a "+2" slot', () => {
     expect(timePlacement(placed('Gym', 8, 9), 10)).toBe('hidden')
     expect(timePlacement(placed('Gym', 11, 12, 0.18, 2), 10)).toBe('hidden')
+  })
+})
+
+describe('how far along a plan is', () => {
+  it('goes by the clock for a plan inside the grid', () => {
+    expect(progress(placed('Gym', 11, 12), 10)).toBe('ahead')
+    expect(progress(placed('Gym', 11, 12), 11.5)).toBe('current')
+    expect(progress(placed('Gym', 11, 12), 12)).toBe('past')
+  })
+
+  it('goes by the real times of a plan after 22:00, not the bottom edge where it is drawn', () => {
+    const late = placed('Night bus', 22.5, 23.5)
+    expect(late.plan).toMatchObject({ start: 21.5, end: 22 })
+    expect(progress(late, 22.25)).toBe('ahead')
+    expect(timePlacement(late, 22.25)).toBe('beside')
+    expect(progress(late, 23)).toBe('current')
+    expect(progress(late, 23.5)).toBe('past')
+  })
+
+  it('is never over or under way on other days, or for a "+2" slot', () => {
+    expect(progress(placed('Gym', 8, 9), null)).toBe('ahead')
+    expect(progress(placed('Gym', 8, 9, 0.18, 2), 10)).toBe('ahead')
   })
 })

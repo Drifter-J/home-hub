@@ -9,8 +9,9 @@ export interface Plan {
   end: number
 }
 
-export interface PlacedPlan {
-  plan: Plan
+/** `P` is the caller's own kind of plan, handed back as it was given. */
+export interface PlacedPlan<P extends Plan = Plan> {
+  plan: P
   /** Fractions of the day column's width. */
   left: number
   width: number
@@ -21,13 +22,13 @@ export interface PlacedPlan {
 const overlaps = (a: Plan, b: Plan) => a.start < b.end && b.start < a.end
 
 /** Two clashing plans sit side by side. From the third on, they are counted as "+1". */
-export function placePlans(plans: Plan[]): PlacedPlan[] {
+export function placePlans<P extends Plan>(plans: P[]): PlacedPlan<P>[] {
   const sorted = [...plans].sort((a, b) => a.start - b.start || b.end - a.end)
-  const placed: PlacedPlan[] = []
-  let group: Plan[] = []
+  const placed: PlacedPlan<P>[] = []
+  let group: P[] = []
 
   const flush = () => {
-    const lanes: Plan[][] = []
+    const lanes: P[][] = []
     const laned = group.map((plan) => {
       const free = lanes.findIndex((lane) => !lane.some((other) => overlaps(other, plan)))
       const lane = free < 0 ? lanes.length : free
