@@ -1,0 +1,110 @@
+/** Weather from Open-Meteo, which is free and needs no account. Advice comes from simple rules, not AI. */
+
+/** A point by East Acton station, to two decimal places. */
+const PLACE = { latitude: 51.52, longitude: -0.25 }
+const API = import.meta.env.VITE_WEATHER_API || 'https://api.open-meteo.com'
+export const WEATHER_URL =
+  `${API}/v1/forecast?latitude=${PLACE.latitude}&longitude=${PLACE.longitude}` +
+  '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day&timezone=Europe%2FLondon&forecast_days=2'
+
+export interface Hour {
+  /** Local time as `2027-01-14T13:00`. */
+  time: string
+  degrees: number
+  feelsLike: number
+  rainChance: number
+  code: number
+  isDay: boolean
+}
+
+const numbers = (value: unknown): number[] | null =>
+  Array.isArray(value) && value.every((n) => typeof n === 'number') ? value : null
+
+export function parseWeather(json: unknown): Hour[] | null {
+  if (typeof json !== 'object' || json === null || !('hourly' in json)) return null
+  const hourly = json.hourly
+  if (typeof hourly !== 'object' || hourly === null) return null
+  const h = hourly as Record<string, unknown>
+  const time = Array.isArray(h.time) && h.time.every((t) => typeof t === 'string') ? (h.time as string[]) : null
+  const [degrees, feels, rain, code, day] = [
+    'temperature_2m',
+    'apparent_temperature',
+    'precipitation_probability',
+    'weather_code',
+    'is_day',
+  ].map((key) => numbers(h[key]))
+  if (!time || !degrees || !feels || !rain || !code || !day) return null
+  if ([degrees, feels, rain, code, day].some((list) => list.length !== time.length)) return null
+  return time.map((t, i) => ({
+    time: t,
+    degrees: degrees[i] ?? 0,
+    feelsLike: feels[i] ?? 0,
+    rainChance: rain[i] ?? 0,
+    code: code[i] ?? 0,
+    isDay: day[i] === 1,
+  }))
+}
+
+/** Weather codes are the international WMO ones. */
+export function icon({ code, isDay }: Pick<Hour, 'code' | 'isDay'>): string {
+  if (code >= 95) return '⛈️'
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '🌨️'
+  if (code >= 51) return '🌧️'
+  if (code === 45 || code === 48) return '🌫️'
+  if (code === 3) return '☁️'
+  if (!isDay) return '🌙'
+  return code === 0 ? '☀️' : '🌤️'
+}
+
+const hourOf = (time: string) => Number(time.slice(11, 13))
+const label = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+
+export interface Slot extends Hour {
+  label: string
+}
+
+const ANCHORS = [8, 13, 17, 21]
+
+/** Now, then the next three of 08:00, 13:00, 17:00 and 21:00. `nowTime` is local, as `2027-01-14T10:20`. */
+export function pickSlots(hours: Hour[], nowTime: string): Slot[] {
+  const thisHour = `${nowTime.slice(0, 13)}:00`
+  const start = hours.findIndex((h) => h.time === thisHour)
+  const first = hours[start]
+  if (!first) return []
+  const later = hours.slice(start + 1).filter((h) => ANCHORS.includes(hourOf(h.time)))
+  return [{ ...first, label: 'Now' }, ...later.slice(0, 3).map((h) => ({ ...h, label: label(hourOf(h.time)) }))]
+}
+
+export interface Advice {
+  headline: string
+  detail: string
+}
+
+const COAT_BELOW = 10
+const HOODIE_BELOW = 20
+const UMBRELLA_FROM = 40
+const HOURS_AHEAD = 12
+
+/** `warmth` shifts the limits for someone who feels the cold more (positive) or less (negative). */
+export function advise(hours: Hour[], nowTime: string, warmth = 0): Advice | null {
+  const thisHour = `${nowTime.slice(0, 13)}:00`
+  const start = hours.findIndex((h) => h.time === thisHour)
+  const ahead = start < 0 ? [] : hours.slice(start, start + HOURS_AHEAD)
+  const now = ahead[0]
+  if (!now) return null
+  const coldest = Math.min(...ahead.map((h) => h.feelsLike))
+  const wet = ahead.filter((h) => h.rainChance >= UMBRELLA_FROM)
+  const wear = coldest < COAT_BELOW + warmth ? '🧥 Coat' : coldest < HOODIE_BELOW + warmth ? '🧶 Hoodie' : '👕 T-shirt'
+  const lastWet = wet.at(-1)
+  const firstWet = wet[0]
+  const rain =
+    !firstWet || !lastWet
+      ? 'Dry'
+      : firstWet === now
+        ? `Rain until ${label((hourOf(lastWet.time) + 1) % 24)}`
+        : `Rain from ${label(hourOf(firstWet.time))}`
+  return {
+    headline: firstWet ? `${wear} + ☂️ umbrella` : wear,
+    detail: `${rain}, feels like ${Math.round(now.feelsLike)}° now`,
+  }
+}
