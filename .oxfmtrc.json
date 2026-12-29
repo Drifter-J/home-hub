@@ -20,6 +20,7 @@
     "supabase/config.jsonc",
     "dist-test",
     "dist-test-sync",
+    "dist-test-shared",
     "test-results",
     "/coverage",
     ".wrangler",

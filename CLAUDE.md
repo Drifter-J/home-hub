@@ -25,7 +25,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - `src/shared/live/`: weather and trains from the internet. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `src/index.css`: every colour and shared design value.
-- `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains. Flows find things by their role and name, as a person would, not by class names.
+- `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
 - `supabase/functions/`: the Google Calendar sync, which runs on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save. Both are plain and tested; only `database.ts` and `google.ts` touch the network.
 - `design/`: approved mockups. Match them. `design/user-flows.html` is the main one. They are references, not code to copy.

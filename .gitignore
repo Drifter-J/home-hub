@@ -30,6 +30,7 @@ dist-ssr
 dist-test
 /coverage
 dist-test-sync
+dist-test-shared
 test-results
 tutorials
 .wrangler
