@@ -9,6 +9,7 @@ import { ScreenTitle, Segmented } from '../parts'
 import { inputClass } from '../styles'
 import { useSay } from '../route'
 import { withKeys } from '../wallTimes'
+import { GoogleCalendar } from './GoogleCalendar'
 
 const toMinutes = (time: string) => {
   const [h = 0, m = 0] = time.split(':').map(Number)
@@ -39,6 +40,8 @@ export function MoreScreen({ me }: { me: Person }) {
           choices={PEOPLE.map((value) => ({ value, label: ownerName[value], owner: value }))}
         />
       )}
+
+      {shared && <GoogleCalendar />}
 
       <h2 className="pt-6 pb-1 text-lg font-bold">Wall screen</h2>
       <p className="pb-2 text-sm text-muted-foreground">

@@ -12,6 +12,7 @@ const ORDER = [
   'phone-add-plans-to-the-calendar',
   'phone-change-or-delete-a-plan',
   'phone-look-at-other-days',
+  'phone-connect-google-calendar',
   'phone-open-plans-that-came-from-google-calendar',
   'phone-share-costs-and-settle-up',
   'phone-split-a-cost-another-way',

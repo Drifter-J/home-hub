@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 import { dueTodayOrLate } from '@/shared/data/todos'
-import { useHub } from '@/shared/data/store'
+import { googleNotice } from '@/shared/data/google'
+import { useGoogle, useHub } from '@/shared/data/store'
 import { clockFromMinutes, format, isoDate, minuteOfDay } from '@/shared/dates'
 import { useTrains, useWeather } from '@/shared/live/hooks'
 import { STATIONS, TRAINS_STALE_MS } from '@/shared/live/trains'
@@ -27,6 +28,7 @@ export function HomeScreen() {
   const todos = useHub((d) => d.todos)
   const weather = useWeather()
   const trains = useTrains()
+  const notice = googleNotice(useGoogle(), now.getTime())
 
   const today = isoDate(now)
   const minute = minuteOfDay(now)
@@ -42,6 +44,12 @@ export function HomeScreen() {
   return (
     <>
       <ScreenTitle>{format(now, { weekday: 'long', day: 'numeric' })}</ScreenTitle>
+
+      {notice && (
+        <a href="#/more" className="mb-3 block rounded-xl border border-input p-3 active:opacity-70">
+          {notice} <span className="underline">Open Settings</span>
+        </a>
+      )}
 
       <a
         href="#/calendar"

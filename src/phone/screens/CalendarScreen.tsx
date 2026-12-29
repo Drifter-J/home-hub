@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { useHub } from '@/shared/data/store'
+import { useAuth, useGoogle, useHub } from '@/shared/data/store'
 import type { Plan } from '@/shared/data/types'
 import { addDays, clockFromMinutes, format, fromIso, isoDate, minuteOfDay, type IsoDate } from '@/shared/dates'
 import { placePlans } from '@/shared/lanes'
-import { OWNERS, ownerName, type Owner } from '@/shared/people'
+import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
 import { deletePlan, savePlan } from '../actions'
 import { BottomSheet, Field, ScreenTitle, Segmented } from '../parts'
@@ -51,9 +51,10 @@ function LockedPlan({ plan }: { plan: Draft }) {
   )
 }
 
-function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
+function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: () => void }) {
   const say = useSay()
   const { id } = draft
+  const syncing = useGoogle()?.ready === true
   const [title, setTitle] = useState(draft.title)
   const [owner, setOwner] = useState<Owner>(draft.owner)
   const [date, setDate] = useState(draft.date)
@@ -107,6 +108,11 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
         />
       )}
       {draft.tentative && owner === draft.owner && <p className="text-sm text-muted-foreground">{TENTATIVE}</p>}
+      {syncing && owner === 'both' && draft.owner !== 'both' && (
+        <p className="text-sm text-muted-foreground">
+          {ownerName[otherPerson(me)]} gets a Google invitation. It shows as tentative until it’s accepted.
+        </p>
+      )}
       <Field label="Date">
         <input className={inputClass} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
@@ -154,7 +160,9 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   )
 }
 
-export function CalendarScreen({ me }: { me: Owner }) {
+export function CalendarScreen({ me }: { me: Person }) {
+  const shared = useAuth().status !== 'local'
+  const google = useGoogle()
   const plans = useHub((d) => d.plans)
   const now = useNow()
   const today = isoDate(now)
@@ -331,9 +339,16 @@ export function CalendarScreen({ me }: { me: Owner }) {
           />
         )}
       </div>
-      <p className="py-4 text-sm text-muted-foreground">
-        Google Calendar isn’t connected yet, so plans added here stay in the hub.
-      </p>
+      {(!shared || (google && !google.ready)) && (
+        <p className="py-4 text-sm text-muted-foreground">
+          Google Calendar isn’t connected yet, so plans added here stay in the hub.{' '}
+          {shared && (
+            <a href="#/more" className="underline">
+              Connect it in More
+            </a>
+          )}
+        </p>
+      )}
 
       <BottomSheet
         open={!!draft}
@@ -342,7 +357,7 @@ export function CalendarScreen({ me }: { me: Owner }) {
       >
         {draft?.google === 'locked' && <LockedPlan plan={draft} />}
         {draft && draft.google !== 'locked' && (
-          <PlanForm key={draft.id ?? `new-${draft.start}`} draft={draft} onClose={() => setDraft(null)} />
+          <PlanForm key={draft.id ?? `new-${draft.start}`} draft={draft} me={me} onClose={() => setDraft(null)} />
         )}
       </BottomSheet>
     </>
