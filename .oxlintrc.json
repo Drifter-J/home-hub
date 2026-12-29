@@ -29,5 +29,13 @@
     ],
     "jsx-a11y/prefer-tag-over-role": "off"
   },
-  "ignorePatterns": ["dist", "design", "src/components/ui"]
+  "ignorePatterns": [
+    "dist",
+    "design",
+    "src/components/ui",
+    "tests/browser",
+    "tests/security",
+    "dist-test",
+    "dist-test-sync"
+  ]
 }

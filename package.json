@@ -12,11 +12,15 @@
     "wall": "npm run build && caffeinate -is vite preview --host --port 4173 --strictPort",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run format:check && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm test && npm run build",
+    "test:browser": "sh tests/browser/run.sh",
+    "test:locks": "node tests/security/locks.mjs",
+    "test:sync": "sh tests/browser/run-sync.sh"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/geist": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -35,6 +39,7 @@
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.8.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

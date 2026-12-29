@@ -4,3 +4,7 @@ package-lock.json
 design
 src/components/ui
 *.md
+tests/browser
+supabase
+dist-test
+dist-test-sync
