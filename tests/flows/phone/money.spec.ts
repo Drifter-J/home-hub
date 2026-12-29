@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, test, write } from '../flow.ts'
 
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -89,5 +89,96 @@ test('a long history shows six months at a time', async ({ page, step }) => {
     await page.getByRole('button', { name: 'Show older' }).click()
     await expect(months).toHaveCount(8)
     await expect(page.getByRole('button', { name: 'Show older' })).toBeHidden()
+  })
+})
+
+test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/money')
+  const split = page.getByRole('group', { name: 'Split' })
+  const save = page.getByRole('button', { name: 'Save' })
+
+  await step('Owed in full', 'You paid, but it was all for them.', async () => {
+    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await write(page.getByLabel('What for'), 'Train ticket')
+    await write(page.getByLabel('Cost in pounds'), '40')
+    await split.getByRole('button', { name: 'Owed in full' }).click()
+    await expect(page.getByText('Meldee owes you £40.00')).toBeVisible()
+  })
+
+  await step(
+    'Your own share',
+    'If they paid, Amounts asks for your share. It can’t be more than the cost.',
+    async () => {
+      await page.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+      await split.getByRole('button', { name: 'Amounts' }).click()
+      await write(page.getByLabel('Your share in pounds'), '41')
+      await expect(page.getByText('The share can’t be more than the cost')).toBeVisible()
+      await expect(save).toBeDisabled()
+      await write(page.getByLabel('Your share in pounds'), '0')
+      await expect(page.getByText('Nothing owed')).toBeVisible()
+      await write(page.getByLabel('Your share in pounds'), '15')
+      await expect(page.getByText('You owe Meldee £15.00')).toBeVisible()
+      await save.click()
+      await expect(page.getByRole('main').locator('p', { hasText: 'You owe Meldee' })).toContainText('£15.00')
+    },
+  )
+})
+
+test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page, step }) => {
+  const entry = { date: '2027-01-14', createdAt: 1 }
+  const expense = { ...entry, kind: 'expense', pence: 1000, shares: { meldee: 500, jaye: 500 } }
+  const money = [
+    { ...expense, id: 'a', title: 'Pizza', paidBy: 'jaye' },
+    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee' },
+    { ...entry, kind: 'payment', id: 'c', from: 'meldee', pence: 200 },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const sheet = page.getByRole('dialog')
+
+  await step('Open an expense', 'Tap an entry to see who paid and how it was shared.', async () => {
+    await rows.filter({ hasText: 'Pizza' }).getByRole('button').click()
+    await expect(sheet).toContainText('Thursday 14 January')
+    await expect(sheet).toContainText('Meldee owes you £5.00')
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await rows.filter({ hasText: 'Taxi' }).getByRole('button').click()
+    await expect(sheet).toContainText('You owe Meldee £5.00')
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  })
+
+  await step('Delete it', 'A payment recorded by mistake can go. Undo brings it back.', async () => {
+    await rows.filter({ hasText: 'Meldee paid Jaye' }).getByRole('button').click()
+    await expect(sheet).toContainText('£2.00')
+    await sheet.getByRole('button', { name: 'Delete' }).click()
+    await expect(rows).toHaveCount(2)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows).toHaveCount(3)
+  })
+})
+
+test('pay back part of what is owed', async ({ page, step }) => {
+  const shares = { meldee: 0, jaye: 3000 }
+  const owed = { kind: 'expense', id: 'a', title: 'Gift', date: '2027-01-14', pence: 3000, paidBy: 'meldee', shares }
+  await openPhoneWith(page, { money: [{ ...owed, createdAt: 1 }] }, '/#/money')
+  const amount = page.getByLabel('Amount in pounds')
+  const record = page.getByRole('button', { name: 'Record payment' })
+
+  await step('Not now', 'Closing the sheet records nothing.', async () => {
+    await page.getByRole('button', { name: 'Settle up' }).click()
+    await page.keyboard.press('Escape')
+    await expect(amount).toBeHidden()
+  })
+
+  await step('Part of it', 'The amount can be less than what is owed, but not more.', async () => {
+    await page.getByRole('button', { name: 'Settle up' }).click()
+    await expect(page.getByText('Jaye paid Meldee')).toBeVisible()
+    await write(amount, '31')
+    await expect(page.getByText('That’s more than the £30.00 owed.')).toBeVisible()
+    await expect(record).toBeDisabled()
+    await write(amount, '10')
+    await record.click()
+    await expect(page.getByRole('main').locator('p', { hasText: 'You owe Meldee' })).toContainText('£20.00')
   })
 })

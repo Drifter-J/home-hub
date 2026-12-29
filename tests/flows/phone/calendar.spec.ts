@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, test, write } from '../flow.ts'
 
 test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -26,4 +26,101 @@ test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) =
     await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
     await expectFitsPhone(page)
   })
+})
+
+/** A Thursday morning, so the days and times are the same on every run. */
+const NOW = new Date('2027-01-14T10:20:00Z')
+const plan = (id: string, title: string, start?: number, end?: number, date = '2027-01-14') => ({
+  id,
+  owner: 'jaye',
+  title,
+  date,
+  start,
+  end,
+})
+
+test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(NOW)
+  await openPhoneWith(page, { plans: [plan('a', 'Dentist', 600, 660), plan('b', 'Recycling')] }, '/#/calendar')
+  const save = page.getByRole('button', { name: 'Save' })
+  const sheet = page.getByRole('dialog', { name: 'Edit plan' })
+
+  await step('Move it', 'Tap a plan to open it. An end before the start can’t be saved.', async () => {
+    await page.getByRole('button', { name: /^Dentist/ }).click()
+    await page.getByLabel('Starts').fill('15:00')
+    await expect(page.getByText('The end needs to be after the start.')).toBeVisible()
+    await expect(save).toBeDisabled()
+    await page.getByLabel('Ends').fill('15:45')
+    await save.click()
+    await expect(page.getByText('Plan saved')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Dentist\s*15:00$/ })).toBeVisible()
+  })
+
+  await step('Another day', 'Change the date and it moves to that day.', async () => {
+    await page.getByRole('button', { name: 'Recycling' }).click()
+    await page.getByLabel('Date').fill('2027-01-15')
+    await save.click()
+    await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
+    await page.getByRole('button', { name: 'Friday 15 January' }).click()
+    await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
+  })
+
+  await step('Changed your mind', 'Close the sheet and nothing changes.', async () => {
+    await page.getByRole('button', { name: 'Recycling' }).click()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
+  })
+
+  await step('Delete it', 'Open the plan and tap Delete. Undo brings it back.', async () => {
+    await page.getByRole('button', { name: 'Recycling' }).click()
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
+  })
+})
+
+test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(NOW)
+  await openPhoneWith(page, {}, '/#/calendar')
+  const starts = page.getByLabel('Starts')
+  const day = (name: string) => page.getByRole('button', { name, exact: true })
+
+  await step('Weeks', 'The arrows go a week back or forward.', async () => {
+    await page.getByRole('button', { name: 'Next week' }).click()
+    await expect(day('Thursday 21 January')).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Previous week' }).click()
+    await expect(day('Thursday 14 January')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  await step('A day', 'Tap a day to open it. A plan added there starts at 9 unless you say otherwise.', async () => {
+    await day('Saturday 16 January').click()
+    await page.getByRole('button', { name: 'Add a plan', exact: true }).click()
+    await expect(starts).toHaveValue('09:00')
+    await page.keyboard.press('Escape')
+    await expect(starts).toBeHidden()
+  })
+
+  await step('An hour', 'Tap an empty hour to add a plan at that time.', async () => {
+    await page.getByRole('button', { name: 'Add a plan at 14:00' }).click()
+    await expect(starts).toHaveValue('14:00')
+    await page.keyboard.press('Escape')
+    await expect(starts).toBeHidden()
+  })
+
+  await step('Back to today', 'One tap brings you back.', async () => {
+    await page.getByRole('button', { name: 'Back to today' }).click()
+    await expect(day('Thursday 14 January')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden()
+  })
+})
+
+test('plans that clash sit side by side, and the rest are counted', async ({ page }) => {
+  await page.clock.setFixedTime(NOW)
+  const plans = ['Yoga', 'Dentist', 'Lunch', 'Call'].map((title) => plan(title, title, 720, 780))
+  await openPhoneWith(page, { plans }, '/#/calendar')
+  await expect(page.getByRole('button', { name: /^Yoga/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Dentist/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+2', exact: true })).toBeVisible()
 })

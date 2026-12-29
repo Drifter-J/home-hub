@@ -40,5 +40,8 @@ export function forList(todos: Todo[], list: TodoList, startOfToday: number): To
     .sort((a, b) => rank(a) - rank(b) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.createdAt - b.createdAt)
 }
 
+/** The longest overdue first. */
 export const dueTodayOrLate = (todos: Todo[], today: IsoDate) =>
-  todos.filter((todo) => isOpen(todo) && todo.due !== undefined && todo.due <= today)
+  todos
+    .filter((todo): todo is Todo & { due: IsoDate } => isOpen(todo) && todo.due !== undefined && todo.due <= today)
+    .sort((a, b) => a.due.localeCompare(b.due))

@@ -37,7 +37,8 @@
     "tests/security",
     "dist-test",
     "dist-test-sync",
-    "test-results"
+    "test-results",
+    "/coverage"
   ],
   "overrides": [
     {

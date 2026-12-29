@@ -96,3 +96,72 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     expect(spilling).toEqual([])
   })
 })
+
+test('a busy week still fits on the wall', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  let count = 0
+  const plan = (title: string, date: string, start?: number, end?: number) => ({
+    id: `${(count += 1)}`,
+    owner: 'both',
+    title,
+    date: `2027-01-${date}`,
+    start,
+    end,
+  })
+  const todo = (title: string, extra: object = {}) => ({ id: title, list: 'jaye', title, createdAt: 1, ...extra })
+  const saved = {
+    plans: [
+      plan('Breakfast', '14', 480, 540),
+      plan('Yoga', '14', 600, 660),
+      /* Four at once: two are drawn, and two are counted. */
+      ...['Lunch', 'Dentist', 'Call', 'Parcel'].map((title) => plan(title, '14', 720, 840)),
+      plan('Cinema', '15', 1140, 1260),
+      plan('Holiday', '17'),
+      ...['Run', 'Brunch', 'Museum', 'Dinner'].map((title, i) => plan(title, '17', 540 + i * 120, 600 + i * 120)),
+    ],
+    todos: [
+      todo('Post the parcel', { due: '2027-01-12' }),
+      todo('Fix shelf', { list: 'meldee', doneAt: NOW.getTime() - 60_000 }),
+      ...['Paint', 'Sweep', 'Iron', 'Hoover'].map((title) => todo(title)),
+      todo('Eggs', { list: 'shopping' }),
+    ],
+  }
+  await page.addInitScript((data) => localStorage.setItem('hub-data-v1', data), JSON.stringify(saved))
+  await page.goto('/wall?on=always&rotate=0')
+
+  const calendar = page.getByRole('region', { name: 'Calendar' })
+  await expect(calendar.getByText('+2', { exact: true })).toBeVisible()
+  /* Five plans on Sunday: three are listed, all-day ones first. */
+  const sunday = calendar.locator('div', { has: page.getByRole('heading', { name: 'Sun 17' }) }).last()
+  await expect(sunday).toHaveText('Sun 17HolidayAll dayRun09:00Brunch11:00+2 more')
+
+  const todos = page.getByRole('region', { name: 'To-dos' })
+  await expect(todos.getByText('2 days late')).toBeVisible()
+  await expect(todos.getByText('+1 more')).toBeVisible()
+  await expect(todos.getByText('1 item', { exact: true })).toBeVisible()
+  /* Finished today, so it stays, crossed out. */
+  await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')
+})
+
+test('the goat walks, or stands still for someone who asked for less movement', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  const goat = page.getByRole('img', { name: /goat/ })
+  const picture = () => goat.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())
+
+  await page.goto('/wall?on=always&rotate=0')
+  await expect(goat).toBeVisible()
+  await page.clock.runFor(1000)
+  const early = await picture()
+  /* Long enough to walk in, cross both ways, leave and start again. */
+  await page.clock.runFor(60_000)
+  expect(await picture()).not.toBe(early)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(goat).toBeVisible()
+  const still = await picture()
+  await page.clock.runFor(5000)
+  expect(await picture()).toBe(still)
+})

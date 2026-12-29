@@ -27,32 +27,28 @@ export interface Hour {
   isDay: boolean
 }
 
-const numbers = (value: unknown): number[] | null =>
-  Array.isArray(value) && value.every((n) => typeof n === 'number') ? value : null
+const isNumber = (value: unknown): value is number => typeof value === 'number'
 
+/** What an hour is made of, in Open-Meteo's words. */
+const PARTS = ['temperature_2m', 'apparent_temperature', 'precipitation_probability', 'weather_code', 'is_day'] as const
+
+/** Open-Meteo sends one list for each part, all as long as the list of times. One gap spoils the whole answer. */
 export function parseWeather(json: unknown): Hour[] | null {
   if (typeof json !== 'object' || json === null || !('hourly' in json)) return null
   const hourly = json.hourly
   if (typeof hourly !== 'object' || hourly === null) return null
-  const h = hourly as Record<string, unknown>
-  const time = Array.isArray(h.time) && h.time.every((t) => typeof t === 'string') ? (h.time as string[]) : null
-  const [degrees, feels, rain, code, day] = [
-    'temperature_2m',
-    'apparent_temperature',
-    'precipitation_probability',
-    'weather_code',
-    'is_day',
-  ].map((key) => numbers(h[key]))
-  if (!time || !degrees || !feels || !rain || !code || !day) return null
-  if ([degrees, feels, rain, code, day].some((list) => list.length !== time.length)) return null
-  return time.map((t, i) => ({
-    time: t,
-    degrees: degrees[i] ?? 0,
-    feelsLike: feels[i] ?? 0,
-    rainChance: rain[i] ?? 0,
-    code: code[i] ?? 0,
-    isDay: day[i] === 1,
-  }))
+  const { time: times, ...rest } = hourly as Record<string, unknown>
+  if (!Array.isArray(times)) return null
+  const lists = PARTS.map((part) => rest[part])
+  if (!lists.every((list): list is unknown[] => Array.isArray(list) && list.length === times.length)) return null
+  const hours: Hour[] = []
+  for (const [i, time] of times.entries()) {
+    const [degrees, feelsLike, rainChance, code, day] = lists.map((list) => list[i])
+    if (typeof time !== 'string' || !isNumber(degrees) || !isNumber(feelsLike) || !isNumber(rainChance)) return null
+    if (!isNumber(code) || !isNumber(day)) return null
+    hours.push({ time, degrees, feelsLike, rainChance, code, isDay: day === 1 })
+  }
+  return hours
 }
 
 /** Weather codes are the international WMO ones. */

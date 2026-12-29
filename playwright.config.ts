@@ -1,7 +1,13 @@
 import { defineConfig } from '@playwright/test'
 
+/**
+ * `npm run coverage` sets this. The flows then use the development server, which serves each source file on its
+ * own, so what they ran can be matched to the source.
+ */
+const COVERAGE = process.env.COVERAGE === '1'
+
 /** Its own port, so the flows never meet a wall or dev server that is already running. */
-const PORT = 4180
+const PORT = COVERAGE ? 4190 : 4180
 
 /** `npm run tutorial` sets this. The flows then run slowly and save their own videos: see `tests/flows/flow.ts`. */
 const TUTORIAL = process.env.TUTORIAL === '1'
@@ -39,7 +45,9 @@ export default defineConfig({
     { name: 'wall', testMatch: 'wall/**/*.spec.ts', use: { viewport: { width: 1080, height: 1920 } } },
   ],
   webServer: {
-    command: `tsc -b && vite build --outDir dist-test && vite preview --outDir dist-test --bypass-lock --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: COVERAGE
+      ? `vite --host 127.0.0.1 --port ${PORT} --strictPort`
+      : `tsc -b && vite build --outDir dist-test && vite preview --outDir dist-test --bypass-lock --host 127.0.0.1 --port ${PORT} --strictPort`,
     env: { VITE_LOCAL_ONLY: '1' },
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,

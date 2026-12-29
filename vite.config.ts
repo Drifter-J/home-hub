@@ -6,5 +6,17 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  test: { include: ['src/**/*.test.ts'] },
+  server: { hmr: process.env.COVERAGE !== '1' },
+  test: {
+    include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'custom',
+      customProviderModule: 'tests/coverage/provider.mjs',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
+      thresholds: { 100: true },
+      reportsDirectory: 'coverage/report',
+      reporter: ['text', 'json'],
+    },
+  },
 })

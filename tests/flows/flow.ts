@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { serveLive, type Live } from './live.ts'
 
@@ -15,6 +16,7 @@ export type Step = (title: string, description: string, body: () => Promise<void
  * The checks still run, so a tutorial can't show something the app doesn't do.
  */
 const TUTORIAL = process.env.TUTORIAL === '1'
+const COVERAGE = process.env.COVERAGE === '1'
 const CARD_MS = 2600
 const TAP_MS = 700
 const LOOK_MS = 1200
@@ -51,6 +53,8 @@ const fileName = (project: string, title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`
 
+type Ran = Awaited<ReturnType<Page['coverage']['stopJSCoverage']>>[number]
+
 interface Flow {
   step: Step
   /** Whether weather and trains answer. Change it for a file or a group with `test.use({ live: 'down' })`. */
@@ -58,6 +62,7 @@ interface Flow {
   servedLive: void
   noErrors: void
   recorded: void
+  covered: void
 }
 
 export const test = base.extend<Flow>({
@@ -115,6 +120,38 @@ export const test = base.extend<Flow>({
     },
     { auto: true },
   ],
+  /* For `npm run coverage`: notes which of the app's code every page ran, for `tests/coverage/provider.mjs` to count. */
+  covered: [
+    async ({ context, page }, provide, testInfo) => {
+      if (!COVERAGE) return provide()
+      const pages: Page[] = []
+      const ran: Ran[] = []
+      const start = (opened: Page) => opened.coverage.startJSCoverage({ resetOnNavigation: false })
+      const collect = async (opened: Page) => void ran.push(...(await opened.coverage.stopJSCoverage()))
+      const started: Promise<void>[] = []
+      const watch = (opened: Page) => {
+        pages.push(opened)
+        started.push(start(opened))
+        /* The browser forgets what a page ran once it loads again, so it is collected just before. */
+        const reload = opened.reload.bind(opened)
+        opened.reload = async (options) => {
+          await collect(opened)
+          await start(opened)
+          return reload(options)
+        }
+      }
+      watch(page)
+      context.on('page', watch)
+      await Promise.all(started)
+      await provide()
+      await Promise.all(started)
+      await Promise.all(pages.map(collect))
+      const ours = ran.filter(({ url }) => new URL(url).pathname.startsWith('/src/'))
+      await mkdir('coverage/flows', { recursive: true })
+      await writeFile(`coverage/flows/${testInfo.testId}.json`, JSON.stringify(ours))
+    },
+    { auto: true },
+  ],
 })
 
 export type Person = 'Meldee' | 'Jaye'
@@ -123,6 +160,23 @@ export type Person = 'Meldee' | 'Jaye'
 export async function openPhone(page: Page, as: Person = 'Jaye') {
   await page.goto('/')
   await page.getByRole('button', { name: as }).click()
+}
+
+/**
+ * Opens the phone app with things already in it, as `src/shared/data/types.ts` describes them. For flows about
+ * what a full day looks like, where adding everything by hand would hide what is being shown.
+ */
+export async function openPhoneWith(page: Page, saved: object, path = '/', as: Person = 'Jaye') {
+  await page.addInitScript(
+    ([data, me]) => {
+      /* Only the first time, so that a reload keeps what the flow has changed since. */
+      if (localStorage.getItem('hub-me')) return
+      localStorage.setItem('hub-me', me)
+      localStorage.setItem('hub-data-v1', data)
+    },
+    [JSON.stringify(saved), as.toLowerCase()] as const,
+  )
+  await page.goto(path)
 }
 
 /** Types into a field, replacing what was there. Flows use this instead of `fill`, so one place sets the pace. */
