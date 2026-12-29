@@ -21,6 +21,39 @@ test('Home shows what to wear and the next trains', { tag: '@tutorial' }, async 
   })
 })
 
+test('Home keeps weather and trains when you come back to it', async ({ page, step }) => {
+  await openPhone(page)
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+  const weather = page.getByRole('region', { name: 'Weather' })
+  const trains = page.getByRole('region', { name: 'Trains' })
+  let asked = 0
+  page.on('request', (request) => {
+    if (!request.url().startsWith('http://127.0.0.1')) asked += 1
+  })
+
+  await step('Leave Home', 'Weather and trains have arrived. Open another screen.', async () => {
+    await expect(weather).toContainText('🧥 Coat')
+    await expect(trains).toContainText('2, 9, 15 min')
+    asked = 0
+    await tabs.getByRole('link', { name: 'More' }).click()
+    await expect(weather).toBeHidden()
+  })
+
+  await step('Come back', 'They are there at once, without asking the internet again.', async () => {
+    /* Read on the first frames after going back, so a "Loading" that flashed by would be caught. */
+    const text = await page.evaluate(async () => {
+      const frame = () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+      location.hash = '#/'
+      await frame()
+      return document.body.innerText
+    })
+    expect(text).toContain('🧥 Coat')
+    expect(text).toContain('2, 9, 15 min')
+    expect(text).not.toContain('Loading')
+    expect(asked).toBe(0)
+  })
+})
+
 test.describe('when weather and trains cannot be reached', () => {
   test.use({ live: 'down' })
 
