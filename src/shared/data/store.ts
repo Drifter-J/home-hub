@@ -138,15 +138,21 @@ const landing = new Set<Change[]>()
 const landed = (change: Change) => landing.forEach((list) => list.push(change))
 
 const PAGE = 1000
-/** The database hands over at most 1000 rows at a time, and a year of two calendars can be more. */
+/**
+ * The database hands over at most 1000 rows at a time, and a year of two calendars can be more.
+ *
+ * Each page starts after the last id of the one before. Counting rows instead would show a plan twice, or miss
+ * one, whenever the sync or the other phone added or deleted a row between two pages.
+ */
 async function everyRow(client: NonNullable<typeof cloud>, table: Table): Promise<unknown[] | null> {
-  const rows: unknown[] = []
+  const rows: { id: string }[] = []
   let more = true
   while (more) {
-    const from = client.from(table).select('*').order('id')
-    const { data: page, error } = await from.range(rows.length, rows.length + PAGE - 1)
+    const all = client.from(table).select('*')
+    const last = rows.at(-1)
+    const { data: page, error } = await (last ? all.gt('id', last.id) : all).order('id').limit(PAGE)
     if (error) return null
-    const found: unknown[] = page ?? []
+    const found: { id: string }[] = page ?? []
     rows.push(...found)
     more = found.length === PAGE
   }
@@ -363,7 +369,7 @@ if (cloud) {
   cloud.auth.onAuthStateChange((_event, session) =>
     setTimeout(() => onSession(session?.user.id ?? null, session?.user.email ?? null), 0),
   )
-  addEventListener('online', () => void flush().then(loadAll))
+  addEventListener('online', () => void flush().then(loadAll).then(loadGoogle))
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void flush().then(loadAll).then(loadGoogle)
   })

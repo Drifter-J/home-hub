@@ -61,6 +61,9 @@ export function googleNotice(status: GoogleStatus | null, now: number): string |
   if (!status.ready) return 'Choose whose calendar is whose.'
   if (status.problem === 'calendar_missing')
     return 'The hub can’t open one of your calendars. Check it is still shared.'
+  /* It has never worked, so there is no last time to wait an hour from. */
+  if (status.problem === 'failed' && status.syncedAt === undefined)
+    return 'Google Calendar hasn’t updated yet. The hub keeps trying.'
   return status.syncedAt !== undefined && now - status.syncedAt > QUIET_FOR_MS
     ? 'Google Calendar hasn’t updated for over an hour.'
     : null

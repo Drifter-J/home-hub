@@ -18,7 +18,8 @@ vi.mock('@supabase/supabase-js', () => {
       select: () => chain,
       eq: () => chain,
       order: () => chain,
-      range: () => answer,
+      gt: () => chain,
+      limit: () => answer,
       maybeSingle: () => answer,
     })
     return chain
