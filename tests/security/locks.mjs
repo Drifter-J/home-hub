@@ -28,6 +28,8 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } }
 const admin = createClient(url, secretKey, options)
 const id = () => randomBytes(12).toString('hex')
 const today = new Date().toISOString().slice(0, 10)
+// Every row this run adds carries this label, so tidying up can never touch a real row.
+const LABEL = `Locks test ${id().slice(0, 8)}`
 
 let failed = 0
 const check = (name, ok, detail = '') => {
@@ -55,13 +57,13 @@ async function account(role) {
   return client
 }
 
-const todo = () => ({ id: id(), list: 'both', title: 'Locks test' })
+const todo = () => ({ id: id(), list: 'both', title: LABEL })
 const expense = () => ({
   id: id(),
   kind: 'expense',
   date: today,
   pence: 101,
-  title: 'Locks test',
+  title: LABEL,
   paid_by: 'jaye',
   share_meldee: 50,
   share_jaye: 51,
@@ -116,10 +118,16 @@ try {
   check('person can read to-dos', allowed(await person.from('todos').select('*')))
   check(
     'person can change a to-do',
-    allowed(await person.from('todos').update({ title: 'Changed' }).eq('id', mine.id).select()),
+    allowed(
+      await person
+        .from('todos')
+        .update({ title: `${LABEL} changed` })
+        .eq('id', mine.id)
+        .select(),
+    ),
   )
   check('person can delete a to-do', allowed(await person.from('todos').delete().eq('id', mine.id).select()))
-  const plan = { id: id(), owner: 'both', title: 'Locks test', date: today, start_min: 600, end_min: 660 }
+  const plan = { id: id(), owner: 'both', title: LABEL, date: today, start_min: 600, end_min: 660 }
   check('person can add a plan', allowed(await person.from('plans').insert(plan).select()))
   const spent = expense()
   check('person can add money', allowed(await person.from('money').insert(spent).select()))
@@ -140,6 +148,33 @@ try {
       await person
         .from('plans')
         .insert({ ...plan, id: id(), start_min: 700, end_min: 600 })
+        .select(),
+    ),
+  )
+  check(
+    'a plan with a start but no end is refused',
+    refused(
+      await person
+        .from('plans')
+        .insert({ ...plan, id: id(), end_min: null })
+        .select(),
+    ),
+  )
+  check(
+    'a plan with an end but no start is refused',
+    refused(
+      await person
+        .from('plans')
+        .insert({ ...plan, id: id(), start_min: null })
+        .select(),
+    ),
+  )
+  check(
+    'an all-day plan is allowed',
+    allowed(
+      await person
+        .from('plans')
+        .insert({ ...plan, id: id(), start_min: null, end_min: null })
         .select(),
     ),
   )
@@ -180,17 +215,14 @@ try {
 
   // Nothing above got through
   const after = await admin.from('todos').select('title').eq('id', seedTodo.id).single()
-  check('the to-do is untouched', after.data?.title === 'Locks test', JSON.stringify(after.data))
+  check('the to-do is untouched', after.data?.title === LABEL, JSON.stringify(after.data))
   const wake = await admin.from('settings').select('wake_minutes').single()
   check('settings are untouched', wake.data?.wake_minutes !== 99)
 } catch (error) {
   failed += 1
   console.log('STOPPED:', error.message)
 } finally {
-  await admin.from('todos').delete().eq('title', 'Locks test')
-  await admin.from('todos').delete().eq('title', 'Changed')
-  await admin.from('plans').delete().eq('title', 'Locks test')
-  await admin.from('money').delete().eq('title', 'Locks test')
+  for (const table of ['todos', 'plans', 'money']) await admin.from(table).delete().like('title', `${LABEL}%`)
   for (const userId of made) await admin.auth.admin.deleteUser(userId)
   const left = await admin.from('members').select('user_id').in('user_id', made)
   check('test accounts removed', (left.data ?? []).length === 0)
