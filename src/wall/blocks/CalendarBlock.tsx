@@ -18,42 +18,49 @@ interface Timed extends StoredPlan {
 }
 const isTimed = (plan: StoredPlan): plan is Timed => plan.start !== undefined && plan.end !== undefined
 
-/** Plans outside the hours on show are pulled to the edge, so nothing is silently dropped. */
+/**
+ * Plans outside the hours on show are pulled to the edge, so nothing is silently dropped.
+ * The layout is given each plan's id in place of its title, so the real plan can be found again.
+ */
 const toLanes = (plans: Timed[]): Plan[] =>
   plans.map((p) => ({
-    title: p.title,
+    title: p.id,
     owner: p.owner,
     start: Math.min(Math.max(p.start / 60, FIRST_HOUR), LAST_HOUR - 0.5),
     end: Math.min(Math.max(p.end / 60, FIRST_HOUR + 0.5), LAST_HOUR),
   }))
 
-function DayColumn({ plans, now, hourHeight }: { plans: Plan[]; now: number | null; hourHeight: number }) {
+function DayColumn({ plans, now, hourHeight }: { plans: Timed[]; now: number | null; hourHeight: number }) {
+  const byId = new Map(plans.map((plan) => [plan.id, plan]))
   return (
     <div className={now === null ? 'day' : 'day today'}>
-      {placePlans(plans).map(({ plan, left, width, more }) => {
-        const past = now !== null && plan.end <= now
-        const current = now !== null && plan.start <= now && plan.end > now
+      {placePlans(toLanes(plans)).map(({ plan, left, width, more }) => {
+        const real = byId.get(plan.title)
+        if (!real) return null
+        /* Whether a plan is over or under way goes by its real times, not where it had to be drawn. */
+        const past = !more && now !== null && real.end / 60 <= now
+        const current = !more && now !== null && real.start / 60 <= now && real.end / 60 > now
         const tall = plan.end - plan.start >= 1.5
         /* A long title in a narrow slot needs both lines, so the time gives way. */
-        const showTime = !more && !past && (width === 1 || tall || !plan.title.includes(' '))
+        const showTime = !more && !past && (width === 1 || tall || !real.title.includes(' '))
         const classes = ['plan', past && 'past', current && 'current', more && 'more', width < 1 && 'narrow']
         return (
           <div
-            key={`${plan.title}-${plan.start}-${more ?? 0}`}
+            key={more ? `more-${real.id}` : real.id}
             className={classes.filter(Boolean).join(' ')}
             style={{
-              ...colour(plan.owner),
+              ...colour(real.owner),
               top: (plan.start - FIRST_HOUR) * hourHeight,
               height: (plan.end - plan.start) * hourHeight,
               left: `${left * 100}%`,
               width: `${width * 100}%`,
             }}
           >
-            {more ? `+${more}` : plan.title}
+            {more ? `+${more}` : real.title}
             {showTime && (
               <>
                 {tall || width < 1 || now === null ? <br /> : ' '}
-                <small>{clock(plan.start)}</small>
+                <small>{clockFromMinutes(real.start)}</small>
               </>
             )}
           </div>
@@ -107,7 +114,7 @@ export function CalendarBlock({ now, plans, hourHeight }: { now: Date; plans: St
           {days.map((day) => (
             <DayColumn
               key={day.offset}
-              plans={toLanes(day.plans.filter(isTimed))}
+              plans={day.plans.filter(isTimed)}
               now={day.offset === 0 ? hour : null}
               hourHeight={hourHeight}
             />
