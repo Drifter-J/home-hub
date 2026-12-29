@@ -1,4 +1,4 @@
-import { test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { serveLive, type Live } from './live.ts'
 
 export { expect } from '@playwright/test'
@@ -39,4 +39,14 @@ export type Person = 'Meldee' | 'Jaye'
 export async function openPhone(page: Page, as: Person = 'Jaye') {
   await page.goto('/')
   await page.getByRole('button', { name: as }).click()
+}
+
+/** Types into a field, replacing what was there. Flows use this instead of `fill`, so one place sets the pace. */
+export async function write(field: Locator, text: string) {
+  await field.fill(text)
+}
+
+/** Nothing may be wider than the phone: no sideways scrolling. */
+export async function expectFitsPhone(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
