@@ -28,6 +28,9 @@ export const planToRow = (p: Plan) => ({
   date: p.date,
   start_min: p.start ?? null,
   end_min: p.end ?? null,
+  /* The database ignores these two from a phone. They are sent so the phone's own copy keeps them. */
+  tentative: p.tentative ?? false,
+  google: p.google ?? null,
 })
 export const planFromRow = (row: unknown): Plan | null =>
   isFields(row) ? parsePlan({ ...row, start: orUndefined(row.start_min), end: orUndefined(row.end_min) }) : null
