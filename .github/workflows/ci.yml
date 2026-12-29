@@ -1,10 +1,16 @@
 name: CI
 
 # No branch filter on pull requests: stacked ones target each other, not main.
+# A change that touches only guides, rules or mockups starts no run: none of them reach the built app.
+# One that touches anything else as well runs everything.
 on:
   push:
     branches: [main]
+    paths-ignore: &not-code
+      - '**/*.md'
+      - 'design/**'
   pull_request:
+    paths-ignore: *not-code
 
 permissions:
   contents: read
