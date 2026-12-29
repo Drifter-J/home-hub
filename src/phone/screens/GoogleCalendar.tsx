@@ -160,7 +160,7 @@ export function GoogleCalendar() {
         open={open === 'disconnect'}
         onClose={close}
         title="Disconnect Google Calendar?"
-        note="Plans that are in Google leave the hub and the wall. They stay in Google Calendar, and come back if you connect again."
+        note="Plans that are in Google leave the hub and the wall, apart from ones over a month old. They stay in Google Calendar, and come back if you connect again."
       >
         <Disconnect onClose={close} />
       </BottomSheet>

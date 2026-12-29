@@ -1,17 +1,7 @@
-import {
-  admin,
-  call,
-  chosenCalendars,
-  client,
-  connect,
-  linkedIds,
-  REDIRECT,
-  sha256,
-  store,
-} from '../_shared/database.ts'
-import { PEOPLE, type Person } from '../_shared/events.ts'
+import { admin, call, chosenCalendars, client, connect, REDIRECT, sha256, store } from '../_shared/database.ts'
+import { addDays, inLondon, PEOPLE, type Person } from '../_shared/events.ts'
 import { consentUrl, GoogleError, revoke } from '../_shared/google.ts'
-import { sync } from '../_shared/sync.ts'
+import { DAYS_BACK, sync } from '../_shared/sync.ts'
 
 /**
  * Everything the phones ask about Google Calendar, and the timer's regular sync.
@@ -75,12 +65,16 @@ async function choose(wanted: Record<Person, unknown>) {
     { person: 'jaye', calendar_id: jaye },
   ])
   if (cleared.error || saved.error) throw new Error('Database refused the calendars')
-  await call('google_queue_existing')
+  /* Ready first: from then on the database notes every change, so none falls between the two. */
   await setStatus({ ready: true, problem: null })
+  await call('google_queue_existing')
   return answer(await sync(store, connect))
 }
 
-/** Plans that are in Google leave the hub, so connecting again brings them back once, not twice. */
+/**
+ * Plans that are in Google leave the hub, so connecting again brings them back once, not twice. Ones older than
+ * the sync reads back would never return, so those stay.
+ */
 async function disconnect() {
   /* A sync halfway through would put plans back. */
   if (!(await store.takeTurn())) return answer({ error: 'busy' }, 409)
@@ -102,7 +96,7 @@ async function forgetGoogle() {
       .not(table === 'google_outbox' ? 'plan_id' : 'person', 'is', null)
     if (error) throw new Error(`Database refused: ${error.code}`)
   }
-  await store.apply([], [], await linkedIds())
+  await call('google_forget', { keep_before: addDays(inLondon(Date.now()).date, -DAYS_BACK) })
   /* If Google can't be told, the sign-in is already forgotten here. */
   if (token) await revoke(token).catch(() => {})
   return answer({ ok: true })
