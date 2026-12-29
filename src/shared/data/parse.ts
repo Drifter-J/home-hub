@@ -1,0 +1,80 @@
+import { isIsoDate } from '@/shared/dates'
+import { isOwner, isPerson } from '@/shared/people'
+import type { HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
+
+/** Saved data is checked on the way in, so one damaged item can't break the app. */
+export type Fields = Record<string, unknown>
+
+export const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null
+const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
+const isMinute = (value: unknown): value is number => isCount(value) && value <= 1440
+
+const list = <T>(value: unknown, parse: (item: Fields) => T | null): T[] =>
+  Array.isArray(value) ? value.flatMap((item) => (isFields(item) ? (parse(item) ?? []) : [])) : []
+
+export function parseTodo(f: Fields): Todo | null {
+  if (!isText(f.id) || !isText(f.title) || !isCount(f.createdAt)) return null
+  if (!isOwner(f.list) && f.list !== 'shopping') return null
+  return {
+    id: f.id,
+    list: f.list,
+    title: f.title,
+    createdAt: f.createdAt,
+    ...(isIsoDate(f.due) && { due: f.due }),
+    ...(isCount(f.doneAt) && { doneAt: f.doneAt }),
+  }
+}
+
+export function parseMoney(f: Fields): MoneyEntry | null {
+  if (!isText(f.id) || !isIsoDate(f.date) || !isCount(f.pence) || f.pence === 0 || !isCount(f.createdAt)) return null
+  const base = { id: f.id, date: f.date, pence: f.pence, createdAt: f.createdAt }
+  if (f.kind === 'payment') return isPerson(f.from) ? { kind: 'payment', ...base, from: f.from } : null
+  if (f.kind !== 'expense' || !isText(f.title) || !isPerson(f.paidBy) || !isFields(f.shares)) return null
+  const { meldee, jaye } = f.shares
+  if (!isCount(meldee) || !isCount(jaye) || meldee + jaye !== f.pence) return null
+  return { kind: 'expense', ...base, title: f.title, paidBy: f.paidBy, shares: { meldee, jaye } }
+}
+
+export function parsePlan(f: Fields): Plan | null {
+  if (!isText(f.id) || !isText(f.title) || !isOwner(f.owner) || !isIsoDate(f.date)) return null
+  const base = { id: f.id, title: f.title, owner: f.owner, date: f.date }
+  if (f.start === undefined && f.end === undefined) return base
+  return isMinute(f.start) && isMinute(f.end) && f.end > f.start ? { ...base, start: f.start, end: f.end } : null
+}
+
+const period = (f: Fields): OnPeriod | null =>
+  isMinute(f.from) && isMinute(f.to) && f.to > f.from ? { from: f.from, to: f.to } : null
+
+export const USUAL_WALL_TIMES: OnPeriod[] = [
+  { from: 7 * 60 + 30, to: 9 * 60 },
+  { from: 17 * 60 + 30, to: 19 * 60 },
+]
+export const DEFAULT_SETTINGS: Settings = { wallTimes: USUAL_WALL_TIMES, wakeMinutes: 10 }
+export const EMPTY: HubData = { todos: [], money: [], plans: [], settings: DEFAULT_SETTINGS }
+
+export function parseSettings(value: unknown): Settings {
+  if (!isFields(value)) return DEFAULT_SETTINGS
+  return {
+    /* An empty list is a real choice: the wall stays off until someone wakes it. */
+    wallTimes: Array.isArray(value.wallTimes) ? list(value.wallTimes, period) : DEFAULT_SETTINGS.wallTimes,
+    wakeMinutes: isCount(value.wakeMinutes) && value.wakeMinutes > 0 ? value.wakeMinutes : DEFAULT_SETTINGS.wakeMinutes,
+  }
+}
+
+export function parseHub(raw: string | null): HubData {
+  if (!raw) return EMPTY
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    return EMPTY
+  }
+  if (!isFields(value)) return EMPTY
+  return {
+    todos: list(value.todos, parseTodo),
+    money: list(value.money, parseMoney),
+    plans: list(value.plans, parsePlan),
+    settings: parseSettings(value.settings),
+  }
+}
