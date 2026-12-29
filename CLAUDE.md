@@ -5,18 +5,29 @@ A shared home app for two people: a phone web app and a view-only wall screen.
 ## Commands
 - `npm run dev`: local development
 - `npm run check`: lint, formatting, tests, build. Run it before calling work finished.
+- `npm run test:browser`: drives the app in Chrome, phone then wall, with data kept in the test browser. Run it after changing screens.
+- `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
+- `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run format`: fix formatting
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 
 ## Stack
-React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint, Oxfmt. Supabase comes with step 2.
+React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
 
 ## Where things go
 - `src/phone/`: the phone app. `src/wall/`: the wall. Neither imports from the other.
-- `src/shared/`: anything both use.
+- `src/shared/`: anything both use. `src/shared/data/store.ts` is the only place that knows where data is saved: Supabase, with a copy on the device and a queue for offline changes. Screens change data through `src/phone/actions.ts`.
+- `src/shared/live/`: weather and trains from the internet. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `src/index.css`: every colour and shared design value.
 - `design/`: approved mockups. Match them. `design/user-flows.html` is the main one. They are references, not code to copy.
+
+## Database
+- Every change to tables or rules is a new file in `supabase/migrations/`, applied with `npx supabase db push --remote --yes`. Never edit one that has been applied.
+- New tables are closed until a migration grants access and adds row rules. Then add checks for them to `tests/security/locks.mjs`.
+- `supabase/config.jsonc` lists only the settings we manage. Preview with `npx supabase config diff` before `config push`.
+- Supabase commands that take typed input hang here. Add `</dev/null`, and write migration files directly.
+- The secret key is fetched by the tests at run time. It is never written to a file.
 
 ## Always
 - The wall never shows Money, and never loads phone code.
@@ -24,6 +35,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - No secrets in the code or in git. Anything starting `VITE_` is public in the browser.
 - No real names of accounts, emails, addresses or bank data in samples, tests or logs.
 - Ask before adding a dependency. Say what it saves and what it costs in size.
+- Keep every package, React included, on its latest stable version. Run `npm outdated` at the start of each step and update before building, then run the checks. No beta or canary versions.
 - Words on screen are plain British English. Times are 24-hour. Weeks start on Monday.
 
 Rules for React and Tailwind are in `.claude/rules/`.
