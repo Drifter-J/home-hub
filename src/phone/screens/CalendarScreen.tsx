@@ -61,7 +61,12 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
   const [allDay, setAllDay] = useState(draft.start === undefined)
   const [start, setStart] = useState(clockFromMinutes(draft.start ?? 9 * 60))
   const [end, setEnd] = useState(clockFromMinutes(draft.end ?? 10 * 60))
-  const endsAfter = toMinutes(end) > toMinutes(start)
+  const startMinute = toMinutes(start)
+  /* A time field can't say 24:00, so 00:00 after a later start is midnight at the end of that day. */
+  const endMinute = toMinutes(end) === 0 && startMinute > 0 ? 1440 : toMinutes(end)
+  const endsAfter = endMinute > startMinute
+  /* A plan that is already in Google stays on its owner's calendar, so the other one is the guest. */
+  const invited = otherPerson(draft.google && draft.owner !== 'both' ? draft.owner : me)
   const ready = title.trim() !== '' && date !== '' && (allDay || endsAfter)
 
   const save = () => {
@@ -73,7 +78,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       date,
       ...(draft.tentative && { tentative: draft.tentative }),
       ...(draft.google && { google: draft.google }),
-      ...(!allDay && { start: toMinutes(start), end: toMinutes(end) }),
+      ...(!allDay && { start: startMinute, end: endMinute }),
     }
     savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
     onClose()
@@ -110,7 +115,8 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       {draft.tentative && owner === draft.owner && <p className="text-sm text-muted-foreground">{TENTATIVE}</p>}
       {syncing && owner === 'both' && draft.owner !== 'both' && (
         <p className="text-sm text-muted-foreground">
-          {ownerName[otherPerson(me)]} gets a Google invitation. It shows as tentative until it’s accepted.
+          {invited === me ? 'You get' : `${ownerName[invited]} gets`} a Google invitation. It shows as tentative until
+          it’s accepted.
         </p>
       )}
       <Field label="Date">
@@ -341,9 +347,9 @@ export function CalendarScreen({ me }: { me: Person }) {
       </div>
       {(!shared || (google && !google.ready)) && (
         <p className="py-4 text-sm text-muted-foreground">
-          Google Calendar isn’t connected yet, so plans added here stay in the hub.{' '}
+          Google Calendar isn’t connected yet, so plans added here stay in the hub.
           {shared && (
-            <a href="#/more" className="underline">
+            <a href="#/more" className="flex min-h-11 items-center underline">
               Connect it in More
             </a>
           )}

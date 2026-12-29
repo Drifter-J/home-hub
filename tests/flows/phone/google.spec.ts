@@ -21,6 +21,12 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
     await page.getByRole('link', { name: 'Open Home hub' }).click()
   })
 
+  await step('A reminder on Home', 'Until the calendars are chosen, Home says what is left to do.', async () => {
+    await tabs.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('link', { name: /Choose whose calendar is whose/ }).click()
+    await expect(page.getByRole('button', { name: 'Choose calendars' })).toBeVisible()
+  })
+
   await step('Say whose calendar is whose', 'This decides each plan’s colour. You only do it once.', async () => {
     await page.getByRole('button', { name: 'Choose calendars' }).click()
     const save = page.getByRole('button', { name: 'Save' })
@@ -50,6 +56,17 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
       const accepted = page.getByRole('button', { name: 'Ramen night 12:00', exact: true })
       await expect(accepted).toHaveCount(1)
       await expect(page.getByText('tentative')).toHaveCount(0)
+    },
+  )
+
+  await step(
+    'Join someone’s plan',
+    'Make Meldee’s plan one for both, and you are the one Google invites.',
+    async () => {
+      await page.getByRole('button', { name: 'Dentist 10:00' }).click()
+      await page.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Both' }).click()
+      await expect(page.getByText(/^You get a Google invitation\./)).toBeVisible()
+      await expectFitsPhone(page)
     },
   )
 })
