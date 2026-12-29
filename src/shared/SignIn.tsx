@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { claimRole, signIn, signOut, useAuth, type Role } from '@/shared/data/store'
 
 const field =
-  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:border-ring'
+  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring'
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
