@@ -264,6 +264,7 @@ try {
       google_take_turn: {},
       google_queue_existing: {},
       google_apply: { plans: [], links: [], gone: [] },
+      google_forget: { keep_before: '2999-01-01' },
     }))
       check(`${name} can't run ${fn}`, !!(await who.rpc(fn, values)).error)
     // Test accounts are refused too, so no test can ever touch the real calendars.

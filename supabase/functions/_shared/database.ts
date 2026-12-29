@@ -62,7 +62,7 @@ export async function connect() {
   return connectTo(client(), token)
 }
 
-export const linkedIds = async () =>
+const linkedIds = async () =>
   (
     await every<{ plan_id: string }>((from, to) =>
       admin.from('google_links').select('plan_id').order('plan_id').range(from, to),
