@@ -56,7 +56,7 @@ function AllDayRow({ days }: { days: GridDay[] }) {
           {day.plans
             .filter((plan) => !isTimed(plan))
             .map((plan) => (
-              <span key={plan.id} style={colour(plan.owner)}>
+              <span key={plan.id} className={plan.tentative && 'tentative'} style={colour(plan.owner)}>
                 {plan.title}
               </span>
             ))}
@@ -83,6 +83,7 @@ function PlanSlot({
     state === 'current' && 'current',
     more && 'more',
     width < 1 && 'narrow',
+    plan.real.tentative && !more && state !== 'past' && 'tentative',
   ]
   const time = timePlacement(placed, now)
   return (
@@ -100,7 +101,10 @@ function PlanSlot({
       {time !== 'hidden' && (
         <>
           {time === 'below' ? <br /> : ' '}
-          <small>{clockFromMinutes(plan.real.start)}</small>
+          <small>
+            {clockFromMinutes(plan.real.start)}
+            {plan.real.tentative && '?'}
+          </small>
         </>
       )}
     </div>
@@ -164,9 +168,12 @@ function ListedDay({ date, plans }: { date: Date; plans: StoredPlan[] }) {
         {dayName(date)} <em>{date.getDate()}</em>
       </h3>
       {plans.slice(0, MAX_LISTED_PLANS).map((plan) => (
-        <p key={plan.id} style={colour(plan.owner)}>
+        <p key={plan.id} className={plan.tentative && 'tentative'} style={colour(plan.owner)}>
           {plan.title}
-          <small>{plan.start === undefined ? 'All day' : clockFromMinutes(plan.start)}</small>
+          <small>
+            {plan.start === undefined ? 'All day' : clockFromMinutes(plan.start)}
+            {plan.tentative && '?'}
+          </small>
         </p>
       ))}
       {hiddenCount > 0 && <i>+{hiddenCount} more</i>}

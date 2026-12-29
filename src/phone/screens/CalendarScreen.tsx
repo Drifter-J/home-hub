@@ -10,7 +10,7 @@ import { OWNERS, ownerName, type Owner } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
 import { deletePlan, savePlan } from '../actions'
 import { BottomSheet, Field, ScreenTitle, Segmented } from '../parts'
-import { inputClass, ownerBg } from '../styles'
+import { inputClass, ownerBg, ownerTentative } from '../styles'
 import { useSay } from '../route'
 
 const HOUR = 52
@@ -28,6 +28,28 @@ const toMinutes = (time: string) => {
 const weekStart = (date: Date) => addDays(date, -((date.getDay() + 6) % 7))
 
 type Draft = Omit<Plan, 'id'> & { id?: string }
+
+const TENTATIVE = 'Not accepted by everyone yet.'
+
+/** A plan the hub can't change: someone else's event, a private one, or one lasting several days. */
+function LockedPlan({ plan }: { plan: Draft }) {
+  const when = format(fromIso(plan.date), { weekday: 'long', day: 'numeric', month: 'long' })
+  return (
+    <div className="grid gap-2">
+      <p>
+        {when}
+        {plan.start !== undefined && plan.end !== undefined
+          ? `, ${clockFromMinutes(plan.start)} to ${clockFromMinutes(plan.end)}`
+          : ', all day'}
+      </p>
+      <p className="text-muted-foreground">{ownerName[plan.owner]}</p>
+      {plan.tentative && <p className="text-muted-foreground">{TENTATIVE}</p>}
+      <p className="text-sm text-muted-foreground">
+        This one can only be changed in Google Calendar, because it is private, has other guests or lasts several days.
+      </p>
+    </div>
+  )
+}
 
 function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const say = useSay()
@@ -48,6 +70,8 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       title: title.trim(),
       owner,
       date,
+      ...(draft.tentative && { tentative: draft.tentative }),
+      ...(draft.google && { google: draft.google }),
       ...(!allDay && { start: toMinutes(start), end: toMinutes(end) }),
     }
     savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
@@ -70,12 +94,19 @@ function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           placeholder="Ramen night"
         />
       </Field>
-      <Segmented
-        label="Who"
-        value={owner}
-        onChange={setOwner}
-        choices={OWNERS.map((value) => ({ value, label: ownerName[value], owner: value }))}
-      />
+      {draft.google === 'repeat' ? (
+        <p className="text-sm text-muted-foreground">
+          {ownerName[owner]}. This plan repeats, and changes here are for this day only.
+        </p>
+      ) : (
+        <Segmented
+          label="Who"
+          value={owner}
+          onChange={setOwner}
+          choices={OWNERS.map((value) => ({ value, label: ownerName[value], owner: value }))}
+        />
+      )}
+      {draft.tentative && owner === draft.owner && <p className="text-sm text-muted-foreground">{TENTATIVE}</p>}
       <Field label="Date">
         <input className={inputClass} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
@@ -237,10 +268,11 @@ export function CalendarScreen({ me }: { me: Owner }) {
                 onClick={() => setDraft(p)}
                 className={cn(
                   'min-h-9 truncate rounded-md px-2 text-left text-sm font-semibold text-primary-foreground active:opacity-70',
-                  ownerBg[p.owner],
+                  p.tentative ? ownerTentative[p.owner] : ownerBg[p.owner],
                 )}
               >
                 {p.title}
+                {p.tentative && ' (tentative)'}
               </button>
             ))}
           </div>
@@ -272,7 +304,7 @@ export function CalendarScreen({ me }: { me: Owner }) {
                 onClick={() => setDraft(stored)}
                 className={cn(
                   'pointer-events-auto absolute overflow-hidden rounded-md border-2 border-background px-1.5 text-left text-sm leading-tight font-semibold text-primary-foreground active:opacity-70',
-                  ownerBg[stored.owner],
+                  stored.tentative && !more ? ownerTentative[stored.owner] : ownerBg[stored.owner],
                 )}
                 style={{
                   top: (plan.start - FIRST_HOUR) * HOUR,
@@ -282,7 +314,12 @@ export function CalendarScreen({ me }: { me: Owner }) {
                 }}
               >
                 {more ? `+${more}` : stored.title}
-                {!more && <span className="block text-xs font-normal">{clockFromMinutes(stored.start)}</span>}
+                {!more && (
+                  <span className="block text-xs font-normal">
+                    {clockFromMinutes(stored.start)}
+                    {stored.tentative && ' tentative'}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -298,8 +335,15 @@ export function CalendarScreen({ me }: { me: Owner }) {
         Google Calendar isn’t connected yet, so plans added here stay in the hub.
       </p>
 
-      <BottomSheet open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? 'Edit plan' : 'New plan'}>
-        {draft && <PlanForm key={draft.id ?? `new-${draft.start}`} draft={draft} onClose={() => setDraft(null)} />}
+      <BottomSheet
+        open={!!draft}
+        onClose={() => setDraft(null)}
+        title={!draft?.id ? 'New plan' : draft.google === 'locked' ? draft.title : 'Edit plan'}
+      >
+        {draft?.google === 'locked' && <LockedPlan plan={draft} />}
+        {draft && draft.google !== 'locked' && (
+          <PlanForm key={draft.id ?? `new-${draft.start}`} draft={draft} onClose={() => setDraft(null)} />
+        )}
       </BottomSheet>
     </>
   )

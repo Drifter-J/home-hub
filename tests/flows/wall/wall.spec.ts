@@ -165,3 +165,23 @@ test('the goat walks, or stands still for someone who asked for less movement', 
   await page.clock.runFor(5000)
   expect(await picture()).toBe(still)
 })
+
+test('the wall marks a plan nobody has accepted yet', async ({ page, context, step }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  const plan = (id: string, title: string, rest: object) => ({ id, title, owner: 'both', tentative: true, ...rest })
+  const plans = [
+    plan('a', 'Ramen night', { date: '2027-01-14', start: 720, end: 840 }),
+    plan('b', 'Trip', { date: '2027-01-14' }),
+    plan('c', 'Brunch', { date: '2027-01-17', start: 660, end: 720 }),
+  ]
+  await page.addInitScript((data) => localStorage.setItem('hub-data-v1', data), JSON.stringify({ plans }))
+
+  await step('Waiting for an answer', 'A question mark after the time means someone hasn’t accepted yet.', async () => {
+    await page.goto('/wall?on=always&rotate=0')
+    const calendar = page.getByRole('region', { name: 'Calendar' })
+    await expect(calendar).toContainText(/Ramen night\s*12:00\?/)
+    await expect(calendar).toContainText('Brunch11:00?')
+    await expect(calendar.getByText('Trip')).toHaveCSS('border-style', 'dashed')
+  })
+})
