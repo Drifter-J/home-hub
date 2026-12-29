@@ -29,6 +29,18 @@ export function effectFor(entry: MoneyEntry, person: Person): number {
 export const balanceFor = (entries: MoneyEntry[], person: Person) =>
   entries.reduce((sum, entry) => sum + effectFor(entry, person), 0)
 
+/** Entries under their month (`2026-12`), newest first in both, from one pass over the list. */
+export function byMonth(entries: MoneyEntry[]): [month: string, entries: MoneyEntry[]][] {
+  const months = new Map<string, MoneyEntry[]>()
+  for (const entry of entries.toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)) {
+    const month = entry.date.slice(0, 7)
+    const listed = months.get(month)
+    if (listed) listed.push(entry)
+    else months.set(month, [entry])
+  }
+  return [...months]
+}
+
 /** Reads what someone typed, such as `38.4` or `£1,250`. Returns null if it isn't an amount. */
 export function parseAmount(text: string): number | null {
   const clean = text.replace(/[£,\s]/g, '')

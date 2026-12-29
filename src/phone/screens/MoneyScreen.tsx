@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   balanceFor,
+  byMonth,
   categoryIcon,
   effectFor,
   formatPence,
@@ -19,6 +20,9 @@ import { addMoney, deleteMoney } from '../actions'
 import { BottomSheet, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { inputClass, ownerBg, ownerText } from '../styles'
 import { useSay } from '../route'
+
+/** Months drawn at first, and added by each tap on "Show older", so years of entries don't slow the screen. */
+const MONTHS_AT_A_TIME = 6
 
 type Split = 'equal' | 'full' | 'amounts'
 
@@ -225,8 +229,8 @@ export function MoneyScreen({ me }: { me: Person }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const balance = balanceFor(money, me)
   const other = otherPerson(me)
-  const sorted = [...money].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-  const months = [...new Set(sorted.map((e) => e.date.slice(0, 7)))]
+  const [shown, setShown] = useState(MONTHS_AT_A_TIME)
+  const months = byMonth(money)
   const open = money.find((e) => e.id === openId)
 
   return (
@@ -273,20 +277,28 @@ export function MoneyScreen({ me }: { me: Person }) {
       {money.length === 0 && (
         <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
       )}
-      {months.map((month) => (
+      {months.slice(0, shown).map(([month, entries]) => (
         <section key={month}>
           <h2 className="pt-4 pb-1 text-sm text-muted-foreground">
             {format(fromIso(`${month}-01`), { month: 'long', year: 'numeric' })}
           </h2>
           <ul>
-            {sorted
-              .filter((e) => e.date.startsWith(month))
-              .map((entry) => (
-                <EntryRow key={entry.id} entry={entry} me={me} onOpen={() => setOpenId(entry.id)} />
-              ))}
+            {entries.map((entry) => (
+              <EntryRow key={entry.id} entry={entry} me={me} onOpen={() => setOpenId(entry.id)} />
+            ))}
           </ul>
         </section>
       ))}
+      {months.length > shown && (
+        <Button
+          variant="outline"
+          size="touch"
+          className="mt-4 w-full"
+          onClick={() => setShown((now) => now + MONTHS_AT_A_TIME)}
+        >
+          Show older
+        </Button>
+      )}
 
       <BottomSheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add expense">
         <AddExpense me={me} onClose={() => setSheet(null)} />
