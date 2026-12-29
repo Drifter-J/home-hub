@@ -15,7 +15,8 @@
     "check": "npm run lint && npm run format:check && npm test && npm run build",
     "test:browser": "sh tests/browser/run.sh",
     "test:locks": "node tests/security/locks.mjs",
-    "test:sync": "sh tests/browser/run-sync.sh"
+    "test:sync": "sh tests/browser/run-sync.sh",
+    "deploy": "npm run check && npx wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

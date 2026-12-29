@@ -10,6 +10,8 @@ import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
 const PORT = process.env.PORT || 4183
+// Set BASE to test the hosted app, for example BASE=https://example.workers.dev
+const BASE = process.env.BASE || `http://127.0.0.1:${PORT}`
 const dir = mkdtempSync(join(tmpdir(), 'hub-sync-'))
 const env = Object.fromEntries(readFileSync(new URL('../../.env', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('=') && !l.startsWith('#')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
 const ref = new URL(env.VITE_SUPABASE_URL).host.split('.')[0]
@@ -64,7 +66,13 @@ async function browser(debugPort, width, height) {
   const page = {
     errors,
     js,
-    go: async (path) => { await send('Page.navigate', { url: `http://127.0.0.1:${PORT}${path}` }); await sleep(800) },
+    go: async (path) => {
+      await send('Page.navigate', { url: `${BASE}${path}` })
+      await sleep(400)
+      /* A hosted page takes longer than a local one, so wait until something is on screen. */
+      for (let i = 0; i < 100 && !((await js('document.body?.innerText')) ?? '').trim(); i++) await sleep(150)
+      await sleep(400)
+    },
     text: () => js('document.body.innerText'),
     has: async (t) => ((await js('document.body.innerText')) ?? '').includes(t),
     until: async (f, ms = 15000) => { const start = Date.now(); while (Date.now() - start < ms) { if (await f()) return Date.now() - start; await sleep(150) } return -1 },

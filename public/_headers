@@ -1,5 +1,7 @@
 # Sent with every page by the host.
 /*
+  # Once a browser has used the secure address, it never uses the insecure one again.
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
