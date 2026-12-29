@@ -8,4 +8,4 @@ export const ownerBorder: Record<Owner, string> = { meldee: 'border-meldee', jay
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
 
 export const inputClass =
-  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:border-ring'
+  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring'
