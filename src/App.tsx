@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { SignedIn } from '@/shared/SignIn'
+import { SignedIn } from '@/shared/SignedIn'
 
 const isWall = location.pathname.replace(/\/$/, '') === '/wall'
 
