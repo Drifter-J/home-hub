@@ -1,6 +1,6 @@
 # Commits and pull requests
 
-Every commit message and pull request title follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#summary):
+Every commit message and pull request title follows Conventional Commits:
 
 ```
 <type>[optional scope]: <description>
