@@ -1,5 +1,6 @@
 import type { Owner } from '@/shared/people'
 
+/** A plan as the wall draws it. Stored plans use minutes; see CalendarBlock. */
 export interface Plan {
   title: string
   owner: Owner
