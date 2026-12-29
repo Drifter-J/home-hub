@@ -266,6 +266,11 @@ try {
       google_apply: { plans: [], links: [], gone: [] },
     }))
       check(`${name} can't run ${fn}`, !!(await who.rpc(fn, values)).error)
+    // Test accounts are refused too, so no test can ever touch the real calendars.
+    for (const action of ['connect', 'calendars', 'choose', 'sync', 'disconnect']) {
+      const asked = await who.functions.invoke('google', { body: { action } })
+      check(`${name} can't ask Google to ${action}`, asked.error?.context?.status === 403, String(asked.error))
+    }
   }
   check('person can see whether Google works', allowed(await person.from('google_status').select('*')))
   check(
