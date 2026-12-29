@@ -300,11 +300,6 @@
   border: 2px solid var(--border);
   border-radius: 30px;
 }
-.trains h3 span.delayed {
-  background: var(--delay);
-  border-color: var(--delay);
-  color: var(--background);
-}
 .trains ol {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -323,4 +318,114 @@
 .trains li b small {
   font-size: 24px;
   letter-spacing: 0;
+}
+
+/* All-day plans, empty and problem states */
+.all-day {
+  display: grid;
+  margin: 0 0 8px 76px;
+  min-height: 38px;
+}
+.all-day div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 4px;
+}
+.all-day span {
+  border: 2px solid var(--c);
+  border-radius: 17px;
+  font-size: 20px;
+  line-height: 30px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.todos div > i:only-child,
+.todos ul:empty + i {
+  padding-left: 0;
+}
+.broken {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 600;
+  padding: 30px;
+}
+.broken small,
+.paused small {
+  display: block;
+  font-size: 25px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.weather.paused,
+.trains.paused {
+  display: flex;
+}
+.weather.paused p,
+.trains.paused p {
+  border: 0;
+  padding: 0;
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: normal;
+}
+
+/* Train status. Orange and red are used here and nowhere else. */
+.trains h3 span.minor {
+  background: var(--delay);
+  border-color: var(--delay);
+  color: var(--background);
+}
+.trains h3 span.severe {
+  background: var(--stop);
+  border-color: var(--stop);
+  color: var(--background);
+}
+.trains h3 span.ended {
+  color: var(--muted-foreground);
+}
+.trains .quiet {
+  font-size: 30px;
+  color: var(--muted-foreground);
+  padding: 14px 0 22px;
+}
+.trains:has(.stopped) {
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+}
+.trains:has(.stopped) > div {
+  padding: 18px 30px 0 44px;
+}
+.trains .stopped {
+  background: var(--stop);
+  color: var(--background);
+}
+.trains .stopped h3 span {
+  background: var(--background);
+  border-color: var(--background);
+  color: var(--foreground);
+}
+.trains .stopped p {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.trains .stopped p b {
+  display: block;
+  font-size: 36px;
+  letter-spacing: -0.02em;
+}
+
+/* Keep both stations level, whatever the destination names are. */
+.trains {
+  align-items: start;
+  align-content: center;
+}
+.trains li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

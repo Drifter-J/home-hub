@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addEntry, gapMessage, LOG_KEY, readLog, type LogEntry } from './healthLog'
-import { isWallOn, USUAL_TIMES } from './schedule'
+import { useHub } from '@/shared/data/store'
+import { clockFromMinutes } from '@/shared/dates'
+import { isWallOn } from './schedule'
 import { defaultRotation, fitScale, nextRotation, parseRotation, WALL_HEIGHT, WALL_WIDTH, type Rotation } from './stage'
 import { WallView } from './WallView'
 
@@ -162,7 +164,8 @@ export default function WallTest() {
   const [wokenAt, setWokenAt] = useState<Date | null>(null)
   const rotation = chosen ?? defaultRotation(w, h)
   const scale = fitScale(w, h, rotation)
-  const on = alwaysOn || isWallOn(health.now, USUAL_TIMES, wokenAt)
+  const { wallTimes, wakeMinutes } = useHub((d) => d.settings)
+  const on = alwaysOn || isWallOn(health.now, wallTimes, wakeMinutes, wokenAt)
   const { note } = health
 
   const wasOn = useRef(on)
@@ -197,7 +200,12 @@ export default function WallTest() {
     ['Kept awake', health.awake],
     ['Battery', health.battery],
     ['Screen', `${w} × ${h}, turned ${rotation}°`],
-    ['Wall times', alwaysOn ? 'Always on for this test' : '7:30–9:00, 17:30–19:00'],
+    [
+      'Wall times',
+      alwaysOn
+        ? 'Always on for this test'
+        : wallTimes.map((p) => `${clockFromMinutes(p.from)}–${clockFromMinutes(p.to)}`).join(', ') || 'Off until woken',
+    ],
   ]
 
   return (
@@ -217,7 +225,7 @@ export default function WallTest() {
             transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`,
           }}
         >
-          <WallView now={health.now} />
+          <WallView now={health.now} showGoat={alwaysOn} />
           {panel && (
             <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] rounded-3xl border-2 border-input bg-card p-10 text-[28px] shadow-2xl">
               <h2 className="mb-5 text-[40px] font-bold tracking-tight">Wall test</h2>

@@ -23,8 +23,18 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((noon(to) - noon(from)) / 86_400_000)
 }
 
-export const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-GB', options).format(date)
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+/** Building a formatter is slow and the app only uses a handful of styles, so each is built once and kept. */
+export function format(date: Date, options: Intl.DateTimeFormatOptions): string {
+  const style = JSON.stringify(options)
+  let formatter = formatters.get(style)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', options)
+    formatters.set(style, formatter)
+  }
+  return formatter.format(date)
+}
 
 /** Minutes after midnight to `09:30`. */
 export const clockFromMinutes = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`
