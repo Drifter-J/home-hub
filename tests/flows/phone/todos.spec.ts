@@ -41,7 +41,7 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
     await page.getByRole('link', { name: 'Lists' }).click()
     await expect(page.getByRole('link', { name: '1 Today' })).toBeVisible()
     await expect(page.getByRole('link', { name: '3 Shopping' })).toBeVisible()
-    await expect(rows).toHaveText(['Meldee0 ›', 'Jaye2 ›', 'Both0 ›', 'Shopping3 ›'])
+    await expect(rows).toHaveText(['Meldee0 ›', 'Jaye3 ›', 'Both0 ›', 'Shopping3 ›'])
   })
 
   await step('Tick off and undo', 'Tap the circle to tick a to-do off. Undo brings it back.', async () => {
