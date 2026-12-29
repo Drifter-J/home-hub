@@ -18,6 +18,8 @@
     "tests/browser",
     "supabase",
     "dist-test",
-    "dist-test-sync"
+    "dist-test-sync",
+    ".wrangler",
+    "wrangler.jsonc"
   ]
 }

@@ -29,3 +29,4 @@ dist-ssr
 !.env.example
 dist-test
 dist-test-sync
+.wrangler
