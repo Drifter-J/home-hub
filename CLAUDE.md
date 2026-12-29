@@ -37,6 +37,10 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - Supabase commands that take typed input hang here. Add `</dev/null`, and write migration files directly.
 - The secret key is fetched by the tests at run time. It is never written to a file.
 
+## Google Calendar
+- One Google account, with both calendars shared to it, is connected. Its sign-in is in Supabase Vault. Phones and the wall never see it, or any calendar address except in the calendar picker.
+- The `tentative` and `google` columns of `plans` belong to the sync. A database trigger ignores them from phones.
+
 ## Always
 - The wall never shows Money, and never loads phone code.
 - Orange (`delay`) and red (`stop`) are for trains only. Pink is Meldee, cyan is Jaye, purple is both.
