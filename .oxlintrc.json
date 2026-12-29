@@ -36,7 +36,8 @@
     "tests/browser",
     "tests/security",
     "dist-test",
-    "dist-test-sync"
+    "dist-test-sync",
+    "test-results"
   ],
   "overrides": [
     {

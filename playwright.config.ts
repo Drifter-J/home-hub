@@ -1,0 +1,42 @@
+import { defineConfig } from '@playwright/test'
+
+/** Its own port, so the flows never meet a wall or dev server that is already running. */
+const PORT = 4180
+
+/**
+ * The browser flows: the app driven the way a person would, phone and wall.
+ * They run against a build that keeps everything in the test browser, so they never touch the real database.
+ */
+export default defineConfig({
+  testDir: 'tests/flows',
+  outputDir: 'test-results',
+  fullyParallel: true,
+  /* A stray `test.only` must not make the other flows pass by not running. */
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    /* The home's own time and language, wherever the tests run. */
+    timezoneId: 'Europe/London',
+    locale: 'en-GB',
+    /* What a failed flow looked like, step by step. */
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
+  },
+  projects: [
+    {
+      name: 'phone',
+      testMatch: 'phone/**/*.spec.ts',
+      use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    },
+    /* The wall is a full HD screen hung upright. */
+    { name: 'wall', testMatch: 'wall/**/*.spec.ts', use: { viewport: { width: 1080, height: 1920 } } },
+  ],
+  webServer: {
+    command: `tsc -b && vite build --outDir dist-test && vite preview --outDir dist-test --bypass-lock --host 127.0.0.1 --port ${PORT} --strictPort`,
+    env: { VITE_LOCAL_ONLY: '1' },
+    url: `http://127.0.0.1:${PORT}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+})
