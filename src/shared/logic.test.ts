@@ -3,6 +3,7 @@ import { balanceFor, categoryIcon, formatPence, owedInFull, parseAmount, parseSh
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
+import { isHomeAddress } from './homeAddress'
 import { clockFromMinutes, daysBetween, isIsoDate, isoDate } from './dates'
 import { parseArrivals, parseStatus, STATIONS } from './live/trains'
 import { retryDelay } from './live/useLive'
@@ -386,4 +387,26 @@ describe('a share typed by hand', () => {
     expect(parseShare('abc')).toBeNull()
     expect(parseShare('')).toBeNull()
   })
+})
+
+describe('moving to the secure address', () => {
+  it.each([
+    'localhost',
+    '127.0.0.1',
+    '10.0.0.7',
+    '192.168.1.20',
+    '172.16.4.1',
+    '172.31.255.1',
+    '[::1]',
+    'jayes-mac.local',
+  ])('leaves %s alone', (host) => expect(isHomeAddress(host)).toBe(true))
+  it.each([
+    'home-hub.example.workers.dev',
+    '172.32.0.1',
+    '11.0.0.1',
+    '192.169.1.1',
+    'localhost.evil.com',
+    '10.evil.com',
+    'notlocal',
+  ])('moves %s to the secure address', (host) => expect(isHomeAddress(host)).toBe(false))
 })
