@@ -268,6 +268,12 @@ async function allowedRole(): Promise<Role | null> {
 async function findRole() {
   if (!cloud || !userId) return
   const asked = userId
+  /*
+   * Open at once as who we were last time, with the copy saved here, instead of a blank screen until the
+   * database answers. The answer below still decides, and the row rules check every request either way.
+   */
+  const last = read(ROLE_KEY)
+  if (auth.status === 'loading' && isRole(last)) setAuth({ status: 'ready', role: last })
   const { data: row, error } = await cloud.from('members').select('role').eq('user_id', userId).maybeSingle()
   /* Signed out while waiting: the answer is about someone who has left. */
   if (userId !== asked) return
@@ -275,6 +281,7 @@ async function findRole() {
   const role: unknown = error ? read(ROLE_KEY) : row?.role
   if (!isRole(role)) {
     if (error) return setAuth({ status: 'signedOut' })
+    write(ROLE_KEY, null)
     const allowed = await allowedRole()
     if (userId === asked) setAuth({ status: 'needsRole', allowed })
     return

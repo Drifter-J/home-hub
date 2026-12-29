@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Store from './store'
 
-/** Signing out, against a pretend Supabase that answers only when told to. */
+/** Starting up and signing out, against a pretend Supabase that answers only when told to. */
 type Answer = { data: unknown; error: unknown; status: number }
 type OnSession = (event: string, session: { user: { id: string; email: string } } | null) => void
 
@@ -69,6 +69,33 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+})
+
+describe('starting up', () => {
+  it('opens as who this was last time, without waiting for the database', async () => {
+    saved.set('hub-role', 'jaye')
+    expect(isReady(await start(session))).toBe(true)
+  })
+
+  it('waits for the database on a device that has never been used', async () => {
+    const store = await start(session)
+    expect(isReady(store)).toBe(false)
+    await answer('members', { role: 'jaye' })
+    expect(isReady(store)).toBe(true)
+  })
+
+  it('stops, and forgets the saved role, if the account no longer has one', async () => {
+    saved.set('hub-role', 'jaye')
+    const store = await start(session)
+    await answer('members', null)
+    expect(isReady(store)).toBe(false)
+    expect(saved.has('hub-role')).toBe(false)
+  })
+
+  it('stays closed when nobody is signed in', async () => {
+    saved.set('hub-role', 'jaye')
+    expect(isReady(await start(null))).toBe(false)
+  })
 })
 
 describe('signing out while an answer is on its way', () => {
