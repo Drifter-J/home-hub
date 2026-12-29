@@ -14,6 +14,7 @@ interface Flow {
   /** Whether weather and trains answer. Change it for a file or a group with `test.use({ live: 'down' })`. */
   live: Live
   servedLive: void
+  noErrors: void
 }
 
 export const test = base.extend<Flow>({
@@ -28,6 +29,22 @@ export const test = base.extend<Flow>({
     async ({ context, live }, provide) => {
       await serveLive(context, live)
       await provide()
+    },
+    { auto: true },
+  ],
+  /* A flow fails if the app throws or logs an error, even when every check on screen passed. */
+  noErrors: [
+    async ({ context }, provide) => {
+      const errors: string[] = []
+      context.on('weberror', (thrown) => errors.push(thrown.error().message))
+      context.on('console', (message) => {
+        /* The browser logs each request an outside service refuses. Flows take those services down on purpose. */
+        const outside = !message.location().url.startsWith('http://127.0.0.1')
+        const refused = outside && message.text().startsWith('Failed to load resource')
+        if (message.type() === 'error' && !refused) errors.push(message.text())
+      })
+      await provide()
+      expect(errors).toEqual([])
     },
     { auto: true },
   ],
