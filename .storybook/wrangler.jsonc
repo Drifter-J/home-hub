@@ -1,6 +1,6 @@
 {
   // Storybook's own Worker, apart from the app's. It has previews only: one for main and one for each pull request.
-  // Its previews sit behind a Cloudflare Access sign-in, which scripts/publish-storybook.sh checks each time.
+  // Its previews sit behind a Cloudflare Access sign-in, which scripts/publish-preview.sh checks each time.
   "name": "home-hub-storybook",
   "compatibility_date": "2026-12-17",
   "workers_dev": false,

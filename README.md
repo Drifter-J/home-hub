@@ -60,6 +60,14 @@ Every pull request that changes code gets a comment with a link to its Storybook
 
 Until the sign-in is there, CI refuses to publish: only a blank page goes up, and the Storybook link check fails.
 
+## The tutorials' link
+
+**[Watch the tutorials](https://main-home-hub-tutorials.dev-jaye-p.workers.dev)**: one page that plays a video of each thing the app does. CI records them again each time code reaches `main`, and publishes them at that same address, behind a sign-in. It shows a blank page until the first run on `main` that has the sign-in.
+
+Setting it up is done once. In Cloudflare, open **Workers & Pages → home-hub-tutorials → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses. The GitHub secrets are the same two as Storybook's.
+
+Until the sign-in is there, CI refuses to publish: only a blank page goes up, and the Tutorials link check fails on `main`.
+
 ## How `main` is protected
 
 GitHub doesn't enforce branch rules on private repositories on the free plan, so two things do the job instead:

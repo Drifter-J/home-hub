@@ -141,7 +141,7 @@ jobs:
             echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. README.md says how."
             exit 1
           fi
-          url=$(sh scripts/publish-storybook.sh "${PR:+pr-}${PR:-main}" dist-storybook)
+          url=$(sh scripts/publish-preview.sh "${PR:+pr-}${PR:-main}" dist-storybook .storybook/wrangler.jsonc)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "[Open Storybook]($url)" >> "$GITHUB_STEP_SUMMARY"
       - name: Comment
@@ -160,6 +160,36 @@ jobs:
           else
             gh api --method POST "$comments" -F body=@comment.md --silent
           fi
+
+  # Puts main's tutorials on a page of their own, behind a sign-in, at an address that never changes. Pull requests
+  # never publish. It is its own job so that the Cloudflare token is never held while the project's packages run:
+  # the page is built from the video files by a script that needs none of them.
+  tutorials-link:
+    name: Tutorials link
+    needs: tutorials
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: tutorial-videos
+          path: tutorials
+      - run: node tests/flows/tutorial-page.mjs --site
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. README.md says how."
+            exit 1
+          fi
+          url=$(sh scripts/publish-preview.sh main tutorials tests/flows/wrangler.jsonc)
+          echo "[Watch the tutorials]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   # The flows and the unit tests, counted together. Fails if any of `src/` is left unrun, and lists the lines.
   # The flows here use the development server, so the job above is still the one that tries the built app.

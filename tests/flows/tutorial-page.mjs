@@ -1,9 +1,12 @@
 // Gathers the videos that `npm run tutorial` saved into one page, tutorials/tutorials.html, that plays
 // them in order with a heading each. The videos are held inside the page, so the one file can be sent
 // to someone or opened from a pull request with nothing else beside it.
+// With `--site` it writes tutorials/index.html instead, which plays the video files beside it. That is the form
+// CI publishes: Cloudflare takes files of up to 25 MiB, and the one file is about twice that.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const DIR = 'tutorials'
+const SITE = process.argv.includes('--site')
 /** The order a new person would want them in. Any video not named here follows, by name. */
 const ORDER = [
   'phone-asks-who-is-using-the-phone-then-opens-home',
@@ -34,18 +37,36 @@ const title = (name) => {
   const words = name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
+const source = (name) =>
+  SITE
+    ? `data-file="${name}.webm"`
+    : `src="data:video/webm;base64,${readFileSync(`${DIR}/${name}.webm`).toString('base64')}"`
 const video = (name) => `
     <section>
       <h3>${title(name)}</h3>
-      <video controls preload="metadata" src="data:video/webm;base64,${readFileSync(`${DIR}/${name}.webm`).toString('base64')}"></video>
+      <video controls preload="metadata" ${source(name)}></video>
     </section>`
 const group = (heading, prefix) => {
   const mine = names.filter((name) => name.startsWith(prefix))
   return mine.length === 0 ? '' : `\n    <h2>${heading}</h2>${mine.map(video).join('')}`
 }
 
+/** Cloudflare only sends whole files, and a browser can't skip through a video it can't ask for in parts.
+ * So the page fetches each one whole, in order, and plays that copy. */
+const script = `
+    <script type="module">
+      for (const video of document.querySelectorAll('video')) {
+        try {
+          const answer = await fetch(video.dataset.file)
+          if (answer.ok) video.src = URL.createObjectURL(await answer.blob())
+        } catch {
+          // One that didn't arrive stays empty. Loading the page again fetches it again.
+        }
+      }
+    </script>`
+
 writeFileSync(
-  `${DIR}/tutorials.html`,
+  `${DIR}/${SITE ? 'index' : 'tutorials'}.html`,
   `<!doctype html>
 <html lang="en-GB">
   <head>
@@ -63,7 +84,7 @@ writeFileSync(
   </head>
   <body>
     <h1>Home hub: how to use it</h1>
-    <p>Each video is the app being used for real, recorded by its own tests. Everything in them is sample data.</p>${group('On the phone', 'phone-')}${group('On the wall', 'wall-')}
+    <p>Each video is the app being used for real, recorded by its own tests. Everything in them is sample data.</p>${group('On the phone', 'phone-')}${group('On the wall', 'wall-')}${SITE ? script : ''}
   </body>
 </html>
 `,
