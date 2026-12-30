@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, swipeLeft, test, write } from '../flow.ts'
 
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
@@ -14,6 +15,7 @@ test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) =
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Money' }).click()
     await expect(balance).toContainText('You are all settled up')
     await expect(page.getByRole('button', { name: 'Settle up' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
   })
 
   await step('Add an expense', 'Say what it was for and what it cost. It is split equally.', async () => {
@@ -373,4 +375,57 @@ test('pay back part of what is owed', async ({ page, step }) => {
     await expect(balance).toContainText('You owe Meldee')
     await expect(balance).toContainText('£20.00')
   })
+})
+
+test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
+  /* A computer may offer its own share sheet, which a test can't reach. Without one, the file is downloaded. */
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }))
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const expense = { kind: 'expense', createdAt: 1 }
+  const money = [
+    { kind: 'payment', id: 'c', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 1000 },
+    {
+      ...expense,
+      id: 'b',
+      title: 'Dinner, Dishoom',
+      date: '2027-01-05',
+      pence: 5200,
+      paidBy: 'meldee',
+      shares: { meldee: 2600, jaye: 2600 },
+    },
+    {
+      ...expense,
+      id: 'a',
+      title: 'Lidl',
+      date: '2026-12-28',
+      pence: 3840,
+      paidBy: 'jaye',
+      shares: { meldee: 1920, jaye: 1920 },
+    },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+
+  await step(
+    'Export CSV',
+    'Save every expense and payment as a spreadsheet, whatever you are searching for.',
+    async () => {
+      await write(page.getByRole('searchbox', { name: 'Search by name' }), 'Lidl')
+      const saved = page.waitForEvent('download')
+      await page.getByRole('button', { name: 'Export CSV' }).click()
+      const file = await saved
+      expect(file.suggestedFilename()).toBe('home-2027-01-14.csv')
+      const lines = (await readFile(await file.path(), 'utf8')).split('\n')
+      expect(lines).toEqual([
+        '\uFEFFDate,Description,Category,Cost,Currency,Meldee,Jaye',
+        '',
+        '2026-12-28,Lidl,Groceries,38.40,GBP,-19.20,19.20',
+        '2027-01-05,"Dinner, Dishoom",Dining out,52.00,GBP,26.00,-26.00',
+        '2027-01-10,Meldee paid Jaye,Payment,10.00,GBP,10.00,-10.00',
+        '',
+        '2027-01-14,Total balance, , ,GBP,16.80,-16.80',
+        '',
+      ])
+      await expectFitsPhone(page)
+    },
+  )
 })
