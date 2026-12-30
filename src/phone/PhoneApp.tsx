@@ -1,3 +1,5 @@
+import { Calendar, CircleCheck, CreditCard, Ellipsis, House } from 'lucide-react'
+import { useEffect } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { setMe, signOut, useAuth, useMe } from '@/shared/data/store'
@@ -13,11 +15,11 @@ import { useRoute } from './route'
 import { Toasts } from './shell'
 
 const TABS = [
-  { path: '', label: 'Home' },
-  { path: 'calendar', label: 'Calendar' },
-  { path: 'todos', label: 'To-dos' },
-  { path: 'money', label: 'Money' },
-  { path: 'more', label: 'More' },
+  { path: '', label: 'Home', Icon: House },
+  { path: 'calendar', label: 'Calendar', Icon: Calendar },
+  { path: 'todos', label: 'To-dos', Icon: CircleCheck },
+  { path: 'money', label: 'Money', Icon: CreditCard },
+  { path: 'more', label: 'More', Icon: Ellipsis },
 ]
 
 function WhoAreYou() {
@@ -28,7 +30,7 @@ function WhoAreYou() {
         This decides whose to-dos and money you see first. You can change it in Settings.
       </p>
       {PEOPLE.map((person) => (
-        <Button key={person} size="touch" className={cn('h-14 text-lg', ownerBg[person])} onClick={() => setMe(person)}>
+        <Button key={person} className={ownerBg[person]} onClick={() => setMe(person)}>
           {ownerName[person]}
         </Button>
       ))}
@@ -40,6 +42,15 @@ export default function PhoneApp() {
   const me = useMe()
   const [tab = '', sub] = useRoute()
   const auth = useAuth()
+  // The one place the accent is set. It goes on the page itself, not on an element of ours,
+  // because sheets are drawn outside the app's own element and need it too.
+  useEffect(() => {
+    if (!me) return
+    document.documentElement.dataset.me = me
+    return () => {
+      delete document.documentElement.dataset.me
+    }
+  }, [me])
   if (!me && auth.status === 'ready')
     return (
       <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
@@ -47,10 +58,10 @@ export default function PhoneApp() {
         <p className="text-muted-foreground">
           It can only show the wall screen. Sign in with your own account to use the app.
         </p>
-        <a href="/wall" className={buttonVariants({ size: 'touch' })}>
+        <a href="/wall" className={buttonVariants()}>
           Open the wall
         </a>
-        <Button variant="outline" size="touch" onClick={() => void signOut()}>
+        <Button variant="secondary" onClick={() => void signOut()}>
           Sign out
         </Button>
       </main>
@@ -60,7 +71,7 @@ export default function PhoneApp() {
 
   return (
     <Toasts>
-      <main className="mx-auto min-h-dvh max-w-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto min-h-dvh max-w-md px-4 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         <ErrorBoundary
           key={current}
           fallback={
@@ -76,20 +87,21 @@ export default function PhoneApp() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {TABS.map((t) => (
-            <li key={t.path}>
+        <ul className="pointer-events-auto flex h-16 items-center rounded-full border border-border-strong bg-popover px-1.5 shadow-float">
+          {TABS.map(({ path, label, Icon }) => (
+            <li key={path} className="min-w-0 flex-1">
               <a
-                href={`#/${t.path}`}
-                aria-current={t.path === current ? 'page' : undefined}
+                href={`#/${path}`}
+                aria-current={path === current ? 'page' : undefined}
                 className={cn(
-                  'grid min-h-14 place-content-center text-sm text-muted-foreground active:opacity-60',
-                  t.path === current && 'font-bold text-foreground',
+                  'flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-tab font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60',
+                  path === current && 'bg-secondary font-bold text-me',
                 )}
               >
-                {t.label}
+                <Icon aria-hidden="true" className="size-5.5" />
+                {label}
               </a>
             </li>
           ))}

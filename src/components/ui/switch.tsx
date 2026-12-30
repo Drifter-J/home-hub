@@ -1,5 +1,6 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
-import { cn } from "cn"
+/* Ours: the app's own cn, which knows the text sizes in index.css. */
+import { cn } from "@/lib/utils"
 
 function Switch({
   className,

@@ -71,7 +71,7 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
           For a view-only one, change its sharing in Google Calendar to “Make changes to events”.
         </p>
       )}
-      <Button size="touch" disabled={saving || !canUse(list, picked)} onClick={() => void save()}>
+      <Button disabled={saving || !canUse(list, picked)} onClick={() => void save()}>
         {saving ? 'Saving…' : 'Save'}
       </Button>
     </>
@@ -90,10 +90,10 @@ function Disconnect({ onClose }: { onClose: () => void }) {
   }
   return (
     <div className="flex gap-2">
-      <Button variant="outline" size="touch" className="flex-1" onClick={onClose}>
+      <Button variant="secondary" className="flex-1" onClick={onClose}>
         Keep it
       </Button>
-      <Button size="touch" className="flex-1" disabled={working} onClick={() => void disconnect()}>
+      <Button className="flex-1" disabled={working} onClick={() => void disconnect()}>
         Disconnect
       </Button>
     </div>
@@ -134,14 +134,14 @@ export function GoogleCalendar() {
       </p>
       <div className="flex gap-2">
         {status && needsSignIn && (
-          <Button size="touch" className="flex-1" disabled={starting} onClick={() => void connect()}>
+          <Button className="flex-1" disabled={starting} onClick={() => void connect()}>
             {status.connected ? 'Reconnect' : 'Connect Google Calendar'}
           </Button>
         )}
         {status && !needsSignIn && (
           <Button
-            variant={status.ready ? 'outline' : 'default'}
-            size="touch"
+            variant={status.ready ? 'secondary' : 'primary'}
+
             className="flex-1"
             onClick={() => setOpen('calendars')}
           >
@@ -149,7 +149,7 @@ export function GoogleCalendar() {
           </Button>
         )}
         {status?.connected && (
-          <Button variant="outline" size="touch" className="flex-1" onClick={() => setOpen('disconnect')}>
+          <Button variant="secondary" className="flex-1" onClick={() => setOpen('disconnect')}>
             Disconnect
           </Button>
         )}
