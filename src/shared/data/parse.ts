@@ -1,5 +1,6 @@
 import { isIsoDate } from '@/shared/dates'
 import { isOwner, isPerson } from '@/shared/people'
+import { isCategory } from './money'
 import type { GoogleLink, HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
 
 /** Saved data is checked on the way in, so one damaged item can't break the app. */
@@ -39,7 +40,14 @@ export function parseMoney(f: Fields): MoneyEntry | null {
   if (f.kind !== 'expense' || !isText(f.title) || !isPerson(f.paidBy) || !isFields(f.shares)) return null
   const { meldee, jaye } = f.shares
   if (!isCount(meldee) || !isCount(jaye) || meldee + jaye !== f.pence) return null
-  return { kind: 'expense', ...base, title: f.title, paidBy: f.paidBy, shares: { meldee, jaye } }
+  return {
+    kind: 'expense',
+    ...base,
+    title: f.title,
+    paidBy: f.paidBy,
+    shares: { meldee, jaye },
+    ...(isCategory(f.category) && { category: f.category }),
+  }
 }
 
 const isGoogleLink = (value: unknown): value is GoogleLink =>

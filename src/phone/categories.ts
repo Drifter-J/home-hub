@@ -1,10 +1,11 @@
+import type { Category, Expense } from '@/shared/data/types'
+
 /**
  * What kind of cost an expense is, guessed from its name. The first line with a matching word wins, so the
  * more telling words come first: "coffee beans" are shopping, though "coffee" is a cafe.
+ *
+ * Shops and everyday words only, never the names of people. A word also matches with an s on the end.
  */
-export type Category = 'Groceries' | 'Dining out' | 'Entertainment' | 'Bills' | 'Cleaning' | 'Etc'
-
-/** Shops and everyday words only, never the names of people. A word also matches with an s on the end. */
 const WORDS: [Category, string][] = [
   [
     'Bills',
@@ -45,3 +46,7 @@ const TESTS = [
 ]
 
 export const categoryOf = (title: string): Category => TESTS.find(([, words]) => words.test(title))?.[0] ?? 'Etc'
+
+/** The one someone chose, or the guess. */
+export const categoryFor = ({ category, title }: Pick<Expense, 'category' | 'title'>): Category =>
+  category ?? categoryOf(title)
