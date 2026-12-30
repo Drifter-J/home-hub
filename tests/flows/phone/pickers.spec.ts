@@ -111,7 +111,7 @@ test('a plan late in the evening can end at midnight, and no later', async ({ pa
 test('pick a date', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(NOW)
   const todos = [{ id: 'a', list: 'jaye', title: 'Fix shelf', createdAt: 1 }]
-  await openPhoneWith(page, { todos }, '/#/todos/jaye')
+  await openPhoneWith(page, { todos }, '/#/todos')
   const due = page.getByRole('button', { name: /^Due, / })
   const sheet = page.getByRole('dialog', { name: 'Due' })
   const month = sheet.getByRole('heading', { level: 3 })

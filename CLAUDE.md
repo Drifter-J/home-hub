@@ -37,7 +37,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `tests/looks/`: the picture test, and the accepted pictures. Stories are found by themselves.
 - `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
 - `supabase/functions/`: the Google Calendar sync and the quote of the day, which run on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save, `_shared/quote.ts` holds the quote's rules. All three are plain and tested; only `database.ts`, `google.ts` and each function's `index.ts` touch the network.
-- `design/`: approved mockups. Match them. `design/refresh.html` is the main one for how screens look, with the component tiers. `design/user-flows.html` is the one for which flows exist. They are references, not code to copy.
+- `design/`: approved mockups. Match them. `design/refresh.html` is the main one for how screens look, with the component tiers. `design/todos.html` is the one for To-dos. `design/user-flows.html` is the one for which flows exist. They are references, not code to copy.
 
 ## Database
 - Every change to tables or rules is a new file in `supabase/migrations/`, applied with `npx supabase db push --remote --yes`. Never edit one that has been applied.
