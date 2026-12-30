@@ -32,7 +32,7 @@ test('the wall turns itself on and off', { tag: '@tutorial' }, async ({ page, co
     /* From 10:31 to 17:30. */
     await page.clock.fastForward('06:59:00')
     await expect(wall).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Calendar' })).toContainText('17:30')
+    await expect(page.getByRole('time')).toHaveText('17:30')
     const box = await wall.boundingBox()
     expect(box && [box.x, box.y, box.width, box.height].map(Math.round)).toEqual([0, 0, 1920, 1080])
   })
@@ -69,5 +69,5 @@ test('a wall kept on for a test is fine at 3am', async ({ page, context }) => {
   await serveLive(context, 'working', night)
   await page.goto('/wall?on=always&rotate=0')
   await expect(page.locator('.wall')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Calendar' })).toContainText('03:00')
+  await expect(page.getByRole('time')).toHaveText('03:00')
 })

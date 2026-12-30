@@ -1,386 +1,629 @@
-/* The wall, drawn at 1080 x 1920. Colours come from index.css. */
+/*
+ * The wall, drawn at 1080 x 1920. Colours come from index.css.
+ * Sizes and spaces are the wall's own, listed in .claude/rules/tailwind.md under "The wall".
+ */
 .wall {
   width: 1080px;
   height: 1920px;
+  padding: 48px;
   background: var(--background);
   color: var(--foreground);
-  display: grid;
-  grid-template-rows: 1fr 186px 186px;
   overflow: hidden;
   line-height: 1.25;
+  /*
+   * The date line, then the calendar and to-dos, then one 200px row for each card under them.
+   * The top row takes whatever height is left, so a card that is missing gives its space to the calendar.
+   */
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-auto-rows: 200px;
+  gap: 28px;
 }
-.wall em,
-.wall i {
+.wall small,
+.wall i,
+.wall em {
   font-style: normal;
   font-weight: 400;
-  color: var(--muted-foreground);
 }
-.wall small {
-  font-weight: 400;
+.wall > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 8px;
+  font-size: 46px;
+  line-height: 52px;
+  white-space: nowrap;
+}
+.wall > header b {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.wall > header time {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
 }
 .wall-top {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 28px;
   min-height: 0;
 }
 
-.calendar {
-  padding: 44px 36px 0 44px;
-  display: flex;
-  flex-direction: column;
+/* Level 1: every block is one of these, and so is the message that stands in for one that broke. */
+.card,
+.wall > .broken,
+.wall-top > .broken {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 32px;
   min-width: 0;
-}
-.calendar header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 14px;
-}
-.calendar header > b {
-  font-size: 120px;
-  line-height: 0.85;
-  letter-spacing: -0.06em;
-}
-.calendar header > div {
-  text-align: right;
-  font-size: 30px;
-  line-height: 1.2;
-}
-.calendar time {
-  display: block;
-  font-size: 56px;
-  font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-.day-names {
-  display: grid;
-  margin: 16px 0 12px 76px;
-  font-size: 25px;
-  font-weight: 600;
-}
-.day-names span {
-  padding-left: 6px;
-}
-.day-names em {
-  font-size: 21px;
+  min-height: 0;
+  overflow: hidden;
 }
 
+/* Calendar */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.calendar canvas {
+  flex: none;
+}
+.day-names,
+.all-day {
+  display: grid;
+  gap: 10px;
+  padding-left: 72px;
+  flex: none;
+}
+.day-names {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.day-names b {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.all-day div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+}
+.all-day span,
+.next-days p {
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border-radius: 14px;
+}
+.all-day span {
+  max-width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 20px;
+  line-height: 42px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Not accepted by everyone yet: a dashed outline with nothing inside, and a question mark where there is a time. */
+.all-day span.tentative,
+.next-days p.tentative,
+.plan.tentative > div {
+  background: var(--card);
+  border: 2px dashed var(--c);
+}
+
+/* The hour grid takes the height the card has left, and everything in it is placed by share of that. */
 .hours {
   position: relative;
-  flex: none;
+  flex: 1;
+  min-height: 0;
 }
 .hour {
   position: absolute;
   inset-inline: 0;
   border-top: 1px solid var(--border);
-  font-size: 23px;
-  line-height: 1;
   padding-top: 5px;
+  font-size: 19px;
+  line-height: 1;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 .days {
   position: absolute;
-  inset: 0 0 0 76px;
+  inset: 0 0 0 72px;
   display: grid;
+  gap: 10px;
 }
 .day {
   position: relative;
 }
-.day.today {
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
-}
+/* The slot is measured, so the plan inside can lay itself out by the room it turns out to have. */
 .plan {
   position: absolute;
+  container-type: size;
+  /* Over the now line. */
+  z-index: 1;
+}
+.plan > div {
+  position: absolute;
+  inset: 1px 0;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--card));
+  /* Mixed with the card, not see-through, so the now line passes behind a plan and not through its title. */
+  background: color-mix(in srgb, var(--c) 16%, var(--card));
+  border-radius: 16px;
+  padding: 3px 10px;
   overflow: hidden;
-  background: var(--c);
-  color: var(--background);
-  border: 2px solid var(--background);
-  border-radius: 6px;
-  padding: 1px 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan b {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 22px;
+  line-height: 24px;
   font-weight: 600;
-  line-height: 1.06;
-  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .plan small {
-  font-size: 19px;
-}
-.plan.narrow {
+  flex: none;
   font-size: 18px;
-  letter-spacing: -0.03em;
-  padding-inline: 5px;
+  line-height: 20px;
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+/* Beside the title there is only room for when the plan starts. */
+.plan small span {
+  display: none;
+}
+/* Tall enough for two lines: the time goes under the title, in full. */
+@container (min-height: 56px) {
+  .plan > div {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    padding-block: 5px;
+  }
+  .plan b {
+    flex: none;
+  }
+  .plan small span {
+    display: inline;
+  }
+}
+@container (min-height: 80px) {
+  .plan b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container (min-height: 104px) {
+  .plan b {
+    -webkit-line-clamp: 3;
+  }
+}
+/* Barely a line tall, as a half-hour plan is when the grid is squeezed. */
+@container (max-height: 30px) {
+  .plan > div {
+    inset: 0 0 auto;
+    min-height: 22px;
+    padding-block: 0;
+    border-radius: 10px;
+  }
+  .plan b {
+    font-size: 18px;
+    line-height: 18px;
+  }
+}
+/* Sharing the column with a clashing plan. */
+.plan.narrow > div {
+  right: 4px;
+  padding-inline: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+.plan.narrow b {
+  flex: none;
+  font-size: 18px;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  text-overflow: clip;
 }
 .plan.narrow small {
-  font-size: 17px;
+  display: none;
+}
+@container (min-height: 50px) {
+  .plan.narrow small {
+    display: block;
+  }
+  .plan.narrow b:last-child {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container (min-height: 72px) {
+  .plan.narrow b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container (min-height: 92px) {
+  .plan.narrow b {
+    -webkit-line-clamp: 3;
+  }
 }
 .plan.past {
-  background: color-mix(in srgb, var(--c) 30%, var(--background));
-  color: var(--past-text);
-  box-shadow: inset 9px 0 0 var(--c);
-  padding-left: 18px;
+  opacity: 0.5;
 }
-.plan.current {
-  outline: 3px solid var(--foreground);
-  outline-offset: -2px;
-  z-index: 2;
+.plan.current > div {
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 28%, var(--card));
 }
-/* Not accepted by everyone yet: an outline, not a solid block. */
-.plan.tentative,
-.next-days p.tentative {
-  background: var(--background);
-  color: var(--c);
-  border: 2px dashed var(--c);
-}
-.all-day span.tentative {
-  border-style: dashed;
-}
-.plan.more {
-  background: var(--background);
-  color: var(--foreground);
-  border-color: var(--foreground);
-  display: grid;
-  place-content: center;
+.plan.more > div {
+  right: 0;
   padding: 0;
+  background: var(--card);
+  border-color: var(--input);
+  justify-content: center;
+  align-items: center;
 }
+.plan.more b {
+  text-overflow: clip;
+}
+/* Starts in the gutter beside the hours, so it still shows when a plan covers the column. */
 .now {
   position: absolute;
-  left: 0;
-  width: 76px;
-  border-top: 4px solid var(--foreground);
+  left: -20px;
+  right: 0;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--foreground);
 }
-.now span {
+.now::before {
+  content: '';
   position: absolute;
   left: 0;
-  top: -17px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
   background: var(--foreground);
-  color: var(--background);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 30px;
-  padding: 0 6px;
-  border-radius: 6px;
-  font-variant-numeric: tabular-nums;
 }
 
 .next-days {
-  border-top: 2px solid var(--border);
-  margin-top: 22px;
+  flex: none;
+  border-top: 1px solid var(--border);
   padding-top: 14px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
-.next-days h3 {
-  font-size: 25px;
-  font-weight: 600;
-  margin-bottom: 8px;
+.next-days > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
-.next-days h3 em {
-  font-size: 21px;
+.next-days h3 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--muted-foreground);
 }
 .next-days p {
-  background: var(--c);
-  color: var(--background);
-  border-radius: 6px;
-  padding: 5px 8px 6px;
-  margin-bottom: 5px;
-  font-size: 21px;
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.next-days p b {
+  font-size: 20px;
+  line-height: 24px;
   font-weight: 600;
-  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .next-days p small {
-  display: block;
   font-size: 18px;
+  line-height: 20px;
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
 }
 .next-days i {
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 22px;
+  color: var(--muted-foreground);
 }
 
+/* To-dos */
 .todos {
-  padding: 44px 36px 30px 32px;
-  border-left: 2px solid var(--border);
   display: flex;
   flex-direction: column;
+  gap: 32px;
+}
+.todos > div,
+.todos ul {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.todos header {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 14px;
 }
 .todos h2 {
-  font-size: 42px;
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--c);
-  margin-bottom: 8px;
+}
+.todos header i {
+  font-size: 18px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.todos > div > i {
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--muted-foreground);
 }
 .todos li {
   position: relative;
-  font-size: 29px;
-  padding: 13px 0 13px 46px;
+  padding-left: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .todos li::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 16px;
-  width: 34px;
-  height: 34px;
-  border: 3px solid var(--c);
+  top: 5px;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--c);
   border-radius: 50%;
 }
+.todos li span {
+  font-size: 24px;
+  line-height: 30px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .todos li small {
-  display: block;
-  width: fit-content;
-  font-size: 23px;
+  font-size: 18px;
+  line-height: 22px;
   color: var(--muted-foreground);
 }
+/* Late is said in words on a light badge. Orange and red stay with the trains. */
 .todos li small.late {
   background: var(--foreground);
   color: var(--background);
-  font-size: 21px;
-  font-weight: 600;
-  border-radius: 14px;
-  padding: 2px 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 1px 10px;
+  margin-top: 2px;
 }
-.todos li.done {
+.todos li.done span {
   color: var(--muted-foreground);
   text-decoration: line-through;
 }
 .todos li.done::before {
   background: var(--c);
 }
-.todos div > i {
-  font-size: 25px;
-  padding-left: 46px;
-}
 
-.weather,
-.trains {
-  border-top: 2px solid var(--border);
-  padding: 0 30px 0 44px;
-}
+/* Weather */
 .weather {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr) 1.95fr;
+  display: flex;
   align-items: center;
-  font-size: 28px;
+  gap: 32px;
 }
-.weather b {
-  display: block;
-  font-size: 56px;
-  font-weight: 600;
+.weather > b {
+  flex: none;
+  font-size: 132px;
+  line-height: 132px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.weather > p,
+.paused p {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.weather > p b,
+.paused p b {
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 700;
   letter-spacing: -0.03em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.weather p {
-  border-left: 2px solid var(--border);
-  padding-left: 30px;
+.weather > p small,
+.paused p small {
+  font-size: 26px;
+  line-height: 34px;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.weather ol {
+  flex: none;
+  display: flex;
+  gap: 24px;
+}
+.weather li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.weather li small {
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weather li b {
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 600;
+}
+
+/* Weather or trains that can't be shown, and a block that broke. */
+.paused {
+  display: flex;
+  align-items: center;
+}
+.broken {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.broken b {
   font-size: 30px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
 }
-.weather p small {
-  display: block;
-  font-size: 25px;
-  letter-spacing: 0;
-  white-space: normal;
+.broken small {
+  font-size: 26px;
+  color: var(--muted-foreground);
 }
+
+/* Trains */
 .trains {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 44px;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-content: center;
+}
+.trains > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 .trains h3 {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-size: 25px;
+  white-space: nowrap;
+}
+/* The names in use are longer than the mockup's, so the name is a size down and the line's name sits beside it. */
+.trains h3 b {
+  flex: none;
+  font-size: 26px;
+  line-height: 34px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  white-space: nowrap;
-  margin-bottom: 8px;
+}
+/* The line's name gives way first when a long status needs the room. */
+.trains h3 i {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-size: 20px;
+  color: var(--muted-foreground);
 }
 .trains h3 span {
-  font-size: 20px;
-  padding: 4px 11px;
-  border: 2px solid var(--border);
-  border-radius: 30px;
+  flex: none;
+  margin-left: 14px;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  padding: 0 12px;
+  border: 2px solid var(--input);
+  border-radius: 14px;
 }
 .trains ol {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 20px;
+  align-items: end;
 }
 .trains li {
-  font-size: 25px;
-  color: var(--muted-foreground);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .trains li b {
-  display: block;
-  font-size: 58px;
+  font-size: 34px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trains li b small {
+  font-size: 20px;
+  /* Its own line height, or the big number's would make room under the row that isn't there. */
   line-height: 1;
+  font-weight: 500;
+}
+.trains li:first-child b {
+  font-size: 76px;
+  line-height: 58px;
+  font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--foreground);
 }
-.trains li b small {
-  font-size: 24px;
+.trains li:first-child b small {
+  font-size: 26px;
   letter-spacing: 0;
-}
-
-/* All-day plans, empty and problem states */
-.all-day {
-  display: grid;
-  margin: 0 0 8px 76px;
-  min-height: 38px;
-}
-.all-day div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-left: 4px;
-}
-.all-day span {
-  border: 2px solid var(--c);
-  border-radius: 17px;
-  font-size: 20px;
-  line-height: 30px;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-.todos div > i:only-child,
-.todos ul:empty + i {
-  padding-left: 0;
-}
-.broken {
-  display: grid;
-  place-content: center;
-  text-align: center;
-  font-size: 30px;
-  font-weight: 600;
-  padding: 30px;
-}
-.broken small,
-.paused small {
-  display: block;
-  font-size: 25px;
-  font-weight: 400;
   color: var(--muted-foreground);
 }
-.weather.paused,
-.trains.paused {
-  display: flex;
+.trains li span {
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.weather.paused p,
-.trains.paused p {
-  border: 0;
-  padding: 0;
-  font-size: 36px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: normal;
+.trains .quiet {
+  font-size: 30px;
+  line-height: 82px;
+  color: var(--muted-foreground);
 }
 
 /* Train status. Orange and red are used here and nowhere else. */
@@ -397,22 +640,16 @@
 .trains h3 span.ended {
   color: var(--muted-foreground);
 }
-.trains .quiet {
-  font-size: 30px;
-  color: var(--muted-foreground);
-  padding: 14px 0 22px;
-}
-.trains:has(.stopped) {
-  padding: 0;
-  gap: 0;
-  align-items: stretch;
-}
-.trains:has(.stopped) > div {
-  padding: 18px 30px 0 44px;
-}
+/* No trains at all: the station's half turns red, out to 20px from the card's edge. */
 .trains .stopped {
+  margin: -12px;
+  padding: 12px;
+  border-radius: 20px;
   background: var(--stop);
   color: var(--background);
+}
+.trains .stopped h3 i {
+  color: inherit;
 }
 .trains .stopped h3 span {
   background: var(--background);
@@ -420,22 +657,29 @@
   color: var(--foreground);
 }
 .trains .stopped p {
-  font-size: 24px;
-  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
 }
 .trains .stopped p b {
-  display: block;
-  font-size: 36px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
-
-/* Keep both stations level, whatever the destination names are. */
-.trains {
-  align-items: start;
-  align-content: center;
-}
-.trains li {
-  white-space: nowrap;
+.trains .stopped p small,
+.trains .stopped p em {
+  font-size: 20px;
+  line-height: 26px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The reason keeps to one line when the other station has a train to suggest. */
+.trains .stopped p small:has(+ em),
+.trains .stopped p em {
+  -webkit-line-clamp: 1;
+}
+.trains .stopped p em {
+  font-weight: 600;
 }

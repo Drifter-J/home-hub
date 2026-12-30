@@ -11,11 +11,15 @@ import { clock } from '@/shared/lanes'
 import { WalkingGoat } from './WalkingGoat'
 import './wall.css'
 
+/** As wide as the inside of the calendar's card. */
+const GOAT_WIDTH = 590
+
+/** Shown in place of a block that broke. The style sheet draws it as a card of its own where it isn't already inside one. */
 const Broken = ({ what }: { what: string }) => (
-  <div className="broken">
-    {what} hit a problem
+  <p className="broken">
+    <b>{what} hit a problem</b>
     <small>It will try again in a minute.</small>
-  </div>
+  </p>
 )
 
 /** `showGoat` is for the wall test only, until themes are built. */
@@ -34,18 +38,15 @@ export function WallView({ now, showGoat }: { now: Date; showGoat: boolean }) {
 
   return (
     <div className="wall">
+      <header>
+        <b>{format(now, { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+        <time>{clock(minuteOfDay(now) / 60)}</time>
+      </header>
       <div className="wall-top">
-        <section className="calendar" aria-label="Calendar">
-          <header>
-            <b>{now.getDate()}</b>
-            <div>
-              <time>{clock(minuteOfDay(now) / 60)}</time>
-              {format(now, { weekday: 'long' })}, {format(now, { month: 'long', year: 'numeric' })}
-            </div>
-          </header>
-          {showGoat && <WalkingGoat width={640} height={116} dot={5.2} />}
+        <section className="card calendar" aria-label="Calendar">
+          {showGoat && <WalkingGoat width={GOAT_WIDTH} height={116} dot={5.2} />}
           <ErrorBoundary fallback={<Broken what="The calendar" />}>
-            <CalendarBlock now={thisMinute} plans={plans} hourHeight={showGoat ? 54 : 62} />
+            <CalendarBlock now={thisMinute} plans={plans} />
           </ErrorBoundary>
         </section>
         <ErrorBoundary fallback={<Broken what="To-dos" />}>

@@ -103,7 +103,25 @@ One value per job, the same in every section.
 - No shadcn/ui parts on the wall.
 - No text smaller than 17px at full size.
 - It uses the same tiers at twice the size, and has no buttons.
-- Its date and clock share one line at 46px, and the date shows the month.
+- Its date and clock share one line at 46px above the cards, and the date shows the month.
+- Every block is a level-1 card: `--card` with a 1px `--border` edge, 40px corners and 32px padding. A plan on the hour grid has 16px corners, a chip or badge 14px.
+- Under the date line come the calendar and the to-dos (300px wide), then one 200px row for each card below them: weather, trains and the quote. The top row takes the height that is left, so a card that is missing gives its space to the calendar's hour grid.
+- Spacing: 48px screen edge, 28px between cards, 32px between the groups in a card, 14px between the things in a group.
+- A plan is tinted with its owner's colour by `color-mix` with `--card`: 16% for the fill, 45% for the edge, and the owner's colour itself for the time. Never a solid block of a person's colour.
+- Type, and no other sizes:
+  - 132px: the temperature now.
+  - 76px: the next train.
+  - 46px: the date and the clock.
+  - 44px: what to wear, and a paused card's heading.
+  - 38px: the quote.
+  - 34px: the trains after the next.
+  - 30px: temperatures later on, and a short message in place of a block.
+  - 26px: station names, details under a heading, and "min" beside the next train.
+  - 24px: day names, to-dos and the quote's author.
+  - 22px: plan titles and list headings.
+  - 20px: chips, plans on the listed days, slot labels, destinations and line names.
+  - 19px: hour marks.
+  - 18px: times, due dates, counts such as "+2 more", train status badges and plans that share a column.
 
 ## shadcn/ui
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.
