@@ -241,14 +241,14 @@ test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
     await sheet.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
     await pickDate(date, '2027-01-09')
     await expectFitsPhone(page)
+  })
+
+  await step('Save, or undo', 'Save changes it for both of you. Undo puts it back as it was.', async () => {
     await save.click()
     await expect(sheet).toBeHidden()
     await expect(rows).toHaveCount(2)
     await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('Meldee paid · Sat 9')
     await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('You owe £28.00')
-  })
-
-  await step('Undo', 'Undo puts the expense back as it was.', async () => {
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(rows.filter({ hasText: 'Dinner' })).toContainText('£1,250.00')
     await expect(rows.filter({ hasText: 'Dinner' })).toContainText('Jaye paid · Thu 14')
