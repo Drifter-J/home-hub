@@ -17,7 +17,10 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   const save = phone.getByRole('button', { name: 'Save' })
   const addTodo = async (list: RegExp, title: string, when?: string) => {
     await tabs.getByRole('link', { name: 'To-dos' }).click()
-    await phone.getByRole('link', { name: list }).last().click()
+    /* To-dos opens on your own list, so wait for the chosen one before typing. */
+    const link = phone.getByRole('navigation', { name: 'Lists' }).getByRole('link', { name: list })
+    await link.click()
+    await expect(link).toHaveAttribute('aria-current', 'page')
     const field = phone.getByRole('textbox', { name: /New to-do|Add an item/ })
     await write(field, title)
     if (when) await phone.getByRole('button', { name: when }).click()

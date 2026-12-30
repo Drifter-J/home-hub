@@ -133,7 +133,7 @@ test('Home shows what is left of today', async ({ page, step }) => {
 
   await step('To-dos', 'The most overdue is first, and says how late it is.', async () => {
     const due = page.getByRole('region', { name: 'Due today' }).getByRole('listitem')
-    await expect(due).toHaveText(['Post the parcel2 days lateJaye', 'Water the plantsTodayJaye'])
+    await expect(due).toHaveText(['Post the parcelJaye2 days late', 'Water the plantsJayeToday'])
   })
 })
 

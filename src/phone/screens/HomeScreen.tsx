@@ -12,7 +12,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { dueTodayOrLate } from '@/shared/data/todos'
 import { googleNotice } from '@/shared/data/google'
@@ -21,9 +20,9 @@ import { clockFromMinutes, format, isoDate, minuteOfDay } from '@/shared/dates'
 import { useTrains, useWeather } from '@/shared/live/hooks'
 import { STATIONS, TRAINS_STALE_MS, type Level } from '@/shared/live/trains'
 import { advise, pickSlots, sky, WEATHER_STALE_MS, type Sky } from '@/shared/live/weather'
-import { ownerName, type Person } from '@/shared/people'
+import type { Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { Badge, Card, CardTitle, ScreenTitle, Skeleton } from '../parts'
+import { AvatarLink, Badge, Card, CardTitle, ScreenTitle, Skeleton } from '../parts'
 import { cardClass, ownerBg, ownerTentative } from '../styles'
 import { homeSummary } from '../summary'
 import { TodoRow } from './TodosScreen'
@@ -85,15 +84,7 @@ export function HomeScreen({ me }: { me: Person }) {
     <>
       <ScreenTitle
         summary={homeSummary(format(now, { weekday: 'long' }), left.length, due.length)}
-        action={
-          <a
-            href="#/more"
-            aria-label={`Signed in as ${ownerName[me]}, open Settings`}
-            className={cn(buttonVariants({ size: 'icon' }))}
-          >
-            {ownerName[me].charAt(0)}
-          </a>
-        }
+        action={<AvatarLink me={me} />}
       >
         {format(now, { day: 'numeric', month: 'long' })}
       </ScreenTitle>
@@ -143,9 +134,7 @@ export function HomeScreen({ me }: { me: Person }) {
           {due.length === 0 ? (
             <p className="pt-1 text-summary text-muted-foreground">Nothing due today</p>
           ) : (
-            /* The rows are the To-dos screen's. Inside a card they lose their dividing lines,
-               and move left so the circles line up with the card's title. */
-            <ul className="-ml-2.5 [&>li]:border-0">
+            <ul>
               {due.map((todo) => (
                 <TodoRow key={todo.id} todo={todo} today={today} showList />
               ))}

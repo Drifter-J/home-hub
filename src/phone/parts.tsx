@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import type { Owner } from '@/shared/people'
+import { ownerName, type Owner, type Person } from '@/shared/people'
 import { cardClass, ownerBg } from './styles'
 
 export function BottomSheet({
@@ -105,19 +105,30 @@ export function ScreenTitle({
 }: {
   children: ReactNode
   /** One line under the title that says what the screen holds today. */
-  summary?: ReactNode
+  summary: ReactNode
   action?: ReactNode
 }) {
   return (
     <header className="flex min-h-11 items-center justify-between gap-3 px-1 pb-5">
       <div className="grid min-w-0 gap-1">
         <h1 className="text-title font-bold">{children}</h1>
-        {summary ? <p className="text-summary text-muted-foreground">{summary}</p> : null}
+        <p className="text-summary text-muted-foreground">{summary}</p>
       </div>
       {action}
     </header>
   )
 }
+
+/** The round button in a screen's header: whose phone this is, and the way to Settings. */
+export const AvatarLink = ({ me }: { me: Person }) => (
+  <a
+    href="#/more"
+    aria-label={`Signed in as ${ownerName[me]}, open Settings`}
+    className={cn(buttonVariants({ size: 'icon' }))}
+  >
+    {ownerName[me].charAt(0)}
+  </a>
+)
 
 /** A level-1 surface: one step lighter than the page, with 24px corners and 16px padding. */
 export function Card({ className, ...props }: ComponentProps<'section'>) {
@@ -133,11 +144,15 @@ export const Empty = ({ children }: { children: ReactNode }) => (
   <p className={cn(cardClass, 'text-summary text-muted-foreground')}>{children}</p>
 )
 
-const badgeVariants = cva('inline-block rounded-md border-[1.5px] px-2 text-badge font-bold', {
+const badgeVariants = cva('inline-block shrink-0 rounded-md border-[1.5px] px-2 text-badge font-bold', {
   variants: {
     tone: {
       plain: 'border-input',
       quiet: 'border-input text-muted-foreground',
+      /* A plain fact about a row, such as the day a to-do is due. */
+      grey: 'border-border bg-border text-muted-foreground',
+      /* One that should stand out without a colour of its own, such as a to-do that is late. */
+      solid: 'border-primary bg-primary text-primary-foreground',
       /* Happening now, in the signed-in person's colour. */
       me: 'border-me bg-me text-primary-foreground',
       /* Orange and red are for trains and nothing else. */

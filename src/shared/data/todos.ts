@@ -23,8 +23,8 @@ export function dueLabel(due: IsoDate, today: IsoDate): DueLabel {
   if (days < 0) return { text: days === -1 ? '1 day late' : `${-days} days late`, late: true }
   if (days === 0) return { text: 'Today', late: false }
   if (days === 1) return { text: 'Tomorrow', late: false }
-  const date = fromIso(due)
-  return { text: format(date, days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }), late: false }
+  /* Always with the month, so a date never has to be worked out from a weekday alone. */
+  return { text: format(fromIso(due), { weekday: 'short', day: 'numeric', month: 'short' }), late: false }
 }
 
 /** A finished to-do stays crossed out for the rest of that day, then drops off the list. */

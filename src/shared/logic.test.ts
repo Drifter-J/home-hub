@@ -122,8 +122,8 @@ describe('to-dos', () => {
     ['2027-01-13', '1 day late', true],
     ['2027-01-14', 'Today', false],
     ['2027-01-15', 'Tomorrow', false],
-    ['2027-01-16', 'Sat', false],
-    ['2027-02-06', '6 Feb', false],
+    ['2027-01-16', 'Sat 16 Jan', false],
+    ['2027-02-06', 'Sat 6 Feb', false],
   ])('%s reads as %s', (due, text, late) => expect(dueLabel(due, today)).toEqual({ text, late }))
 
   const todo = (id: string, extra: Partial<Todo> = {}): Todo => ({
