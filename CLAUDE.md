@@ -7,7 +7,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run check`: lint, formatting, tests, build. Run it before calling work finished.
 - `npm run test:browser`: runs the flows in `tests/flows/`, which use the app in a browser the way a person would, phone and wall. Data stays in the test browser, and weather and trains are answered by the tests. Run it after changing screens.
 - `npm run coverage`: runs the flows, then the unit tests, and counts what the two cover together. It fails below 100% of `src/`. Run it after changing `src/`.
-- `npm run tutorial`: replays the flows marked `@tutorial` slowly and saves each as a video in `tutorials/`, with one page, `tutorials/tutorials.html`, that plays them all.
+- `npm run tutorial`: replays the flows marked `@tutorial` slowly and saves each as a video in `tutorials/`, with one page, `tutorials/tutorials.html`, that plays them all. CI records them only on `main`: the newest run there has the current set. For a pull request, run it here.
 - `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
