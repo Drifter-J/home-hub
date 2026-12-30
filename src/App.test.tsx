@@ -189,7 +189,7 @@ describe('Settings with an account', () => {
     expect(screen.getByText('They go when the connection is back.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out and lose 1 unsent change' })).toBeTruthy()
     const { saveTodo } = await import('./phone/actions')
-    act(() => saveTodo({ list: 'both', title: 'Water the plants' }, () => {}))
+    act(() => saveTodo({ list: 'shopping', title: 'Water the plants' }, () => {}))
     expect(screen.getByText('2 changes are waiting to send')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out and lose 2 unsent changes' })).toBeTruthy()
   })

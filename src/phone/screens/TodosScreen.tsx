@@ -2,33 +2,20 @@ import { Check, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { dueLabel, dueTodayOrLate, forList, isOpen, listName, LISTS } from '@/shared/data/todos'
+import { doneToday, dueLabel, dueTodayOrLate, forList, isOpen, listName, LISTS } from '@/shared/data/todos'
 import { useHub } from '@/shared/data/store'
 import type { Todo, TodoList } from '@/shared/data/types'
 import type { Person } from '@/shared/people'
-import { addDays, isoDate, type IsoDate } from '@/shared/dates'
+import { isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, saveTodo, tickTodo } from '../actions'
-import {
-  AvatarLink,
-  Badge,
-  BottomSheet,
-  ButtonRow,
-  Card,
-  CardStack,
-  Empty,
-  Field,
-  ScreenTitle,
-  Segmented,
-} from '../parts'
+import { Badge, BottomSheet, ButtonRow, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
-import { inputClass, listOwner, ownerBorder, ownerSelected, ownerText, selectedClass } from '../styles'
-import { dueSummary, todosSummary } from '../summary'
+import { cardClass, inputClass, listOwner, ownerBorder, ownerText } from '../styles'
+import { todosSummary } from '../summary'
 import { useSay } from '../route'
 
-const isList = (value: string | undefined): value is TodoList => LISTS.some((list) => list === value)
-
-/** One to-do, on its own list, on Today and on Home. Without `onOpen` it can be ticked but not changed. */
+/** One to-do, on its own list, under Done today and on Home. Without `onOpen` it can be ticked but not changed. */
 export function TodoRow({
   todo,
   today,
@@ -89,219 +76,149 @@ export function TodoRow({
   )
 }
 
-function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
+/**
+ * The one sheet that adds and changes. Without `todo` it adds, starting on your own list. The list comes first,
+ * because the rest follows it: the shopping list holds items, which have no date.
+ */
+function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: () => void }) {
   const say = useSay()
-  const [title, setTitle] = useState(todo.title)
-  const [due, setDue] = useState(todo.due)
-  const [list, setList] = useState(todo.list)
+  const [title, setTitle] = useState(todo?.title ?? '')
+  const [due, setDue] = useState(todo?.due)
+  const [list, setList] = useState<TodoList>(todo?.list ?? me)
+  const shopping = list === 'shopping'
+  /* A to-do always keeps a name: one that is being changed falls back to the name it had. */
+  const name = title.trim() || todo?.title
   const save = () => {
-    const { due: _old, ...rest } = todo
-    saveTodo({ ...rest, title: title.trim() || todo.title, list, ...(due && { due }) }, say)
-    onClose()
+    if (!name) return
+    const { due: _old, ...rest }: Partial<Todo> = todo ?? {}
+    saveTodo({ ...rest, list, title: name, ...(due && !shopping && { due }) }, say)
+    /* Shopping is added several items at a time, so the sheet stays open for the next one. */
+    if (todo || !shopping) onClose()
+    else setTitle('')
   }
   return (
-    <>
-      <Field label="To-do">
-        <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-      </Field>
-      <Field label="Due">
-        <DateField label="Due" value={due} onChange={setDue} onClear={() => setDue(undefined)} />
-      </Field>
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
       <Segmented
         label="List"
         value={list}
         onChange={setList}
         choices={LISTS.map((value) => ({ value, label: listName[value], owner: listOwner(value) }))}
       />
-      <ButtonRow>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            deleteTodo(todo.id, say, 'Deleted')
-            onClose()
-          }}
-        >
-          Delete
-        </Button>
-        <Button onClick={save}>Save</Button>
-      </ButtonRow>
-    </>
-  )
-}
-
-const QUICK_DATES = ['None', 'Today', 'Tomorrow', 'Weekend'] as const
-type QuickDate = (typeof QUICK_DATES)[number]
-
-function quickDate(choice: QuickDate, now: Date): IsoDate | undefined {
-  if (choice === 'None') return undefined
-  if (choice === 'Today') return isoDate(now)
-  if (choice === 'Tomorrow') return isoDate(addDays(now, 1))
-  /* The coming Saturday, or today if it already is the weekend. */
-  const untilSaturday = (6 - now.getDay() + 7) % 7
-  return isoDate(addDays(now, now.getDay() === 0 ? 0 : untilSaturday))
-}
-
-/** Like Reminders: type, press return, and keep typing the next one. */
-function AddTodo({ list, now }: { list: TodoList; now: Date }) {
-  const say = useSay()
-  const [title, setTitle] = useState('')
-  const [when, setWhen] = useState<QuickDate>('None')
-  const name = list === 'shopping' ? 'Add an item' : 'New to-do'
-  const add = () => {
-    const text = title.trim()
-    if (!text) return
-    const due = quickDate(when, now)
-    saveTodo({ list, title: text, ...(due && { due }) }, say)
-    setTitle('')
-  }
-  return (
-    <form
-      className="grid gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        add()
-      }}
-    >
-      <div className="flex gap-2">
-        {/* On the page, not in a card, so the field takes the card's colour to stand out. */}
-        <input
-          className={cn(inputClass, 'min-w-0 flex-1 bg-card')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={name}
-          aria-label={name}
-          enterKeyHint="done"
-        />
-        <Button type="submit" aria-label="Add" size="icon" disabled={!title.trim()}>
-          <Plus aria-hidden="true" strokeWidth={2.6} />
-        </Button>
-      </div>
-      {list !== 'shopping' && (
-        <ButtonRow chips role="group" aria-label="When it is due">
-          {QUICK_DATES.map((choice) => (
-            <Button
-              key={choice}
-              variant="tertiary"
-              aria-pressed={when === choice}
-              onClick={() => setWhen(choice)}
-              className={cn(when === choice && selectedClass)}
-            >
-              {choice === 'None' ? 'No date' : choice}
-            </Button>
-          ))}
+      <Field label={shopping ? 'Item' : 'To-do'}>
+        <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} enterKeyHint="done" />
+      </Field>
+      {!shopping && (
+        <Field label="Due">
+          <DateField label="Due" value={due} onChange={setDue} onClear={() => setDue(undefined)} />
+        </Field>
+      )}
+      {todo ? (
+        <ButtonRow>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              deleteTodo(todo.id, say, 'Deleted')
+              onClose()
+            }}
+          >
+            Delete
+          </Button>
+          <Button type="submit">Save</Button>
         </ButtonRow>
+      ) : (
+        <Button type="submit" disabled={!name}>
+          {shopping ? 'Add item' : 'Add to-do'}
+        </Button>
       )}
     </form>
   )
 }
 
-type View = TodoList | 'today'
-const VIEWS: View[] = ['today', ...LISTS]
-const viewName = (view: View) => (view === 'today' ? 'Today' : listName[view])
-const EMPTY: Record<'today' | 'shopping' | 'list', string> = {
-  today: 'Nothing due today.',
-  shopping: 'Nothing to buy.',
-  list: 'Nothing to do.',
-}
-
-/**
- * Each list and how much is left on it. Five don't fit on one line at 390px, so the count goes under
- * the name, as the two ends of a time do. They are links, so the phone's back button goes to the last list.
- */
-function ListSwitcher({ view, counts }: { view: View; counts: Record<View, number> }) {
+/** One list: its name in its colour, how much is left on it, and what that is. */
+function ListCard({
+  list,
+  todos,
+  today,
+  onOpen,
+}: {
+  list: TodoList
+  todos: Todo[]
+  today: IsoDate
+  onOpen: (id: string) => void
+}) {
   return (
-    <nav aria-label="Lists" className="grid grid-cols-5 gap-1 rounded-xl border border-edge bg-card p-1">
-      {VIEWS.map((item) => {
-        const chosen = item === view
-        return (
-          <a
-            key={item}
-            href={`#/todos/${item}`}
-            aria-current={chosen ? 'page' : undefined}
-            className={cn(
-              'grid h-11 min-w-0 place-content-center justify-items-center rounded-lg border border-transparent text-ink-quiet focus-ring active:opacity-60',
-              /* A person's list takes their colour. Today belongs to nobody, so it takes the accent. */
-              chosen && (item === 'today' ? selectedClass : ownerSelected[listOwner(item)]),
-            )}
-          >
-            <span className={cn('text-badge font-semibold', chosen && 'font-bold')}>{viewName(item)}</span>{' '}
-            <span className="text-base font-semibold tabular-nums">{counts[item]}</span>
-          </a>
-        )
-      })}
-    </nav>
+    <section aria-label={listName[list]} className="grid gap-2 pt-1">
+      <h2 className="px-1 text-label font-semibold text-ink-quiet">
+        <span className={cn('font-bold', ownerText[listOwner(list)])}>{listName[list]}</span> · {todos.length}
+      </h2>
+      {todos.length === 0 ? (
+        <Empty>{list === 'shopping' ? 'Nothing to buy' : 'Nothing to do'}</Empty>
+      ) : (
+        <ul className={cn(cardClass, 'py-1')}>
+          {todos.map((todo) => (
+            <TodoRow key={todo.id} todo={todo} today={today} onOpen={() => onOpen(todo.id)} />
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
-function ListPage({ view, todos, now }: { view: View; todos: Todo[]; now: Date }) {
+/** Every list on one page, the same way round on both phones, then what was finished today. */
+export function TodosScreen({ me }: { me: Person }) {
+  const todos = useHub((d) => d.todos)
+  const now = useNow()
+  const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const doneTitle = useId()
   const today = isoDate(now)
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const shown = view === 'today' ? dueTodayOrLate(todos, today) : forList(todos, view, startOfToday)
-  const left = shown.filter(isOpen)
-  /* What was finished today. Tomorrow it drops off the list. */
-  const done = shown.filter((todo) => !isOpen(todo))
+  const left = (list: TodoList) => forList(todos, list, startOfToday).filter(isOpen)
+  const toBuy = left('shopping').length
+  const done = todos.filter((todo) => doneToday(todo, startOfToday))
   const open = todos.find((t) => t.id === openId)
-  const row = (todo: Todo) => (
-    <TodoRow key={todo.id} todo={todo} today={today} showList={view === 'today'} onOpen={() => setOpenId(todo.id)} />
-  )
-  return (
-    <>
-      {view !== 'today' && <AddTodo list={view} now={now} />}
-      {shown.length === 0 && <Empty>{EMPTY[view === 'today' || view === 'shopping' ? view : 'list']}</Empty>}
-      {left.length > 0 && (
-        <Card aria-label={view === 'today' ? 'Due today' : view === 'shopping' ? 'To buy' : 'To do'} className="py-1">
-          <ul>{left.map(row)}</ul>
-        </Card>
-      )}
-      {done.length > 0 && (
-        <div className="grid gap-2">
-          <h2 id={doneTitle} className="px-1 pt-1 text-label font-semibold text-ink-quiet">
-            Done today · {done.length}
-          </h2>
-          <Card aria-labelledby={doneTitle} className="py-1">
-            <ul>{done.map(row)}</ul>
-          </Card>
-        </div>
-      )}
-      <BottomSheet open={!!open} onClose={() => setOpenId(null)} title="Details">
-        {open && <TodoDetails key={open.id} todo={open} onClose={() => setOpenId(null)} />}
-      </BottomSheet>
-    </>
-  )
-}
-
-/** One list at a time, starting on your own. `sub` is the list in the address. */
-export function TodosScreen({ sub, me }: { sub?: string; me: Person }) {
-  const todos = useHub((d) => d.todos)
-  const now = useNow()
-  const view: View = sub === 'today' || isList(sub) ? sub : me
-  const today = isoDate(now)
-  const left = todos.filter(isOpen)
-  const due = dueTodayOrLate(todos, today)
-  const onList = (all: Todo[], list: TodoList) => all.filter((todo) => todo.list === list).length
-  const counts: Record<View, number> = {
-    today: due.length,
-    meldee: onList(left, 'meldee'),
-    jaye: onList(left, 'jaye'),
-    both: onList(left, 'both'),
-    shopping: onList(left, 'shopping'),
-  }
   return (
     <>
       <ScreenTitle
-        summary={
-          view === 'today' ? dueSummary(due.length) : todosSummary(counts[view], onList(due, view), view === 'shopping')
+        summary={todosSummary(toBuy, todos.filter(isOpen).length - toBuy, dueTodayOrLate(todos, today).length)}
+        action={
+          <Button size="icon" aria-label="Add to a list" onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" />
+          </Button>
         }
-        action={<AvatarLink me={me} />}
       >
         To-dos
       </ScreenTitle>
       <CardStack>
-        <ListSwitcher view={view} counts={counts} />
-        <ListPage key={view} view={view} todos={todos} now={now} />
+        {LISTS.map((list) => (
+          <ListCard key={list} list={list} todos={left(list)} today={today} onOpen={setOpenId} />
+        ))}
+        {done.length > 0 && (
+          <section aria-labelledby={doneTitle} className="grid gap-2 pt-1">
+            <h2 id={doneTitle} className="px-1 text-label font-semibold text-ink-quiet">
+              Done today · {done.length}
+            </h2>
+            <ul className={cn(cardClass, 'py-1')}>
+              {done.map((todo) => (
+                <TodoRow key={todo.id} todo={todo} today={today} showList onOpen={() => setOpenId(todo.id)} />
+              ))}
+            </ul>
+          </section>
+        )}
       </CardStack>
+      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add">
+        {adding && <TodoSheet me={me} onClose={() => setAdding(false)} />}
+      </BottomSheet>
+      <BottomSheet open={!!open} onClose={() => setOpenId(null)} title="Details">
+        {open && <TodoSheet key={open.id} todo={open} me={me} onClose={() => setOpenId(null)} />}
+      </BottomSheet>
     </>
   )
 }

@@ -39,7 +39,7 @@ vi.mock('@supabase/supabase-js', () => {
 })
 
 const saved = new Map<string, string>()
-const TODO = { id: 't1', list: 'both', title: 'Water the plants', createdAt: 1 }
+const TODO = { id: 't1', list: 'shopping', title: 'Water the plants', createdAt: 1 }
 const session = { user: { id: 'u1', email: 'someone@example.com' } }
 
 const settle = () => vi.advanceTimersByTimeAsync(1)

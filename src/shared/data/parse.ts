@@ -15,7 +15,7 @@ const list = <T>(value: unknown, parse: (item: Fields) => T | null): T[] =>
 
 export function parseTodo(f: Fields): Todo | null {
   if (!isText(f.id) || !isText(f.title) || !isCount(f.createdAt)) return null
-  if (!isOwner(f.list) && f.list !== 'shopping') return null
+  if (!isPerson(f.list) && f.list !== 'shopping') return null
   return {
     id: f.id,
     list: f.list,

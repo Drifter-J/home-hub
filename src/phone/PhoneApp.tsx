@@ -41,7 +41,7 @@ function WhoAreYou() {
 
 export default function PhoneApp() {
   const me = useMe()
-  const [tab = '', sub] = useRoute()
+  const [tab = ''] = useRoute()
   const auth = useAuth()
   // The one place the accent is set. It goes on the page itself, not on an element of ours,
   // because sheets are drawn outside the app's own element and need it too.
@@ -78,7 +78,7 @@ export default function PhoneApp() {
         >
           {current === '' && <HomeScreen me={me} />}
           {current === 'calendar' && <CalendarScreen me={me} />}
-          {current === 'todos' && <TodosScreen sub={sub} me={me} />}
+          {current === 'todos' && <TodosScreen me={me} />}
           {current === 'money' && <MoneyScreen me={me} />}
           {current === 'more' && <MoreScreen me={me} />}
         </ErrorBoundary>
