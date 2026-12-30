@@ -80,7 +80,7 @@ export default function PhoneApp() {
         >
           {current === '' && <HomeScreen me={me} />}
           {current === 'calendar' && <CalendarScreen me={me} />}
-          {current === 'todos' && <TodosScreen sub={sub} />}
+          {current === 'todos' && <TodosScreen sub={sub} me={me} />}
           {current === 'money' && <MoneyScreen me={me} />}
           {current === 'more' && <MoreScreen me={me} />}
         </ErrorBoundary>

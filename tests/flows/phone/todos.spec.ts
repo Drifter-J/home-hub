@@ -5,10 +5,13 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
   const tabs = page.getByRole('navigation', { name: 'Main' })
   const rows = page.getByRole('main').getByRole('listitem')
   const newTodo = page.getByRole('textbox', { name: 'New to-do' })
+  const lists = page.getByRole('navigation', { name: 'Lists' })
+  const summary = (text: string) => page.getByText(text, { exact: true })
 
-  await step('Add to-dos', 'Open your list, type a to-do, pick a day and press Enter.', async () => {
+  await step('Add to-dos', 'To-dos opens on your own list. Type a to-do, pick a day and press Enter.', async () => {
     await tabs.getByRole('link', { name: 'To-dos' }).click()
-    await page.getByRole('link', { name: /^Jaye/ }).click()
+    await expect(lists.getByRole('link', { name: /^Jaye/ })).toHaveAttribute('aria-current', 'page')
+    await expect(summary('Nothing to do')).toBeVisible()
     await write(newTodo, 'Clean the bathroom')
     await page.getByRole('button', { name: 'Today' }).click()
     await newTodo.press('Enter')
@@ -21,35 +24,34 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
     await expect(rows.nth(0)).toContainText('Clean the bathroom')
     await expect(rows.nth(0)).toContainText('Today')
     await expect(rows.nth(1)).toHaveText('Fix shelf')
+    await expect(summary('2 to do · 1 due today')).toBeVisible()
   })
 
   await step('Shopping', 'The shopping list is shared. Type an item and press Enter.', async () => {
-    await page.getByRole('link', { name: 'Lists' }).click()
-    await page
-      .getByRole('link', { name: /^Shopping/ })
-      .last()
-      .click()
+    await lists.getByRole('link', { name: /^Shopping/ }).click()
     const item = page.getByRole('textbox', { name: 'Add an item' })
     for (const name of ['Oat milk', 'Eggs', 'Rice']) {
       await write(item, name)
       await item.press('Enter')
     }
     await expect(rows).toHaveCount(3)
+    await expect(summary('3 to buy')).toBeVisible()
   })
 
-  await step('Lists', 'The lists page counts what is left on each.', async () => {
-    await page.getByRole('link', { name: 'Lists' }).click()
-    await expect(page.getByRole('link', { name: '1 Today' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '3 Shopping' })).toBeVisible()
-    await expect(rows).toHaveText(['Meldee0 ›', 'Jaye2 ›', 'Both0 ›', 'Shopping3 ›'])
+  await step('Lists', 'The row of lists counts what is left on each. Tap one to open it.', async () => {
+    await expect(lists.getByRole('link')).toHaveText(['Today 1', 'Meldee 0', 'Jaye 2', 'Both 0', 'Shopping 3'])
+    await lists.getByRole('link', { name: /^Jaye/ }).click()
+    await expect(rows).toHaveCount(2)
+    await expectFitsPhone(page)
   })
 
   await step('Tick off and undo', 'Tap the circle to tick a to-do off. Undo brings it back.', async () => {
-    await page.getByRole('link', { name: /^Jaye/ }).click()
+    const done = page.getByRole('region', { name: 'Done today · 1' })
     await page.getByRole('button', { name: 'Tick off Fix shelf' }).click()
-    await expect(page.getByRole('button', { name: 'Untick Fix shelf' })).toBeVisible()
+    await expect(done.getByRole('button', { name: 'Untick Fix shelf' })).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByRole('button', { name: 'Tick off Fix shelf' })).toBeVisible()
+    await expect(done).toBeHidden()
   })
 
   await step('Hand one over', 'Tap a to-do to change it, or move it to someone else’s list.', async () => {
@@ -78,9 +80,9 @@ test('see what is due today', async ({ page, step }) => {
   const rows = page.getByRole('main').getByRole('listitem')
 
   await step('Today', 'Everything due today or late, from every list, the latest first.', async () => {
-    await page.getByRole('link', { name: '2 Today' }).click()
-    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-    await expect(rows).toHaveText(['Post the parcel1 day lateJaye', 'Fix shelfTodayJaye'])
+    await page.getByRole('link', { name: 'Today 2' }).click()
+    await expect(page.getByText('2 due today', { exact: true })).toBeVisible()
+    await expect(rows).toHaveText(['Post the parcelJaye1 day late', 'Fix shelfJayeToday'])
   })
 
   await step('Tick them off', 'The message with Undo goes away by itself.', async () => {
@@ -94,6 +96,7 @@ test('see what is due today', async ({ page, step }) => {
 
   await step('Untick', 'What was finished today stays on its own list, and can be unticked.', async () => {
     await page.goto('/#/todos/jaye')
+    await expect(page.getByRole('region', { name: 'Done today · 2' })).toBeVisible()
     await page.getByRole('button', { name: 'Untick Fix shelf' }).click()
     await expect(page.getByRole('button', { name: 'Tick off Fix shelf' })).toBeVisible()
   })
