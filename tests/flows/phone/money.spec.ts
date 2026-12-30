@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, openPhoneWith, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, isoToday, openPhone, openPhoneWith, test, write } from '../flow.ts'
 
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -122,6 +122,41 @@ test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) =>
       await expect(page.getByRole('main').locator('p', { hasText: 'You owe Meldee' })).toContainText('£15.00')
     },
   )
+})
+
+test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/money')
+  const main = page.getByRole('main')
+  const date = page.getByLabel('Date')
+  const save = page.getByRole('button', { name: 'Save' })
+
+  await step('Choose the day', 'The date starts as today. Change it to any day, past or future.', async () => {
+    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await expect(date).toHaveValue(isoToday())
+    await write(page.getByLabel('What for'), 'Boiler repair')
+    await write(page.getByLabel('Cost in pounds'), '90')
+    await date.fill('')
+    await expect(save).toBeDisabled()
+    await date.fill('2025-03-08')
+    await expectFitsPhone(page)
+    await save.click()
+  })
+
+  await step('Find it by its date', 'It is listed under the month it belongs to.', async () => {
+    await expect(main.getByRole('heading', { name: 'March 2025' })).toBeVisible()
+    await main.getByRole('listitem').filter({ hasText: 'Boiler repair' }).getByRole('button').click()
+    await expect(page.getByRole('dialog')).toContainText('Saturday 8 March')
+  })
+
+  await step('A day still to come', 'A cost you already know about can go in early.', async () => {
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await write(page.getByLabel('What for'), 'Concert tickets')
+    await write(page.getByLabel('Cost in pounds'), '60')
+    await date.fill('2099-06-20')
+    await save.click()
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['June 2099', 'March 2025'])
+  })
 })
 
 test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page, step }) => {
