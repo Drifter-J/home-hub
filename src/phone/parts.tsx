@@ -26,7 +26,7 @@ export function BottomSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-h-[92dvh] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-2.5 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
+        className="mx-auto max-h-[92dvh] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="h-1 w-9 shrink-0 self-center rounded-full bg-edge-strong" />
         <div className="flex items-start justify-between gap-3">
@@ -67,7 +67,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <fieldset className="grid min-w-0">
-      <legend className={heading ? 'mb-2.5 text-base font-semibold' : 'mb-1.5 text-label font-semibold text-ink-quiet'}>
+      <legend className={heading ? 'mb-2 text-base font-semibold' : 'mb-2 text-label font-semibold text-ink-quiet'}>
         {label}
       </legend>
       <div className="grid h-11 auto-cols-fr grid-flow-col gap-1 rounded-lg border border-edge bg-page p-0.75">
@@ -108,7 +108,7 @@ export const ButtonRow = ({ chips = false, className, ...props }: ComponentProps
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1.5 text-label font-semibold text-ink-quiet">
+    <label className="grid gap-2 text-label font-semibold text-ink-quiet">
       {label}
       {children}
     </label>
@@ -132,7 +132,7 @@ export function Dropdown<T extends string>({
 }) {
   const id = useId()
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-2">
       <span id={id} className="text-label font-semibold text-ink-quiet">
         {label}
       </span>
@@ -168,7 +168,7 @@ export function ScreenTitle({
   action?: ReactNode
 }) {
   return (
-    <header className="flex min-h-11 items-center justify-between gap-3 px-1 pb-5">
+    <header className="flex min-h-11 items-center justify-between gap-3 px-1 pb-6">
       <div className="grid min-w-0 gap-1">
         <h1 className="text-title font-bold">{children}</h1>
         <p className="text-summary text-ink-quiet">{summary}</p>
@@ -189,10 +189,15 @@ export const AvatarLink = ({ me }: { me: Person }) => (
   </a>
 )
 
-/** A level-1 surface: one step lighter than the page, with 24px corners and 16px padding. */
+/** A level-1 surface: one step lighter than the page, with 24px corners, 16px padding and 12px between what it holds. */
 export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn(cardClass, className)} {...props} />
+  return <section className={cn(cardClass, 'grid gap-3', className)} {...props} />
 }
+
+/** A screen's cards, one under another. */
+export const CardStack = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-col gap-4">{children}</div>
+)
 
 /** The small grey name at the top of a card. */
 export const CardTitle = ({ children }: { children: ReactNode }) => (
@@ -200,8 +205,30 @@ export const CardTitle = ({ children }: { children: ReactNode }) => (
 )
 
 /** The name of a card of settings, in primary text. Its explanation goes under it at 13px. */
-export const CardHeading = ({ children }: { children: ReactNode }) => (
-  <h2 className="text-base font-semibold">{children}</h2>
+const CardHeading = ({ children }: { children: ReactNode }) => <h2 className="text-base font-semibold">{children}</h2>
+
+/** The top of a card of settings: its name, a line that explains it close under, and a badge or button at the end. */
+export const CardHeader = ({
+  title,
+  detail,
+  live,
+  children,
+}: {
+  title: string
+  detail: ReactNode
+  /** Read the detail out when it changes. */
+  live?: boolean
+  children?: ReactNode
+}) => (
+  <div className="grid gap-1">
+    <div className="flex items-center justify-between gap-3">
+      <CardHeading>{title}</CardHeading>
+      {children}
+    </div>
+    <p className="text-label text-ink-quiet" aria-live={live ? 'polite' : undefined}>
+      {detail}
+    </p>
+  </div>
 )
 
 export const Empty = ({ children }: { children: ReactNode }) => (

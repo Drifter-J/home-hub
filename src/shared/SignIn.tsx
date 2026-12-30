@@ -7,7 +7,7 @@ import { APP_NAME, FrontPage } from './FrontPage'
 /* A field drawn on the page itself, so it takes the card's colour to stand out from it. */
 const field =
   'h-11 w-full rounded-lg border border-edge bg-card px-4 text-base font-normal text-ink outline-none focus-visible:border-ink'
-const labelClass = 'grid gap-1.5 text-label font-semibold text-ink-quiet'
+const labelClass = 'grid gap-2 text-label font-semibold text-ink-quiet'
 /* Takes no room until there is something to say. */
 const problemClass = 'text-summary text-ink empty:hidden'
 
@@ -28,7 +28,7 @@ function SignInForm() {
   return (
     <FrontPage wordmark title={APP_NAME} intro={<p>Plans, to-dos and money for the two of you.</p>}>
       <form
-        className="grid gap-3.5"
+        className="grid gap-4"
         onSubmit={(e) => {
           e.preventDefault()
           setBusy(true)
@@ -66,7 +66,7 @@ function SignInForm() {
         <p className={problemClass} role="alert">
           {problem}
         </p>
-        <Button type="submit" className="mt-1.5" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { clockFromMinutes } from '@/shared/dates'
-import { BottomSheet, ButtonRow } from '../parts'
+import { Badge, BottomSheet, ButtonRow } from '../parts'
 import { TimeColumns } from './TimeColumns'
 import { LENGTHS, lengthText } from './times'
 
@@ -171,8 +171,8 @@ export function TimeRangeField({
         <ArrowRight aria-hidden="true" className="size-5 text-ink-quiet" />
         {end}
         {length > 0 ? (
-          <span className="ml-auto rounded-md bg-fill px-2.5 py-0.5 text-badge font-bold text-ink-quiet">
-            {lengthText(length)}
+          <span className="ml-auto grid">
+            <Badge tone="grey">{lengthText(length)}</Badge>
           </span>
         ) : null}
       </button>

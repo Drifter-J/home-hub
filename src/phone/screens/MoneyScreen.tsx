@@ -8,7 +8,7 @@ import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
 import { balanceLabel, entryWords, owes, sharesFor, type Split } from '../money'
-import { AvatarLink, BottomSheet, ButtonRow, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { AvatarLink, BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -179,11 +179,11 @@ function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen
         >
           {ownerName[payer].charAt(0)}
         </span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="grid min-w-0 flex-1 gap-1">
           <span className="truncate font-semibold">{title}</span>
           <span className="truncate text-label text-ink-quiet">{detail}</span>
         </span>
-        <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
+        <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
           <span className="font-semibold">{amount}</span>
           {share && <span className="text-label text-ink-quiet">{share}</span>}
         </span>
@@ -237,9 +237,9 @@ export function MoneyScreen({ me }: { me: Person }) {
       <ScreenTitle summary="Shared costs, split between you" action={<AvatarLink me={me} />}>
         Money
       </ScreenTitle>
-      <div className="flex flex-col gap-3.5">
-        <Card aria-label="Balance" className="grid gap-4">
-          <p className="grid gap-0.5">
+      <CardStack>
+        <Card aria-label="Balance">
+          <p className="grid gap-1">
             <span className="text-label text-ink-quiet">{balanceLabel(balance, me)}</span>
             <b className="text-figure tabular-nums">{formatPence(balance)}</b>
           </p>
@@ -270,7 +270,7 @@ export function MoneyScreen({ me }: { me: Person }) {
             Show older
           </Button>
         )}
-      </div>
+      </CardStack>
 
       <BottomSheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add expense">
         <AddExpense me={me} onClose={() => setSheet(null)} />
