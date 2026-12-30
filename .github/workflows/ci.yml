@@ -91,11 +91,11 @@ jobs:
   # The same flows, replayed slowly and saved as videos: how to use the app, and what a change looks like.
   tutorials:
     name: Tutorials
+    # Only once a change is on main: recording is half of all our CI minutes, and the flows job already tests
+    # the same flows on every pull request.
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      page: ${{ steps.page.outputs.artifact-url }}
-      videos: ${{ steps.videos.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -110,7 +110,6 @@ jobs:
       # Both are kept for 90 days, the longest GitHub allows. The newest run on main always has the current set.
       # One page that plays every video. Not zipped, so its link opens the page itself.
       - uses: actions/upload-artifact@v7
-        id: page
         with:
           path: tutorials/tutorials.html
           archive: false
@@ -118,40 +117,9 @@ jobs:
           if-no-files-found: error
       # The video files on their own, for sending to someone.
       - uses: actions/upload-artifact@v7
-        id: videos
         with:
           name: tutorial-videos
           path: tutorials/*.webm
           compression-level: 0
           retention-days: 90
           if-no-files-found: error
-
-  # Says where the videos are, in one comment on the pull request that each push replaces.
-  # It is its own job so that the right to comment is never held while the pull request's code runs.
-  # A pull request from a fork gets no write access, so it is skipped there.
-  tutorial-comment:
-    name: Tutorial comment
-    needs: tutorials
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Post the links
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          COMMIT: ${{ github.event.pull_request.head.sha }}
-          PAGE: ${{ needs.tutorials.outputs.page }}
-          VIDEOS: ${{ needs.tutorials.outputs.videos }}
-        run: |
-          cat > comment.md <<EOF
-          ## Tutorial videos
-
-          **[Watch the tutorials]($PAGE)**: one page that plays all of them, recorded from ${COMMIT:0:7}.
-
-          [Download the video files]($VIDEOS) on their own. Both links need you to be signed in to GitHub, and last 90 days.
-          EOF
-          gh pr comment "$PR" --edit-last --create-if-none --body-file comment.md
