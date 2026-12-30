@@ -50,11 +50,17 @@ export function splitOf({ pence, paidBy, shares }: Expense): Split {
 
 const lower = (text: string) => text.toLocaleLowerCase('en-GB')
 
+/** Whose entries to list, by who added them. */
+export type AddedBy = Person | 'anyone'
+
 /** The entries to list. With something typed in the search, only expenses can match, as a payment has no name. */
-export function matching(entries: MoneyEntry[], search: string): MoneyEntry[] {
+export function matching(entries: MoneyEntry[], search: string, addedBy: AddedBy): MoneyEntry[] {
   const wanted = lower(search.trim())
-  if (!wanted) return entries
-  return entries.filter((entry) => entry.kind === 'expense' && lower(entry.title).includes(wanted))
+  return entries.filter(
+    (entry) =>
+      (addedBy === 'anyone' || entry.addedBy === addedBy) &&
+      (!wanted || (entry.kind === 'expense' && lower(entry.title).includes(wanted))),
+  )
 }
 
 export interface EntryWords {
