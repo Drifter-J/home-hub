@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MoneyEntry } from '@/shared/data/types'
-import { entryWords, sharesFor } from './money'
+import type { Expense, MoneyEntry } from '@/shared/data/types'
+import { entryWords, sharesFor, splitOf } from './money'
 
 describe('the shares of an expense being typed in', () => {
   it('always add up to the cost, however it is split', () => {
@@ -12,6 +12,20 @@ describe('the shares of an expense being typed in', () => {
   })
   it('gives the typed share to the person who didn’t pay', () =>
     expect(sharesFor(6200, 'meldee', 'amounts', 4200)).toEqual({ meldee: 2000, jaye: 4200 }))
+})
+
+describe('the split of a saved expense', () => {
+  it('is the choice that gives the same shares again', () => {
+    const base = { kind: 'expense', id: 'a', createdAt: 1, date: '2026-12-28', title: 'Groceries' } as const
+    for (const pence of [1, 3841, 6200])
+      for (const paidBy of ['meldee', 'jaye'] as const)
+        for (const split of ['equal', 'full', 'amounts'] as const) {
+          const shares = sharesFor(pence, paidBy, split, 0)
+          if (!shares) throw new Error('No shares')
+          const saved: Expense = { ...base, pence, paidBy, shares }
+          expect(sharesFor(pence, paidBy, splitOf(saved), 0)).toEqual(shares)
+        }
+  })
 })
 
 describe('a row of the list', () => {

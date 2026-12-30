@@ -9,13 +9,13 @@ import type { Person } from '@/shared/people'
 import { isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, saveTodo, tickTodo } from '../actions'
-import { Badge, BottomSheet, ButtonRow, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { Badge, BottomSheet, ButtonRow, CardStack, Empty, Field, ScreenTitle, Segmented, SwipeRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, listOwner, ownerBorder, ownerText } from '../styles'
 import { todosSummary } from '../summary'
 import { useSay } from '../route'
 
-/** One to-do, on its own list, under Done today and on Home. Without `onOpen` it can be ticked but not changed. */
+/** One to-do, on its own list, under Done today and on Home. Without `onOpen` it can be ticked but not changed or deleted. */
 export function TodoRow({
   todo,
   today,
@@ -42,20 +42,14 @@ export function TodoRow({
     </>
   )
   const wordsClass = 'flex min-h-13 min-w-0 flex-1 items-center gap-3 py-2 text-left'
-  return (
-    /* A finished one fades in crossed out, unless Reduce Motion is on. */
-    <li
-      className={cn(
-        'flex items-center gap-1 border-b border-edge last:border-b-0',
-        !open && 'fade-in motion-safe:animate-in',
-      )}
-    >
+  const row = (
+    <div className="flex items-center gap-1">
       {/* The circle is 26px, in a 44px button pulled left so the circle sits on the card's edge. */}
       <button
         type="button"
         onClick={tick}
         aria-label={open ? `Tick off ${todo.title}` : `Untick ${todo.title}`}
-        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full focus-ring active:opacity-60"
+        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full focus-ring-inside active:opacity-60"
       >
         {open ? (
           <span className={cn('size-6.5 rounded-full border-2', ownerBorder[owner])} />
@@ -66,11 +60,27 @@ export function TodoRow({
         )}
       </button>
       {onOpen ? (
-        <button type="button" onClick={onOpen} className={cn(wordsClass, 'rounded-md focus-ring active:opacity-60')}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className={cn(wordsClass, 'rounded-md focus-ring-inside active:opacity-60')}
+        >
           {words}
         </button>
       ) : (
         <div className={wordsClass}>{words}</div>
+      )}
+    </div>
+  )
+  return (
+    /* A finished one fades in crossed out, unless Reduce Motion is on. */
+    <li className={cn('border-b border-edge last:border-b-0', !open && 'fade-in motion-safe:animate-in')}>
+      {onOpen ? (
+        <SwipeRow name={todo.title} onDelete={() => deleteTodo(todo.id, say, 'Deleted')}>
+          {row}
+        </SwipeRow>
+      ) : (
+        row
       )}
     </li>
   )

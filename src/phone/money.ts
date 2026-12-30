@@ -41,6 +41,28 @@ export function sharesFor(
   return shares
 }
 
+/** How a saved expense was split, so it can be changed. Only the shares are saved, not the choice that made them. */
+export function splitOf({ pence, paidBy, shares }: Expense): Split {
+  const owed = shares[otherPerson(paidBy)]
+  if (owed === splitEqually(pence, paidBy)[otherPerson(paidBy)]) return 'equal'
+  return owed === pence ? 'full' : 'amounts'
+}
+
+const lower = (text: string) => text.toLocaleLowerCase('en-GB')
+
+/** Whose entries to list, by who added them. */
+export type AddedBy = Person | 'anyone'
+
+/** The entries to list. With something typed in the search, only expenses can match, as a payment has no name. */
+export function matching(entries: MoneyEntry[], search: string, addedBy: AddedBy): MoneyEntry[] {
+  const wanted = lower(search.trim())
+  return entries.filter(
+    (entry) =>
+      (addedBy === 'anyone' || entry.addedBy === addedBy) &&
+      (!wanted || (entry.kind === 'expense' && lower(entry.title).includes(wanted))),
+  )
+}
+
 export interface EntryWords {
   /** Whose money it was: their colour and initial go in the row's circle. */
   payer: Person

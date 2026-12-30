@@ -51,8 +51,9 @@ export const tickTodo = (id: string, ticked: boolean, say: Say, done?: string) =
   )
 
 type NewEntry = MoneyEntry extends infer E ? (E extends MoneyEntry ? Omit<E, 'id' | 'createdAt'> : never) : never
-export const addMoney = (entry: NewEntry, say: Say, done?: string) =>
-  change((d) => ({ ...d, money: [...d.money, { ...entry, id: newId(), createdAt: Date.now() }] }), say, done)
+/** Adds an entry, or changes the one that has this `id`. */
+export const saveMoney = (entry: NewEntry & Partial<Pick<MoneyEntry, 'id' | 'createdAt'>>, say: Say, done?: string) =>
+  change((d) => ({ ...d, money: put(d.money, { id: newId(), createdAt: Date.now(), ...entry }) }), say, done)
 export const deleteMoney = (id: string, say: Say, done?: string) =>
   change((d) => ({ ...d, money: without(d.money, id) }), say, done)
 

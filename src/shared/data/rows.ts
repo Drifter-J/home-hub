@@ -46,6 +46,8 @@ export const moneyToRow = (m: MoneyEntry) => ({
   share_meldee: m.kind === 'expense' ? m.shares.meldee : null,
   share_jaye: m.kind === 'expense' ? m.shares.jaye : null,
   from_person: m.kind === 'payment' ? m.from : null,
+  /* Not a column: see `rowToSend`. It is here so an entry still waiting to be sent keeps it. */
+  added_by: m.addedBy ?? null,
 })
 export const moneyFromRow = (row: unknown): MoneyEntry | null =>
   isFields(row)
@@ -54,6 +56,7 @@ export const moneyFromRow = (row: unknown): MoneyEntry | null =>
         createdAt: time(row.created_at),
         paidBy: row.paid_by,
         from: row.from_person,
+        addedBy: row.added_by,
         shares: { meldee: row.share_meldee, jaye: row.share_jaye },
       })
     : null
@@ -73,6 +76,23 @@ export type Change =
   | { table: Table; kind: 'save'; id: string; row: Fields }
   | { table: Table; kind: 'delete'; id: string }
   | { table: 'settings'; kind: 'save'; id: 'settings'; row: Fields }
+
+/**
+ * The row as the database takes it. It notes by itself which account added a money entry, in `created_by`,
+ * so `added_by` stays here.
+ */
+export function rowToSend({ table, row }: Extract<Change, { kind: 'save' }>): Fields {
+  if (table !== 'money') return row
+  const { added_by: _ours, ...columns } = row
+  return columns
+}
+
+/** Money rows from the database, with the account that added each one turned into a person. */
+export function withAddedBy(rows: unknown[], members: unknown): unknown[] {
+  const known = Array.isArray(members) ? members.filter(isFields) : []
+  const roles = new Map(known.map((member) => [member.user_id, member.role]))
+  return rows.map((row) => (isFields(row) ? { ...row, added_by: roles.get(row.created_by) } : row))
+}
 
 /** Plain data from a `toRow`, so a deep comparison is enough. Key order does not matter. */
 export function sameRow(a: unknown, b: unknown): boolean {

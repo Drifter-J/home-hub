@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, swipeLeft, test, write } from '../flow.ts'
 
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -156,7 +156,10 @@ test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step
     await expect(main.getByRole('heading', { name: 'November 2026' })).toBeVisible()
     /* The month is the heading, so the row gives the day. */
     await expect(main.getByRole('listitem').filter({ hasText: 'Boiler repair' })).toContainText('Jaye paid · Sun 8')
-    await main.getByRole('listitem').filter({ hasText: 'Boiler repair' }).getByRole('button').click()
+    await main
+      .getByRole('listitem')
+      .getByRole('button', { name: /^Boiler repair/ })
+      .click()
     await expect(page.getByRole('dialog')).toContainText('Sunday 8 November')
   })
 
@@ -176,33 +179,172 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
   const expense = { ...entry, kind: 'expense', pence: 1000, shares: { meldee: 500, jaye: 500 } }
   const money = [
     { ...expense, id: 'a', title: 'Pizza', paidBy: 'jaye' },
-    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee' },
+    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee', addedBy: 'jaye' },
     { ...entry, kind: 'payment', id: 'c', from: 'meldee', pence: 200 },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const rows = page.getByRole('main').getByRole('listitem')
   const sheet = page.getByRole('dialog')
 
-  await step('Open an expense', 'Tap an entry to see who paid and how it was shared.', async () => {
-    await rows.filter({ hasText: 'Pizza' }).getByRole('button').click()
+  await step('Open an expense', 'Tap an entry to see who paid, how it was shared and who added it.', async () => {
+    await rows.getByRole('button', { name: /^Pizza/ }).click()
     await expect(sheet).toContainText('Thursday 14 January')
     await expect(sheet).toContainText('Meldee owes you £5.00')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
-    await rows.filter({ hasText: 'Taxi' }).getByRole('button').click()
+    await rows.getByRole('button', { name: /^Taxi/ }).click()
     await expect(sheet).toContainText('You owe Meldee £5.00')
+    /* Either of you can add what the other one paid. */
+    await expect(sheet).toContainText('Added by Jaye')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
   })
 
   await step('Delete it', 'A payment recorded by mistake can go. Undo brings it back.', async () => {
     await expect(rows.filter({ hasText: 'Meldee paid Jaye' })).toContainText('Payment · Thu 14')
-    await rows.filter({ hasText: 'Meldee paid Jaye' }).getByRole('button').click()
+    await rows.getByRole('button', { name: /^Meldee paid Jaye/ }).click()
     await expect(sheet).toContainText('£2.00')
     await sheet.getByRole('button', { name: 'Delete' }).click()
     await expect(rows).toHaveCount(2)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(rows).toHaveCount(3)
+  })
+})
+
+test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, paidBy: 'jaye' }
+  const money = [
+    { ...expense, id: 'a', title: 'Dinner', pence: 125000, shares: { meldee: 62500, jaye: 62500 } },
+    { ...expense, id: 'b', title: 'Trainers', pence: 6200, shares: { meldee: 4200, jaye: 2000 } },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const sheet = page.getByRole('dialog', { name: 'Edit expense' })
+  const cost = sheet.getByLabel('Cost in pounds')
+  const date = sheet.getByRole('button', { name: /^Date, / })
+  const save = sheet.getByRole('button', { name: 'Save' })
+
+  await step('Open it and tap Edit', 'The form opens with everything as it was saved.', async () => {
+    await rows.getByRole('button', { name: /^Dinner/ }).click()
+    await page.getByRole('dialog', { name: 'Dinner' }).getByRole('button', { name: 'Edit' }).click()
+    await expect(sheet.getByLabel('What for')).toHaveValue('Dinner')
+    await expect(cost).toHaveValue('1250.00')
+    await expect(sheet.getByRole('button', { name: 'Equally' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  await step('Put it right', 'Change anything: the name, the cost, who paid, the split or the date.', async () => {
+    await write(sheet.getByLabel('What for'), 'Dinner at Dishoom')
+    await write(cost, '56')
+    await sheet.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+    await pickDate(date, '2027-01-09')
+    await expectFitsPhone(page)
+    await save.click()
+    await expect(sheet).toBeHidden()
+    await expect(rows).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('Meldee paid · Sat 9')
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('You owe £28.00')
+  })
+
+  await step('Undo', 'Undo puts the expense back as it was.', async () => {
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows.filter({ hasText: 'Dinner' })).toContainText('£1,250.00')
+    await expect(rows.filter({ hasText: 'Dinner' })).toContainText('Jaye paid · Thu 14')
+  })
+
+  await step('An uneven split', 'The other person’s share is filled in too.', async () => {
+    await rows.getByRole('button', { name: /^Trainers/ }).click()
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await expect(sheet.getByLabel('Meldee’s share in pounds')).toHaveValue('42.00')
+    /* The keyboard is still in the sheet, though the button it was on has gone. */
+    await page.keyboard.press('Tab')
+    expect(await sheet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  })
+})
+
+test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
+  const expense = { kind: 'expense', createdAt: 1, pence: 1000, paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }
+  const money = [
+    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14', addedBy: 'jaye' },
+    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12', addedBy: 'jaye' },
+    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08', addedBy: 'meldee' },
+    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 200, addedBy: 'meldee' },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const main = page.getByRole('main')
+  const rows = main.getByRole('listitem')
+  const search = page.getByRole('searchbox', { name: 'Search by name' })
+
+  await step('Search by name', 'Type any part of the name. Matches from every month are listed.', async () => {
+    await expect(rows).toHaveCount(4)
+    await write(search, 'train')
+    await expect(rows).toHaveCount(2)
+    await expect(rows).toContainText(['Train tickets', 'Coach and train'])
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['January 2027', 'November 2026'])
+    /* Searching is only for looking: what is owed is still counted from everything. */
+    await expect(main.getByRole('region', { name: 'Balance' })).toContainText('£13.00')
+    await expectFitsPhone(page)
+  })
+
+  await step('No match', 'It says so when nothing has that name. Clear the search to see everything.', async () => {
+    await write(search, 'boiler')
+    await expect(main.getByText('Nothing matches.')).toBeVisible()
+    await write(search, '')
+    await expect(rows).toHaveCount(4)
+  })
+  await step('Who added it', 'Choose a person to see only what they added, whoever paid.', async () => {
+    const addedBy = main.getByRole('group', { name: 'Added by' })
+    await addedBy.getByRole('button', { name: 'Meldee' }).click()
+    await expect(rows).toContainText(['Meldee paid Jaye', 'Coach and train'])
+    await write(search, 'train')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('Coach and train')
+    await addedBy.getByRole('button', { name: 'You' }).click()
+    await expect(rows).toContainText(['Train tickets'])
+    await expect(rows).toHaveCount(1)
+    await expectFitsPhone(page)
+  })
+
+  await step('Your own entries', 'What you add from now on counts as yours.', async () => {
+    await write(search, '')
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await write(page.getByLabel('What for'), 'Cinema')
+    await write(page.getByLabel('Cost in pounds'), '20')
+    await page.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(rows).toHaveCount(3)
+    await expect(rows.filter({ hasText: 'Cinema' })).toContainText('Meldee paid')
+  })
+})
+
+test('swipe an entry to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, pence: 1000, paidBy: 'jaye' }
+  const shares = { meldee: 500, jaye: 500 }
+  const money = [
+    { ...expense, id: 'a', title: 'Pizza', shares },
+    { ...expense, id: 'b', title: 'Taxi', shares },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const remove = page.getByRole('button', { name: 'Delete Pizza' })
+
+  await step('Swipe left', 'Swipe an entry to the left to find its delete button.', async () => {
+    await expect(remove).not.toBeInViewport()
+    await swipeLeft(rows.filter({ hasText: 'Pizza' }))
+    await expect(remove).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Delete Taxi' })).not.toBeInViewport()
+    await expectFitsPhone(page)
+  })
+
+  await step('Delete it', 'Tap it and the entry goes. Undo brings it back.', async () => {
+    await remove.click()
+    await expect(rows).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('region', { name: 'Balance' })).toContainText('£5.00')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows).toHaveCount(2)
+    await expect(remove).not.toBeInViewport()
   })
 })
 

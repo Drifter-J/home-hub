@@ -112,6 +112,8 @@ describe('fetching', () => {
     await start(session)
     await answer('members', { role: 'jaye' })
     await answer('settings', null)
+    /* Who is who, asked for with everything else. */
+    await answer('members', [])
     await answer('todos', [])
     await answer('money', [])
     await answer('plans', plans.slice(0, 1000))
@@ -137,6 +139,8 @@ describe('signing out while an answer is on its way', () => {
     fake.onSession?.('SIGNED_OUT', null)
     await settle()
     await answer('settings', null)
+    /* Who is who, asked for with everything else. */
+    await answer('members', [])
     await answer('plans', [])
     await answer('money', [])
     await answer('todos', [{ id: TODO.id, list: TODO.list, title: TODO.title, created_at: new Date(1).toISOString() }])
