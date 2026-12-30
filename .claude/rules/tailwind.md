@@ -14,6 +14,48 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 - `delay` and `stop` are for trains only. `festive` is for themes only.
 - The app is always dark, so don't write `dark:` variants.
 
+## Component tiers
+`design/refresh.html` draws every tier. Nothing is styled outside them.
+
+Buttons:
+- Primary: the one main action. 52px high, 16px corners, accent fill, dark text, 16px bold.
+- Secondary: the alternative beside a primary, such as Settle up, Delete or Reset. Same size and text, 1px outline, no fill.
+- Tertiary: small choices, such as segment options, time chips and "Add a time". 44px high, 12px corners, grey fill, 15px semibold.
+- Quiet: a text-only action inside a card, such as "Add a plan". 44px tap area, no fill or outline, accent text, 15px semibold.
+- Icon: a 44px circle. Accent fill only when it is the screen's primary, such as the + on Calendar. Otherwise grey.
+- One primary per screen or sheet. A second important action is secondary, never a second primary.
+- The accent is the signed-in person's colour. Before anyone signs in, it is off-white.
+- A selected choice is the person's colour when it chooses a person, and off-white for everything else.
+
+Surfaces:
+- Level 0, page: the background.
+- Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
+- Level 2, field or well: back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.
+- Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
+- No glass, blur or gradients. Surfaces are solid.
+
+Text:
+- Primary: off-white. Titles, sheet titles, figures and everything else at 16px.
+- Secondary: grey-blue. Summaries, labels and details.
+- Tertiary: badges, hour marks and tab labels.
+
+## Type scale
+- Figures: 40px.
+- Screen titles: 34px. Each has a one-line summary under it.
+- Sheet titles: 24px.
+- Everything else in primary text: 16px.
+- Summaries: 15px.
+- Labels and details: 13px.
+- Badges and hour marks: 12px.
+- Tab labels: 11px.
+- No other sizes on the phone.
+
+## Spacing
+One value per job, the same in every section.
+- Phone: 16px screen edge, 16px card padding, 14px between cards, 12px between items in a row.
+- Wall: 48px screen edge, 32px card padding, 28px between cards, 32px between items in a card.
+- Cards that sit side by side or do the same job share a height: Home's weather and trains cards, and the wall's weather, trains and quote cards at 200px each.
+
 ## Classes
 - Write whole class names. Tailwind can't see names built from pieces, such as `p-${size}`. For a fixed choice, look it up in an object of full names. (test)
 - Values only known while running, such as a plan's position, go in `style`.
@@ -37,6 +79,8 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 - It still takes every colour from `index.css`.
 - No shadcn/ui parts on the wall.
 - No text smaller than 17px at full size.
+- It uses the same tiers at twice the size, and has no buttons.
+- Its date and clock share one line at 46px, and the date shows the month.
 
 ## shadcn/ui
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.
