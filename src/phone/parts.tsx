@@ -56,20 +56,15 @@ export function Segmented<T extends string>({
   choices,
   value,
   onChange,
-  heading = false,
 }: {
   label: string
   choices: Choice<T>[]
   value: T
   onChange: (value: T) => void
-  /** Draws the label as its card's heading, for a card that holds this one choice. */
-  heading?: boolean
 }) {
   return (
     <fieldset className="grid min-w-0">
-      <legend className={heading ? 'mb-2 text-base font-semibold' : 'mb-2 text-label font-semibold text-ink-quiet'}>
-        {label}
-      </legend>
+      <legend className="mb-2 text-label font-semibold text-ink-quiet">{label}</legend>
       <div className="grid h-11 auto-cols-fr grid-flow-col gap-1 rounded-lg border border-edge bg-page p-0.75">
         {choices.map((choice) => {
           const chosen = choice.value === value

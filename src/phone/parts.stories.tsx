@@ -44,7 +44,6 @@ function SplitChoice() {
   return (
     <Segmented
       label="Split"
-      heading
       value={split}
       onChange={setSplit}
       choices={[
