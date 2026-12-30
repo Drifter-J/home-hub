@@ -1,14 +1,25 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare } from '@/shared/data/money'
+import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare, typedPence } from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
-import type { MoneyEntry } from '@/shared/data/types'
+import type { Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
-import { addMoney, deleteMoney } from '../actions'
-import { balanceLabel, entryWords, owes, sharesFor, type Split } from '../money'
-import { AvatarLink, BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { deleteMoney, saveMoney } from '../actions'
+import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
+import {
+  AvatarLink,
+  BottomSheet,
+  ButtonRow,
+  Card,
+  CardStack,
+  Empty,
+  Field,
+  ScreenTitle,
+  Segmented,
+  SwipeRow,
+} from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -16,15 +27,18 @@ import { useSay } from '../route'
 /** Months drawn at first, and added by each tap on "Show older", so years of entries don't slow the screen. */
 const MONTHS_AT_A_TIME = 6
 
-function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
+/** Adds an expense, or changes `expense` if there is one. */
+function ExpenseForm({ expense, me, onClose }: { expense?: Expense; me: Person; onClose: () => void }) {
   const say = useSay()
   const other = otherPerson(me)
-  const [title, setTitle] = useState('')
-  const [amount, setAmount] = useState('')
-  const [paidBy, setPaidBy] = useState<Person>(me)
-  const [split, setSplit] = useState<Split>('equal')
-  const [otherShare, setOtherShare] = useState('')
-  const [date, setDate] = useState(() => isoDate(new Date()))
+  const [title, setTitle] = useState(expense?.title ?? '')
+  const [amount, setAmount] = useState(expense ? typedPence(expense.pence) : '')
+  const [paidBy, setPaidBy] = useState<Person>(expense?.paidBy ?? me)
+  const [split, setSplit] = useState<Split>(expense ? splitOf(expense) : 'equal')
+  const [otherShare, setOtherShare] = useState(
+    expense && splitOf(expense) === 'amounts' ? typedPence(expense.shares[otherPerson(expense.paidBy)]) : '',
+  )
+  const [date, setDate] = useState(() => expense?.date ?? isoDate(new Date()))
 
   const pence = parseAmount(amount)
   const nonPayer = otherPerson(paidBy)
@@ -37,7 +51,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
   const save = () => {
     if (!preview) return
     const { id: _id, createdAt: _at, ...entry } = preview
-    addMoney(entry, say, 'Expense added')
+    saveMoney({ ...(expense ?? { addedBy: me }), ...entry }, say, expense ? 'Expense saved' : 'Expense added')
     onClose()
   }
 
@@ -120,7 +134,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
 function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClose: () => void }) {
   const say = useSay()
   const from = balance > 0 ? otherPerson(me) : me
-  const [amount, setAmount] = useState(formatPence(balance).slice(1).replace(/,/g, ''))
+  const [amount, setAmount] = useState(typedPence(balance))
   const pence = parseAmount(amount)
   const tooMuch = pence !== null && pence > Math.abs(balance)
   return (
@@ -129,7 +143,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
       onSubmit={(e) => {
         e.preventDefault()
         if (pence === null || tooMuch) return
-        addMoney({ kind: 'payment', date: isoDate(new Date()), from, pence }, say, 'Payment recorded')
+        saveMoney({ kind: 'payment', date: isoDate(new Date()), from, pence, addedBy: me }, say, 'Payment recorded')
         onClose()
       }}
     >
@@ -160,39 +174,61 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
 /** The rows of the detail sheet's well: a name on the left, its value on the right. */
 const factClass = 'flex h-11 items-center justify-between gap-3 border-b border-edge last:border-b-0'
 
-function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen: () => void }) {
+function EntryRow({
+  entry,
+  me,
+  onOpen,
+  onDelete,
+}: {
+  entry: MoneyEntry
+  me: Person
+  onOpen: () => void
+  onDelete: () => void
+}) {
   const { payer, title, detail, amount, share } = entryWords(entry, me)
   return (
     <li className="border-b border-edge last:border-b-0">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex h-16 w-full items-center gap-3 rounded-lg text-left focus-ring active:opacity-60"
-      >
-        {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-page',
-            ownerBg[payer],
-          )}
+      <SwipeRow name={title} onDelete={onDelete}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex h-16 w-full items-center gap-3 rounded-lg text-left focus-ring-inside active:opacity-60"
         >
-          {ownerName[payer].charAt(0)}
-        </span>
-        <span className="grid min-w-0 flex-1 gap-1">
-          <span className="truncate font-semibold">{title}</span>
-          <span className="truncate text-label text-ink-quiet">{detail}</span>
-        </span>
-        <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
-          <span className="font-semibold">{amount}</span>
-          {share && <span className="text-label text-ink-quiet">{share}</span>}
-        </span>
-      </button>
+          {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-page',
+              ownerBg[payer],
+            )}
+          >
+            {ownerName[payer].charAt(0)}
+          </span>
+          <span className="grid min-w-0 flex-1 gap-1">
+            <span className="truncate font-semibold">{title}</span>
+            <span className="truncate text-label text-ink-quiet">{detail}</span>
+          </span>
+          <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
+            <span className="font-semibold">{amount}</span>
+            {share && <span className="text-label text-ink-quiet">{share}</span>}
+          </span>
+        </button>
+      </SwipeRow>
     </li>
   )
 }
 
-function EntryDetail({ entry, me, onDelete }: { entry: MoneyEntry; me: Person; onDelete: () => void }) {
+function EntryDetail({
+  entry,
+  me,
+  onEdit,
+  onDelete,
+}: {
+  entry: MoneyEntry
+  me: Person
+  onEdit: () => void
+  onDelete: () => void
+}) {
   return (
     <>
       <p className="text-figure font-bold tabular-nums">{formatPence(entry.pence)}</p>
@@ -214,10 +250,17 @@ function EntryDetail({ entry, me, onDelete }: { entry: MoneyEntry; me: Person; o
           {ownerName[entry.from]} paid {ownerName[otherPerson(entry.from)]}
         </p>
       )}
-      <p className="text-summary text-ink-quiet">{owes(effectFor(entry, me), me)}</p>
-      <Button variant="secondary" onClick={onDelete}>
-        Delete
-      </Button>
+      <div className="grid gap-1 text-ink-quiet">
+        <p className="text-summary">{owes(effectFor(entry, me), me)}</p>
+        {entry.addedBy && <p className="text-label">Added by {ownerName[entry.addedBy]}</p>}
+      </div>
+      <ButtonRow>
+        <Button variant="secondary" onClick={onDelete}>
+          Delete
+        </Button>
+        {/* A payment is only an amount, so a wrong one is deleted and recorded again. */}
+        {entry.kind === 'expense' && <Button onClick={onEdit}>Edit</Button>}
+      </ButtonRow>
     </>
   )
 }
@@ -226,11 +269,18 @@ export function MoneyScreen({ me }: { me: Person }) {
   const say = useSay()
   const money = useHub((d) => d.money)
   const [sheet, setSheet] = useState<'add' | 'settle' | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ id: string; editing: boolean } | null>(null)
   const balance = balanceFor(money, me)
   const [shown, setShown] = useState(MONTHS_AT_A_TIME)
-  const months = byMonth(money)
-  const open = money.find((e) => e.id === openId)
+  const [search, setSearch] = useState('')
+  const [addedBy, setAddedBy] = useState<AddedBy>('anyone')
+  const other = otherPerson(me)
+  /* The letters show at once, and a long list catches up. */
+  const found = matching(money, useDeferredValue(search), addedBy)
+  const months = byMonth(found)
+  const open = money.find((e) => e.id === opened?.id)
+  const editing = opened?.editing && open?.kind === 'expense' ? open : null
+  const close = () => setOpened(null)
 
   return (
     <>
@@ -253,6 +303,31 @@ export function MoneyScreen({ me }: { me: Person }) {
         {money.length === 0 && (
           <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
         )}
+        {money.length > 0 && (
+          <Card aria-label="Find an expense">
+            <Field label="Search by name">
+              <input
+                type="search"
+                className={cn(inputClass, 'appearance-none')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                enterKeyHint="search"
+                placeholder="Groceries"
+              />
+            </Field>
+            <Segmented
+              label="Added by"
+              value={addedBy}
+              onChange={setAddedBy}
+              choices={[
+                { value: 'anyone', label: 'Anyone' },
+                { value: me, label: 'You', owner: me },
+                { value: other, label: ownerName[other], owner: other },
+              ]}
+            />
+          </Card>
+        )}
+        {money.length > 0 && found.length === 0 && <Empty>Nothing matches.</Empty>}
         {months.slice(0, shown).map(([month, entries]) => (
           <section key={month} className="grid gap-2 pt-1">
             <h2 className="px-1 text-label font-semibold text-ink-quiet">
@@ -260,7 +335,13 @@ export function MoneyScreen({ me }: { me: Person }) {
             </h2>
             <ul className={cn(cardClass, 'py-1')}>
               {entries.map((entry) => (
-                <EntryRow key={entry.id} entry={entry} me={me} onOpen={() => setOpenId(entry.id)} />
+                <EntryRow
+                  key={entry.id}
+                  entry={entry}
+                  me={me}
+                  onOpen={() => setOpened({ id: entry.id, editing: false })}
+                  onDelete={() => deleteMoney(entry.id, say, 'Deleted')}
+                />
               ))}
             </ul>
           </section>
@@ -273,24 +354,28 @@ export function MoneyScreen({ me }: { me: Person }) {
       </CardStack>
 
       <BottomSheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add expense">
-        <AddExpense me={me} onClose={() => setSheet(null)} />
+        <ExpenseForm me={me} onClose={() => setSheet(null)} />
       </BottomSheet>
       <BottomSheet open={sheet === 'settle'} onClose={() => setSheet(null)} title="Record a payment">
         <SettleUp me={me} balance={balance} onClose={() => setSheet(null)} />
       </BottomSheet>
       <BottomSheet
         open={!!open}
-        onClose={() => setOpenId(null)}
-        title={open?.kind === 'expense' ? open.title : 'Payment'}
-        note={open && format(fromIso(open.date), { weekday: 'long', day: 'numeric', month: 'long' })}
+        onClose={close}
+        title={editing ? 'Edit expense' : open?.kind === 'expense' ? open.title : 'Payment'}
+        note={
+          open && !editing ? format(fromIso(open.date), { weekday: 'long', day: 'numeric', month: 'long' }) : undefined
+        }
       >
-        {open && (
+        {editing && <ExpenseForm expense={editing} me={me} onClose={close} />}
+        {open && !editing && (
           <EntryDetail
             entry={open}
             me={me}
+            onEdit={() => setOpened({ id: open.id, editing: true })}
             onDelete={() => {
               deleteMoney(open.id, say, 'Deleted')
-              setOpenId(null)
+              close()
             }}
           />
         )}

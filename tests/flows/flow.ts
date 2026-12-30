@@ -222,6 +222,20 @@ export async function pickDate(field: Locator, date: string) {
   await expect(sheet).toBeHidden()
 }
 
+/** Swipes a row left with a finger, far enough to uncover what is behind it. */
+export async function swipeLeft(row: Locator) {
+  const box = await row.boundingBox()
+  if (!box) throw new Error('The row is not on the page')
+  const browser = await row.page().context().newCDPSession(row.page())
+  await browser.send('Input.synthesizeScrollGesture', {
+    x: Math.round(box.x + box.width * 0.7),
+    y: Math.round(box.y + box.height / 2),
+    xDistance: -120,
+    gestureSourceType: 'touch',
+  })
+  await browser.detach()
+}
+
 /** Nothing may be wider than the phone: no sideways scrolling. */
 export async function expectFitsPhone(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

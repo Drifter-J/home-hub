@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, pickTime, test, write } from '../flow.ts'
 
 test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) => {
@@ -126,7 +127,11 @@ test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
   })
 
   await step('Back to today', 'One tap brings you back.', async () => {
-    await page.getByRole('button', { name: 'Back to today' }).click()
+    const back = page.getByRole('button', { name: 'Back to today' })
+    const textSize = (words: Locator) => words.evaluate((element) => getComputedStyle(element).fontSize)
+    const backSize = await textSize(back)
+    await back.click()
+    expect(await textSize(page.getByText('This week', { exact: true }))).toBe(backSize)
     await expect(day('Thursday 14 January')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden()
   })

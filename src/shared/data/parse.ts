@@ -28,7 +28,13 @@ export function parseTodo(f: Fields): Todo | null {
 
 export function parseMoney(f: Fields): MoneyEntry | null {
   if (!isText(f.id) || !isIsoDate(f.date) || !isCount(f.pence) || f.pence === 0 || !isCount(f.createdAt)) return null
-  const base = { id: f.id, date: f.date, pence: f.pence, createdAt: f.createdAt }
+  const base = {
+    id: f.id,
+    date: f.date,
+    pence: f.pence,
+    createdAt: f.createdAt,
+    ...(isPerson(f.addedBy) && { addedBy: f.addedBy }),
+  }
   if (f.kind === 'payment') return isPerson(f.from) ? { kind: 'payment', ...base, from: f.from } : null
   if (f.kind !== 'expense' || !isText(f.title) || !isPerson(f.paidBy) || !isFields(f.shares)) return null
   const { meldee, jaye } = f.shares

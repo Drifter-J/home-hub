@@ -1,4 +1,14 @@
-import { expect, expectFitsPhone, isoToday, openPhone, openPhoneWith, pickDate, test, write } from '../flow.ts'
+import {
+  expect,
+  expectFitsPhone,
+  isoToday,
+  openPhone,
+  openPhoneWith,
+  pickDate,
+  swipeLeft,
+  test,
+  write,
+} from '../flow.ts'
 
 test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -166,5 +176,29 @@ test('change or delete a to-do', async ({ page, step }) => {
     await expect(rows).toHaveCount(0)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(rows).toHaveCount(1)
+  })
+})
+
+test('swipe a to-do to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
+  const todos = [
+    { id: 'a', list: 'jaye', title: 'Fix shelf', createdAt: 1 },
+    { id: 'b', list: 'shopping', title: 'Eggs', createdAt: 1 },
+  ]
+  await openPhoneWith(page, { todos }, '/#/todos')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const remove = page.getByRole('button', { name: 'Delete Eggs' })
+
+  await step('Swipe left', 'Swipe anything on a list to the left to find its delete button.', async () => {
+    await expect(remove).not.toBeInViewport()
+    await swipeLeft(rows.filter({ hasText: 'Eggs' }))
+    await expect(remove).toBeInViewport({ ratio: 1 })
+    await expectFitsPhone(page)
+  })
+
+  await step('Delete it', 'Tap it and it goes. Undo brings it back.', async () => {
+    await remove.click()
+    await expect(rows).toHaveText(['Fix shelf'])
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows).toHaveText(['Eggs', 'Fix shelf'])
   })
 })

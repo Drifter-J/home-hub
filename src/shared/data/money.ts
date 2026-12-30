@@ -54,5 +54,8 @@ export function parseAmount(text: string): number | null {
 export const parseShare = (text: string): number | null =>
   /^0+(\.0{1,2})?$/.test(text.replace(/[£,\s]/g, '')) ? 0 : parseAmount(text)
 
+/** An amount as someone would type it, such as `1250.00`, to put in a field. */
+export const typedPence = (pence: number) => formatPence(pence).slice(1).replaceAll(',', '')
+
 export const formatPence = (pence: number) =>
   `£${Math.floor(Math.abs(pence) / 100).toLocaleString('en-GB')}.${String(Math.abs(pence) % 100).padStart(2, '0')}`

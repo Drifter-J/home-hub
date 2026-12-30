@@ -9,7 +9,9 @@ import {
   fromRow,
   queueWith,
   queueWithout,
+  rowToSend,
   settingsFromRow,
+  withAddedBy,
   withChanges,
   type Change,
   type Table,
@@ -167,18 +169,22 @@ async function loadAll() {
   const meanwhile: Change[] = []
   landing.add(meanwhile)
   try {
-    const tables = TABLES.filter((table) => table !== 'money' || auth.status !== 'ready' || auth.role !== 'wall')
-    const [settings, ...lists] = await Promise.all([
+    const seesMoney = auth.role !== 'wall'
+    const tables = TABLES.filter((table) => table !== 'money' || seesMoney)
+    const [settings, members, ...lists] = await Promise.all([
       cloud.from('settings').select('*').maybeSingle(),
+      /* Who is who, to say which of you added a money entry. */
+      seesMoney ? cloud.from('members').select('user_id, role') : { data: [], error: null },
       ...tables.map(async (table) => ({ table, rows: await everyRow(client, table) })),
     ])
-    if (settings.error) return
+    if (settings.error || members.error) return
     /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
     if (userId !== asked) return
     let next: HubData = { ...EMPTY, settings: settingsFromRow(settings.data) ?? data.settings }
     for (const { table, rows } of lists) {
       if (!rows) return
-      next = { ...next, [table]: rows.flatMap((row) => fromRow[table](row) ?? []) }
+      const known = table === 'money' ? withAddedBy(rows, members.data) : rows
+      next = { ...next, [table]: known.flatMap((row) => fromRow[table](row) ?? []) }
     }
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
     setData(withChanges(next, [...meanwhile, ...pending]))
@@ -272,7 +278,7 @@ async function send(client: NonNullable<typeof cloud>, change: Change): Promise<
     const saved =
       change.table === 'settings'
         ? await client.from('settings').update(change.row).eq('id', true).select('id')
-        : await client.from(change.table).upsert(change.row).select('id')
+        : await client.from(change.table).upsert(rowToSend(change)).select('id')
     return { status: saved.status, error: saved.error, rows: saved.data?.length ?? 0 }
   } catch {
     return NO_ANSWER

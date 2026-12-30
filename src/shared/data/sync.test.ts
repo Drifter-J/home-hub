@@ -70,6 +70,31 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('who added a money entry', () => {
+  const columns = { kind: 'payment', date: '2027-01-14', pence: 500, from_person: 'jaye' }
+  const saved = { ...columns, id: 'm', created_at: new Date(1000).toISOString(), created_by: 'u2' }
+  it('is worked out from the household’s accounts, and not sent back', async () => {
+    const { store, sent } = await load()
+    server.rows.money = [saved]
+    /* The app asks for its own role first, then for everyone's. */
+    let asked = 0
+    server.answer = ({ table }) => {
+      if (table !== 'members') return undefined
+      asked += 1
+      return ok(asked === 1 ? { role: 'jaye' } : [{ user_id: 'u2', role: 'meldee' }])
+    }
+    server.session(JAYE)
+    await settle()
+    const money = now(() => store.useHub((d) => d.money))
+    expect(money.map((entry) => entry.addedBy)).toEqual(['meldee'])
+    act(() => void store.updateHub((old) => ({ ...old, money: old.money.map((e) => ({ ...e, pence: 600 })) })))
+    await settle()
+    expect(sent()).toHaveLength(1)
+    expect(sent()[0]?.row).toMatchObject({ id: 'm', pence: 600 })
+    expect(sent()[0]?.row).not.toHaveProperty('added_by')
+  })
+})
+
 describe('sending changes', () => {
   it('sends a change as soon as it is made', async () => {
     const { store, add, sent } = await open()
