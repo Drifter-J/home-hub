@@ -60,7 +60,7 @@ function WeekStrip({
           <ChevronLeft aria-hidden="true" />
         </Button>
         {day === today ? (
-          <p className="text-label font-semibold text-ink-quiet">This week</p>
+          <p className="text-summary font-semibold text-ink-quiet">This week</p>
         ) : (
           <Button variant="quiet" onClick={() => onPick(today)}>
             Back to today
