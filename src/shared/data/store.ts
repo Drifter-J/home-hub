@@ -50,7 +50,10 @@ export interface SyncState {
   waiting: number
   /** Set when the database refused a change, which was then undone here. */
   problem: string | null
+  /** How many changes it has refused since the app opened, so the phone can say so each time. */
+  refused: number
 }
+export const UNDONE = 'A change couldn’t be saved, so it was undone.'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_KEY
@@ -86,7 +89,7 @@ let data = parseHub(read(DATA_KEY))
 let me = read(ME_KEY)
 let auth: AuthState = cloud ? { status: 'loading' } : { status: 'local' }
 let pending: Change[] = cloud ? readPending() : []
-let sync: SyncState = { waiting: pending.length, problem: null }
+let sync: SyncState = { waiting: pending.length, problem: null, refused: 0 }
 let userId: string | null | undefined
 let email: string | null = null
 let google: GoogleStatus | null = null
@@ -108,10 +111,10 @@ function setAuth(next: AuthState) {
   auth = next
   tell()
 }
-function setPending(next: Change[], problem = sync.problem) {
+function setPending(next: Change[], problem = sync.problem, refused = sync.refused) {
   pending = next
   write(PENDING_KEY, JSON.stringify(pending))
-  sync = { waiting: pending.length, problem }
+  sync = { waiting: pending.length, problem, refused }
   tell()
 }
 
@@ -305,10 +308,8 @@ async function flush() {
         if (next.table === 'plans') plansSent = true
       }
       /* Remove exactly what was sent. A newer edit to the same item, made meanwhile, stays to be sent. */
-      setPending(
-        queueWithout(pending, next),
-        outcome === 'refused' ? 'A change couldn’t be saved, so it was undone.' : sync.problem,
-      )
+      if (outcome === 'refused') setPending(queueWithout(pending, next), UNDONE, sync.refused + 1)
+      else setPending(queueWithout(pending, next))
     }
   } finally {
     sending = false

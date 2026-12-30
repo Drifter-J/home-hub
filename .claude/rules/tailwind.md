@@ -13,7 +13,7 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 - People are numbers here: `person-1`, `person-2`, and `shared` for both. Names and who has which number are in `src/shared/people.ts` only. For another person, add a `person-` colour and its accent to `index.css`, then let `npm run check` point out the lists in `people.ts` and `src/phone/styles.ts` that need them.
 - Don't use Tailwind's own colours, such as `bg-red-500`. (test)
 - Need a new colour? Add it to `index.css` with a role name, not a colour name.
-- `delay` and `stop` are for trains only. `festive` is for themes only.
+- `delay` and `stop` are for trains only. `failed` is only for the mark on a failed toast. `festive` is for themes only.
 - The app is always dark, so don't write `dark:` variants. (test)
 
 ## Component tiers
@@ -46,7 +46,9 @@ Surfaces:
 - A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. While open it has an accent edge and a turned arrow. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
 - No glass, blur or gradients. Surfaces are solid. (test)
-- Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list) and `rounded-3xl` 24px.
+- Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list and the toast) and `rounded-3xl` 24px.
+- The toast (`Toast` in `src/phone/shell.tsx`) is a bar, not a card: 52px high, 16px corners, 1px `border-edge` edge and `shadow-float`. Its Undo is a quiet button 4px inside it, which is why the corners are 16px.
+- A toast is one of two kinds. Done: a tick in the accent, with Undo when the change can be taken back. Failed (`say(text, 'failed')`): a warning mark in `text-failed`, and never an Undo. Only the mark is red: the edge, fill and words are the same for both.
 - Edges: `border-edge` for a card, field, sheet or the tab bar, `border-edge-strong` for a secondary button's outline.
 - Grey fill is `bg-fill`.
 - Only the tab bar, toast and sheets cast a shadow: `shadow-float` and `shadow-sheet`.

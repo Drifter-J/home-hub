@@ -8,7 +8,9 @@ const subscribeToHash = (listener: () => void) => {
 const readHash = () => location.hash.replace(/^#\/?/, '')
 export const useRoute = () => useSyncExternalStore(subscribeToHash, readHash).split('/')
 
-export type Say = (text: string, undo?: () => void) => void
+/** What a message is about: something that happened, or something that didn't. */
+export type Told = 'done' | 'failed'
+export type Say = (text: string, how?: (() => void) | 'failed') => void
 export const ToastContext = createContext<Say>(() => {})
-/** `say('Done', undoIt)` shows a short message with an optional Undo. */
+/** `say('Done', undoIt)` shows a short message with an optional Undo. `say('Couldn’t do that', 'failed')` shows that it went wrong. */
 export const useSay = () => useContext(ToastContext)

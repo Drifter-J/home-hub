@@ -198,6 +198,8 @@ describe('Settings with an account', () => {
     await open('/#/more', { role: 'jaye' })
     server.answer = ({ verb }) => (verb === 'update' ? pretend.refused : undefined)
     await addTime()
+    /* Once in a message as it happens, and on the Saving card for as long as the app is open. */
+    expect(screen.getAllByText('A change couldn’t be saved, so it was undone.')).toHaveLength(2)
     expect(screen.getByRole('region', { name: 'Saving' }).textContent).toBe(
       'Something wasn’t savedA change couldn’t be saved, so it was undone.',
     )

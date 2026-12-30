@@ -20,6 +20,7 @@
   --color-shared: var(--shared);
   --color-delay: var(--delay);
   --color-stop: var(--stop);
+  --color-failed: var(--failed);
   --color-festive: var(--festive);
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
@@ -90,6 +91,8 @@
   /* trains only */
   --delay: #ffca80;
   --stop: #ff5555;
+  /* the mark on a toast for something that didn't happen, and nothing else */
+  --failed: var(--stop);
   /* themes only */
   --festive: #e3c98f;
 }

@@ -37,7 +37,8 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
     setSaving(true)
     const saved = await chooseCalendars(picked)
     setSaving(false)
-    say(saved ? 'Google Calendar is syncing' : 'Couldn’t save that. Try again.')
+    if (saved) say('Google Calendar is syncing')
+    else say('Couldn’t save that. Try again.', 'failed')
     if (saved) onClose()
   }
 
@@ -81,7 +82,8 @@ function Disconnect({ onClose }: { onClose: () => void }) {
     setWorking(true)
     const done = await disconnectGoogle()
     setWorking(false)
-    say(done ? 'Google Calendar disconnected' : 'Couldn’t disconnect. Try again in a minute.')
+    if (done) say('Google Calendar disconnected')
+    else say('Couldn’t disconnect. Try again in a minute.', 'failed')
     if (done) onClose()
   }
   return (
@@ -113,7 +115,7 @@ export function GoogleCalendar() {
     /* Before leaving, so the button works again if Back brings this page out of the browser's memory. */
     setStarting(false)
     if (url) return location.assign(url)
-    say('Couldn’t reach Google. Try again.')
+    say('Couldn’t reach Google. Try again.', 'failed')
   }
 
   return (

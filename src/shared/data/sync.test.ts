@@ -101,7 +101,7 @@ describe('sending changes', () => {
     expect(add(todo('a'))).toBe(true)
     expect(now(store.useSync).waiting).toBe(1)
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
     expect(sent()).toMatchObject([{ table: 'todos', verb: 'upsert', row: { id: 'a' } }])
   })
 
@@ -168,7 +168,11 @@ describe('sending changes', () => {
     expect(titles()).toEqual(['old', 'a'])
     await settle()
     expect(titles()).toEqual(['old'])
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: 'A change couldn’t be saved, so it was undone.' })
+    expect(now(store.useSync)).toEqual({
+      waiting: 0,
+      problem: 'A change couldn’t be saved, so it was undone.',
+      refused: 1,
+    })
   })
 })
 
@@ -178,7 +182,7 @@ describe('sending a delete', () => {
     remove('a')
     await settle()
     expect(sent()).toMatchObject([{ table: 'todos', verb: 'delete' }])
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
   })
 
   it('is happy if the other phone already deleted it', async () => {
@@ -187,7 +191,7 @@ describe('sending a delete', () => {
     server.answer = only('todos', 'delete', ok([]))
     remove('a')
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null })
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
   })
 
   it('brings the item back if the row rules kept it', async () => {
@@ -204,7 +208,7 @@ describe('sending a delete', () => {
     server.answer = ({ verb }) => (verb === 'delete' ? ok([]) : offline)
     remove('a')
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 1, problem: null })
+    expect(now(store.useSync)).toEqual({ waiting: 1, problem: null, refused: 0 })
   })
 })
 
@@ -393,8 +397,8 @@ describe('without online accounts', () => {
     })
     await load()
     const { saveTodo } = await import('@/phone/actions')
-    const say = vi.fn<(text: string) => void>()
+    const say = vi.fn<(text: string, how?: (() => void) | 'failed') => void>()
     act(() => saveTodo({ list: 'shopping', title: 'Water the plants' }, say, 'Added'))
-    expect(say.mock.calls).toEqual([['Couldn’t save on this phone']])
+    expect(say.mock.calls).toEqual([['Couldn’t save on this phone', 'failed']])
   })
 })
