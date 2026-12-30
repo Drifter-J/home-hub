@@ -14,10 +14,11 @@ import {
 } from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
 import type { MoneyEntry } from '@/shared/data/types'
-import { format, fromIso, isIsoDate, isoDate } from '@/shared/dates'
+import { format, fromIso, isoDate } from '@/shared/dates'
 import { otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
 import { BottomSheet, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { DateField } from '../pickers/DateField'
 import { inputClass, ownerBg, ownerText } from '../styles'
 import { useSay } from '../route'
 
@@ -56,7 +57,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
           : typedShare !== null && typedShare <= pence
             ? ({ [nonPayer]: typedShare, [paidBy]: pence - typedShare } as Record<Person, number>)
             : null
-  const ready = title.trim() !== '' && pence !== null && shares !== null && isIsoDate(date)
+  const ready = title.trim() !== '' && pence !== null && shares !== null
   const preview: MoneyEntry | null = ready
     ? { kind: 'expense', id: '', createdAt: 0, date, title: title.trim(), pence, paidBy, shares }
     : null
@@ -126,7 +127,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
         </Field>
       )}
       <Field label="Date">
-        <input className={inputClass} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <DateField label="Date" value={date} onChange={setDate} />
       </Field>
       <p className="min-h-6 text-sm text-muted-foreground" aria-live="polite">
         {preview

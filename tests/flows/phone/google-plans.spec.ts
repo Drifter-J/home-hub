@@ -43,7 +43,7 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
     'A plan that ends at midnight shows 00:00, and can be changed like any other.',
     async () => {
       await page.getByRole('button', { name: /^Late film/ }).click()
-      await expect(page.getByLabel('Ends')).toHaveValue('00:00')
+      await expect(page.getByRole('button', { name: 'Time, 22:00 to 00:00' })).toContainText('2 hr')
       await write(page.getByLabel('Plan', { exact: true }), 'Late film, screen 2')
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('button', { name: /^Late film, screen 2/ })).toBeVisible()

@@ -189,6 +189,39 @@ export async function write(field: Locator, text: string) {
   await field.pressSequentially(text, { delay: KEY_MS })
 }
 
+/**
+ * Picks a time as a person does: opens the field, taps the hour and the minute, then Done. For a field that
+ * holds a start and an end, `part` says which of the two to set.
+ */
+export async function pickTime(field: Locator, time: string, part?: 'Starts' | 'Ends') {
+  const page = field.page()
+  const sheet = page.getByRole('dialog').filter({ has: page.getByRole('radiogroup', { name: 'Hour' }) })
+  const [hour = '', minute = ''] = time.split(':')
+  await field.click()
+  if (part) await sheet.getByRole('button', { name: part }).click()
+  await sheet.getByRole('radiogroup', { name: 'Hour' }).getByRole('radio', { name: hour }).click()
+  await sheet.getByRole('radiogroup', { name: 'Minute' }).getByRole('radio', { name: minute }).click()
+  await sheet.getByRole('button', { name: /^Done/ }).click()
+  await expect(sheet).toBeHidden()
+}
+
+/** Picks a day such as `2027-01-15` as a person does: opens the field, goes to the month, then taps the day. */
+export async function pickDate(field: Locator, date: string) {
+  const page = field.page()
+  const sheet = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Next month' }) })
+  const day = new Date(`${date}T00:00:00Z`)
+  const wanted = Date.UTC(day.getUTCFullYear(), day.getUTCMonth())
+  const words = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  await field.click()
+  for (;;) {
+    const shown = Date.parse(`1 ${await sheet.getByRole('heading', { level: 3 }).innerText()} UTC`)
+    if (shown === wanted) break
+    await sheet.getByRole('button', { name: shown < wanted ? 'Next month' : 'Previous month' }).click()
+  }
+  await sheet.getByRole('button', { name: words.format(day), exact: true }).click()
+  await expect(sheet).toBeHidden()
+}
+
 /** Nothing may be wider than the phone: no sideways scrolling. */
 export async function expectFitsPhone(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

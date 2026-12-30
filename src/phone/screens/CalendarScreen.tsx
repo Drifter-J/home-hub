@@ -11,20 +11,18 @@ import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/share
 import { useNow } from '@/shared/useNow'
 import { deletePlan, savePlan } from '../actions'
 import { BottomSheet, Field, ScreenTitle, Segmented } from '../parts'
+import { DateField } from '../pickers/DateField'
+import { TimeRangeField } from '../pickers/TimeField'
 import { inputClass, ownerBg, ownerTentative } from '../styles'
 import { useSay } from '../route'
 
 const HOUR = 52
 const FIRST_HOUR = 6
 const LAST_HOUR = 24
-/** A time field can't say 24:00, so the latest a plan can end is 23:59. */
+/** The latest a new plan is given as its end. */
 const LAST_MINUTE = 23 * 60 + 59
 const HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => i + FIRST_HOUR)
 
-const toMinutes = (time: string) => {
-  const [h = 0, m = 0] = time.split(':').map(Number)
-  return h * 60 + m
-}
 /** Monday of the week that holds `date`. */
 const weekStart = (date: Date) => addDays(date, -((date.getDay() + 6) % 7))
 
@@ -60,15 +58,11 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
   const [owner, setOwner] = useState<Owner>(draft.owner)
   const [date, setDate] = useState(draft.date)
   const [allDay, setAllDay] = useState(draft.start === undefined)
-  const [start, setStart] = useState(clockFromMinutes(draft.start ?? 9 * 60))
-  const [end, setEnd] = useState(clockFromMinutes(draft.end ?? 10 * 60))
-  const startMinute = toMinutes(start)
-  /* A time field can't say 24:00, so 00:00 after a later start is midnight at the end of that day. */
-  const endMinute = toMinutes(end) === 0 && startMinute > 0 ? 1440 : toMinutes(end)
-  const endsAfter = endMinute > startMinute
+  const [times, setTimes] = useState({ start: draft.start ?? 9 * 60, end: draft.end ?? 10 * 60 })
+  const endsAfter = times.end > times.start
   /* A plan that is already in Google stays on its owner's calendar, so the other one is the guest. */
   const invited = otherPerson(draft.google && draft.owner !== 'both' ? draft.owner : me)
-  const ready = title.trim() !== '' && date !== '' && (allDay || endsAfter)
+  const ready = title.trim() !== '' && (allDay || endsAfter)
 
   const save = () => {
     if (!ready) return
@@ -79,7 +73,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       date,
       ...(draft.tentative && { tentative: draft.tentative }),
       ...(draft.google && { google: draft.google }),
-      ...(!allDay && { start: startMinute, end: endMinute }),
+      ...(!allDay && times),
     }
     savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
     onClose()
@@ -121,27 +115,16 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
         </p>
       )}
       <Field label="Date">
-        <input className={inputClass} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <DateField label="Date" value={date} onChange={setDate} />
       </Field>
       <div className="flex min-h-11 items-center justify-between">
         <span id="plan-all-day">All day</span>
         <Switch aria-labelledby="plan-all-day" checked={allDay} onCheckedChange={setAllDay} />
       </div>
       {!allDay && (
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="Starts">
-            <input className={inputClass} type="time" value={start} onChange={(e) => setStart(e.target.value)} />
-          </Field>
-          <Field label="Ends">
-            <input
-              className={inputClass}
-              type="time"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              aria-invalid={!endsAfter}
-            />
-          </Field>
-        </div>
+        <Field label="Time">
+          <TimeRangeField label="Time" value={times} onChange={setTimes} />
+        </Field>
       )}
       {!allDay && !endsAfter && <p className="text-sm text-muted-foreground">The end needs to be after the start.</p>}
       <div className="flex gap-2">
