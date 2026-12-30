@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, openPhoneWith, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, test, write } from '../flow.ts'
 
 test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -106,11 +106,12 @@ test('change or delete a to-do', async ({ page, step }) => {
   const rows = page.getByRole('main').getByRole('listitem')
   const title = page.getByLabel('To-do', { exact: true })
   const save = page.getByRole('button', { name: 'Save' })
+  const due = page.getByRole('button', { name: /^Due, / })
 
   await step('Change it', 'Tap it to give it another name or day.', async () => {
     await page.getByRole('button', { name: /^Fix shelf/ }).click()
     await write(title, 'Fix both shelves')
-    await page.getByLabel('Due').fill('2027-01-15')
+    await pickDate(due, '2027-01-15')
     await save.click()
     await expect(rows).toHaveText(['Fix both shelvesTomorrow'])
   })
@@ -118,7 +119,9 @@ test('change or delete a to-do', async ({ page, step }) => {
   await step('No name, no date', 'Without a date it is due any time. A to-do always keeps a name.', async () => {
     await page.getByRole('button', { name: /^Fix both/ }).click()
     await title.fill(' ')
-    await page.getByLabel('Due').fill('')
+    await due.click()
+    await page.getByRole('dialog', { name: 'Due' }).getByRole('button', { name: 'No date' }).click()
+    await expect(due).toHaveText('No date')
     await save.click()
     await expect(rows).toHaveText(['Fix both shelves'])
   })
@@ -140,9 +143,9 @@ test('change or delete a to-do', async ({ page, step }) => {
 })
 
 for (const [day, now, tomorrow, weekend] of [
-  ['a Thursday', THURSDAY, '2027-01-15', '2027-01-16'],
+  ['a Thursday', THURSDAY, 'Friday 15 January', 'Saturday 16 January'],
   /* It already is the weekend, so that means today. */
-  ['a Sunday', SUNDAY, '2027-01-18', '2027-01-17'],
+  ['a Sunday', SUNDAY, 'Monday 18 January', 'Sunday 17 January'],
 ] as const)
   test(`pick a day with one tap on ${day}`, async ({ page }) => {
     await page.clock.setFixedTime(now)
@@ -156,8 +159,8 @@ for (const [day, now, tomorrow, weekend] of [
       await write(field, `By ${choice}`)
       await field.press('Enter')
       await page.getByRole('button', { name: new RegExp(`^By ${choice}`) }).click()
-      await expect(page.getByLabel('Due')).toHaveValue(date)
+      await expect(page.getByRole('button', { name: /^Due, / })).toContainText(date)
       await page.keyboard.press('Escape')
-      await expect(page.getByLabel('Due')).toBeHidden()
+      await expect(page.getByRole('button', { name: /^Due, / })).toBeHidden()
     }
   })

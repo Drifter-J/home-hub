@@ -8,6 +8,7 @@ import { addDays, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, saveTodo, tickTodo } from '../actions'
 import { BottomSheet, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { DateField } from '../pickers/DateField'
 import { inputClass, listOwner, ownerBg, ownerBorder, ownerText } from '../styles'
 import { useSay } from '../route'
 
@@ -68,7 +69,7 @@ export function TodoRow({
 function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
   const say = useSay()
   const [title, setTitle] = useState(todo.title)
-  const [due, setDue] = useState(todo.due ?? '')
+  const [due, setDue] = useState(todo.due)
   const [list, setList] = useState(todo.list)
   const save = () => {
     const { due: _old, ...rest } = todo
@@ -81,7 +82,7 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
         <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label="Due">
-        <input className={inputClass} type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        <DateField label="Due" value={due} onChange={setDue} onClear={() => setDue(undefined)} />
       </Field>
       <Segmented
         label="List"

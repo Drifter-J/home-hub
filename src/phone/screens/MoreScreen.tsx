@@ -2,19 +2,14 @@ import { Button } from '@/components/ui/button'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
 import type { OnPeriod } from '@/shared/data/types'
-import { clockFromMinutes } from '@/shared/dates'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { saveSettings } from '../actions'
 import { ScreenTitle, Segmented } from '../parts'
-import { inputClass } from '../styles'
+import { TimeField } from '../pickers/TimeField'
 import { useSay } from '../route'
 import { withKeys } from '../wallTimes'
 import { GoogleCalendar } from './GoogleCalendar'
 
-const toMinutes = (time: string) => {
-  const [h = 0, m = 0] = time.split(':').map(Number)
-  return h * 60 + m
-}
 const WAKE_CHOICES = [5, 10, 30]
 
 export function MoreScreen({ me }: { me: Person }) {
@@ -53,23 +48,9 @@ export function MoreScreen({ me }: { me: Person }) {
       <ul className="grid gap-2">
         {withKeys(settings.wallTimes).map(({ period, key }, index) => (
           <li key={key} className="flex items-center gap-2 text-muted-foreground">
-            <input
-              key={`from-${period.from}`}
-              className={inputClass}
-              type="time"
-              aria-label="From"
-              defaultValue={clockFromMinutes(period.from)}
-              onBlur={(e) => e.target.value && edit(index, { from: toMinutes(e.target.value) })}
-            />
+            <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
             to
-            <input
-              key={`to-${period.to}`}
-              className={inputClass}
-              type="time"
-              aria-label="Until"
-              defaultValue={clockFromMinutes(period.to)}
-              onBlur={(e) => e.target.value && edit(index, { to: toMinutes(e.target.value) })}
-            />
+            <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
             <button
               type="button"
               aria-label="Remove this time"

@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, openPhoneWith, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, pickTime, test, write } from '../flow.ts'
 
 test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -44,13 +44,14 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
   await openPhoneWith(page, { plans: [plan('a', 'Dentist', 600, 660), plan('b', 'Recycling')] }, '/#/calendar')
   const save = page.getByRole('button', { name: 'Save' })
   const sheet = page.getByRole('dialog', { name: 'Edit plan' })
+  const time = page.getByRole('button', { name: /^Time, / })
 
   await step('Move it', 'Tap a plan to open it. An end before the start can’t be saved.', async () => {
     await page.getByRole('button', { name: /^Dentist/ }).click()
-    await page.getByLabel('Starts').fill('15:00')
+    await pickTime(time, '15:00', 'Starts')
     await expect(page.getByText('The end needs to be after the start.')).toBeVisible()
     await expect(save).toBeDisabled()
-    await page.getByLabel('Ends').fill('15:45')
+    await pickTime(time, '15:45', 'Ends')
     await save.click()
     await expect(page.getByText('Plan saved')).toBeVisible()
     await expect(page.getByRole('button', { name: /^Dentist\s*15:00$/ })).toBeVisible()
@@ -58,7 +59,7 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
 
   await step('Another day', 'Change the date and it moves to that day.', async () => {
     await page.getByRole('button', { name: 'Recycling' }).click()
-    await page.getByLabel('Date').fill('2027-01-15')
+    await pickDate(page.getByRole('button', { name: /^Date, / }), '2027-01-15')
     await save.click()
     await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
     await page.getByRole('button', { name: 'Friday 15 January' }).click()
@@ -84,7 +85,7 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
 test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(NOW)
   await openPhoneWith(page, {}, '/#/calendar')
-  const starts = page.getByLabel('Starts')
+  const time = page.getByRole('button', { name: /^Time, / })
   const day = (name: string) => page.getByRole('button', { name, exact: true })
 
   await step('Weeks', 'The arrows go a week back or forward.', async () => {
@@ -97,16 +98,16 @@ test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
   await step('A day', 'Tap a day to open it. A plan added there starts at 9 unless you say otherwise.', async () => {
     await day('Saturday 16 January').click()
     await page.getByRole('button', { name: 'Add a plan', exact: true }).click()
-    await expect(starts).toHaveValue('09:00')
+    await expect(time).toHaveAccessibleName('Time, 09:00 to 10:00')
     await page.keyboard.press('Escape')
-    await expect(starts).toBeHidden()
+    await expect(time).toBeHidden()
   })
 
   await step('An hour', 'Tap an empty hour to add a plan at that time.', async () => {
     await page.getByRole('button', { name: 'Add a plan at 14:00' }).click()
-    await expect(starts).toHaveValue('14:00')
+    await expect(time).toHaveAccessibleName('Time, 14:00 to 15:00')
     await page.keyboard.press('Escape')
-    await expect(starts).toBeHidden()
+    await expect(time).toBeHidden()
   })
 
   await step('Back to today', 'One tap brings you back.', async () => {
