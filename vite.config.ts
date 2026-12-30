@@ -13,7 +13,7 @@ export default defineConfig({
       provider: 'custom',
       customProviderModule: 'tests/coverage/provider.mjs',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.tsx', 'src/**/*.d.ts'],
       thresholds: { 100: true },
       reportsDirectory: 'coverage/report',
       reporter: ['text', 'json'],
