@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -8,18 +9,7 @@ import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
 import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
-import {
-  AvatarLink,
-  BottomSheet,
-  ButtonRow,
-  Card,
-  CardStack,
-  Empty,
-  Field,
-  ScreenTitle,
-  Segmented,
-  SwipeRow,
-} from '../parts'
+import { BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented, SwipeRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -284,7 +274,14 @@ export function MoneyScreen({ me }: { me: Person }) {
 
   return (
     <>
-      <ScreenTitle summary="Shared costs, split between you" action={<AvatarLink me={me} />}>
+      <ScreenTitle
+        summary="Shared costs, split between you"
+        action={
+          <Button size="icon" aria-label="Add expense" onClick={() => setSheet('add')}>
+            <Plus aria-hidden="true" />
+          </Button>
+        }
+      >
         Money
       </ScreenTitle>
       <CardStack>
@@ -294,14 +291,13 @@ export function MoneyScreen({ me }: { me: Person }) {
             <b className="text-figure tabular-nums">{formatPence(balance)}</b>
           </p>
           <ButtonRow>
-            <Button onClick={() => setSheet('add')}>Add expense</Button>
             <Button variant="secondary" disabled={balance === 0} onClick={() => setSheet('settle')}>
               Settle up
             </Button>
           </ButtonRow>
         </Card>
         {money.length === 0 && (
-          <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
+          <Empty>No expenses yet. Tap + to add the first one, or record your opening balance as an expense.</Empty>
         )}
         {money.length > 0 && (
           <Card aria-label="Find an expense">

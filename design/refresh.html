@@ -481,15 +481,14 @@ body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 var(--font);
       <h1 style="margin: 0; font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -0.03em">Money</h1>
       <p style="margin: 0; font-size: 15px; color: var(--ink-quiet)">Shared costs, split between you</p>
     </div>
-    <button aria-label="Signed in as Jaye" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--accent); color: var(--page); font-weight: 700; font-size: 16px">J</button>
+    <button aria-label="Add expense" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--accent); color: var(--page); display: grid; place-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
   <section aria-label="Balance" style="background: var(--card); border: 1px solid var(--edge); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: flex; flex-direction: column; gap: 2px">
       <span style="font-size: 13px; color: var(--ink-quiet)">Meldee owes you</span>
       <span style="font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums">£42.50</span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-      <button style="height: 52px; border: 0; border-radius: 16px; background: var(--accent); color: var(--page); font-size: 16px; font-weight: 700">Add expense</button>
+    <div style="display: grid; gap: 10px">
       <button style="height: 52px; border-radius: 16px; border: 1px solid var(--edge-strong); background: transparent; font-size: 16px; font-weight: 700">Settle up</button>
     </div>
   </section>
@@ -540,7 +539,7 @@ body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 var(--font);
     </a>
   </nav>
 </div>
-</div><p class="note">“Add expense” is the primary and “Settle up” the secondary. Money is never on the wall.</p></section>
+</div><p class="note">The + adds an expense and is the one primary, as on Calendar. “Settle up” is secondary. Money is never on the wall.</p></section>
 
 <section class="scr" id="settings"><h3>Settings</h3><div class="frame">
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: var(--page); color: var(--ink); font-family: var(--font); padding: 28px 16px 0; display: flex; flex-direction: column; gap: 14px">

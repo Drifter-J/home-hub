@@ -355,7 +355,7 @@ ph('<b>1.</b> Copy the balance from Splitwise.',bar('','Opening balance','')+`<d
 ph('<b>2.</b> Meldee’s phone: check it and agree.',`<div style="margin-top:50px"><h4>Is this right?</h4>${note('Jaye says you owe')}<div class="big">£24.60</div>${note('This becomes your starting balance. You can stop using Splitwise after this.')}${bt('Agree',1,1)}${bt('Suggest a different amount')}</div>`),
 ph('<b>3.</b> Money looks like your Splitwise page with Meldee: the balance on top, then every expense by date.',money({rows:er(14,'⚖️','Opening balance','Agreed by both','','£24.60',J)}),'Money')]],
 ['Add an expense','The same three steps as Splitwise: what, how much, and who paid.',[
-ph('<b>1.</b> Tap Add expense.',money({fab:1}),'Money'),
+ph('<b>1.</b> Tap the + at the top.',money({fab:1}),'Money'),
 ph('<b>2.</b> Type what it was and the cost. “Paid by you and split equally” is already set. The category picks itself from the name.',expf({tapSave:1})),
 ph('<b>3.</b> Each row shows who paid and what you lent or borrowed. The colour is the person who is owed.',money({bal:'£43.80',nofab:1,first:er(14,'🛒','Groceries','You paid £38.40','you lent','£19.20',J)})+toast('Expense added','Undo'),'Money')]],
 ['Split it differently','',[
