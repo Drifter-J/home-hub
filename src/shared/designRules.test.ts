@@ -29,6 +29,7 @@ const RULES: [name: string, pattern: RegExp][] = [
   ['a `dark:` variant', /\bdark:/],
   ['`h-screen`', /\b(?:min-|max-)?h-screen\b/],
   ['`@apply`', /@apply\b/],
+  ['a gap that is off the scale', /\bgap-(?!(?:[xy]-)?(?:1|2|3|4|6|px)(?![\w.]))/],
 ]
 
 /** The names shadcn/ui and we used before colours were named by job. A part added by shadcn arrives with them. */
@@ -88,6 +89,8 @@ describe('design rules', () => {
       'dark:bg-input',
       'h-screen',
       '@apply p-4',
+      'gap-3.5',
+      'gap-[10px]',
       'supports-backdrop-filter:backdrop-blur-xs',
       'backdrop-filter: blur(4px)',
       'blur-sm',
@@ -107,6 +110,7 @@ describe('design rules', () => {
       'border-edge',
       '#root',
       'grid-cols-2',
+      'gap-3',
       'onBlur={save}',
       'text-title',
       'text-[color:var(--c)]',

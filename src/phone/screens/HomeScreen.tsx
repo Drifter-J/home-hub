@@ -22,7 +22,7 @@ import { STATIONS, TRAINS_STALE_MS, type Level } from '@/shared/live/trains'
 import { advise, pickSlots, sky, WEATHER_STALE_MS, type Sky } from '@/shared/live/weather'
 import type { Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { AvatarLink, Badge, Card, CardTitle, ScreenTitle, Skeleton } from '../parts'
+import { AvatarLink, Badge, Card, CardStack, CardTitle, ScreenTitle, Skeleton } from '../parts'
 import { cardClass, ownerBg, ownerTentative } from '../styles'
 import { homeSummary } from '../summary'
 import { TodoRow } from './TodosScreen'
@@ -89,7 +89,7 @@ export function HomeScreen({ me }: { me: Person }) {
         {format(now, { day: 'numeric', month: 'long' })}
       </ScreenTitle>
 
-      <div className="flex flex-col gap-3.5">
+      <CardStack>
         {notice && (
           <a href="#/more" className={cn(cardLink, 'text-summary')}>
             {notice} <span className="font-semibold text-accent">Open Settings</span>
@@ -129,7 +129,7 @@ export function HomeScreen({ me }: { me: Person }) {
           )}
         </a>
 
-        <Card aria-label="Due today" className="flex flex-col gap-1">
+        <Card aria-label="Due today" className="gap-1">
           <CardTitle>Due today</CardTitle>
           {due.length === 0 ? (
             <p className="pt-1 text-summary text-ink-quiet">Nothing due today</p>
@@ -143,15 +143,15 @@ export function HomeScreen({ me }: { me: Person }) {
         </Card>
 
         {/* Side by side, so the grid keeps the two the same height whatever each holds. */}
-        <div className="grid grid-cols-2 gap-3.5">
-          <Card aria-label="Weather" className="flex flex-col justify-between gap-1.5">
+        <div className="grid grid-cols-2 gap-4">
+          <Card aria-label="Weather" className="flex flex-col justify-between">
             {current && advice ? (
               <>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-figure font-bold">{Math.round(current.degrees)}°</p>
                   <SkyIcon {...bigIcon} className={cn(bigIcon.className, 'text-ink-quiet')} />
                 </div>
-                <div className="grid gap-1.5">
+                <div className="grid gap-1">
                   <p className="font-semibold">{advice.headline}</p>
                   <p className="text-label text-ink-quiet">{advice.detail}</p>
                 </div>
@@ -166,7 +166,7 @@ export function HomeScreen({ me }: { me: Person }) {
             )}
           </Card>
 
-          <Card aria-label="Trains" className="flex flex-col justify-between gap-3">
+          <Card aria-label="Trains" className="flex flex-col justify-between">
             {board ? (
               STATIONS.map((station) => {
                 const status = board.status[station.id]
@@ -204,7 +204,7 @@ export function HomeScreen({ me }: { me: Person }) {
             )}
           </Card>
         </div>
-      </div>
+      </CardStack>
     </>
   )
 }

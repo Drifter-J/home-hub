@@ -80,7 +80,13 @@ In classes these are `text-figure`, `text-title`, `text-sheet`, `text-base`, `te
 
 ## Spacing
 One value per job, the same in every section.
-- Phone: 16px screen edge, 16px card padding, 14px between cards, 12px between items in a row.
+- Phone gaps, and no others (test):
+  - 4px, `gap-1`: a heading and its detail.
+  - 8px, `gap-2`: a label and its field, small choices in a row.
+  - 12px, `gap-3`: things in a card or in a row.
+  - 16px, `gap-4`: fields in a form, and cards on a screen. Also the screen edge and a card's padding.
+  - 24px, `gap-6`: a screen's title and its cards.
+- The parts set these, not the screens: `Card` spaces what it holds, `CardStack` a screen's cards, and `CardHeader` keeps a card's name and its explanation together.
 - Wall: 48px screen edge, 32px card padding, 28px between cards, 32px between items in a card.
 - Cards that sit side by side or do the same job share a height: Home's weather and trains cards, and the wall's weather, trains and quote cards at 200px each.
 

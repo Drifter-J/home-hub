@@ -13,10 +13,10 @@ const buttonVariants = cva(
       variant: {
         /* The one main action of a screen or sheet, in the signed-in person's colour. */
         primary:
-          "bg-accent px-5 text-base font-bold text-page",
+          "bg-accent px-4 text-base font-bold text-page",
         /* The alternative beside a primary: Settle up, Delete, Reset. */
         secondary:
-          "border-edge-strong px-5 text-base font-bold text-ink",
+          "border-edge-strong px-4 text-base font-bold text-ink",
         /* Small choices: segment options, time chips, "Add a time". */
         tertiary:
           "bg-fill px-4 text-summary font-semibold text-ink",

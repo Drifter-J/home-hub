@@ -28,16 +28,16 @@ export function FrontPage({
   return (
     <main
       role={alert ? 'alert' : undefined}
-      className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-7 bg-page pt-[max(1.75rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(4rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] text-ink"
+      className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 bg-page pt-[max(1.75rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(4rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] text-ink"
     >
-      <div className="grid gap-4.5">
+      <div className="grid gap-4">
         <BrandMark label={wordmark ? undefined : APP_NAME} />
         <div className="grid gap-2">
           <h1 className={wordmark ? 'text-wordmark font-bold' : 'text-title font-bold'}>{title}</h1>
           <div className="grid gap-2 text-base text-ink-quiet">{intro}</div>
         </div>
       </div>
-      <div className="grid gap-3.5">{children}</div>
+      <div className="grid gap-4">{children}</div>
     </main>
   )
 }

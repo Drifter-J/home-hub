@@ -19,7 +19,7 @@ import {
   weekOf,
   type DayDots,
 } from '../calendar'
-import { Card, ScreenTitle } from '../parts'
+import { Card, CardStack, ScreenTitle } from '../parts'
 import { cardClass, ownerBg, ownerDashed, ownerText, ownerTint } from '../styles'
 import { calendarSummary } from '../summary'
 import { PlanSheet, type Draft } from './PlanSheet'
@@ -54,7 +54,7 @@ function WeekStrip({
 }) {
   const shift = (days: number) => onPick(isoDate(addDays(fromIso(day), days)))
   return (
-    <Card aria-label="Week" className="grid gap-2 p-2.5">
+    <Card aria-label="Week" className="p-3">
       <div className="flex items-center justify-between gap-3">
         <Button variant="tertiary" size="icon" aria-label="Previous week" onClick={() => shift(-7)}>
           <ChevronLeft aria-hidden="true" />
@@ -83,7 +83,7 @@ function WeekStrip({
               aria-label={format(date, dayWords)}
               aria-describedby={plans ? `plans-${iso}` : undefined}
               onClick={() => onPick(iso)}
-              className="group flex flex-col items-center gap-1.25 rounded-lg py-0.5 outline-none active:opacity-70"
+              className="group flex flex-col items-center gap-1 rounded-lg py-0.5 outline-none active:opacity-70"
             >
               <span className="text-badge font-medium text-ink-quiet">{format(date, { weekday: 'narrow' })}</span>
               <span
@@ -96,7 +96,7 @@ function WeekStrip({
               >
                 {date.getDate()}
               </span>
-              <span id={`plans-${iso}`} className="flex h-1.25 gap-0.5">
+              <span id={`plans-${iso}`} className="flex h-1.25 gap-1">
                 {plans ? <span className="sr-only">{dotsText(plans)}</span> : null}
                 {plans?.dots.map((dot) => (
                   <span key={dot.id} className={cn('size-1.25 rounded-full', ownerBg[dot.owner])} />
@@ -245,7 +245,7 @@ export function CalendarScreen({ me }: { me: Person }) {
         {format(date, { month: 'long' })}
       </ScreenTitle>
 
-      <div className="flex flex-col gap-3.5">
+      <CardStack>
         <WeekStrip day={day} today={today} dots={dotsByDay(plans)} onPick={setDay} />
         <DayPlans
           plans={todays}
@@ -267,7 +267,7 @@ export function CalendarScreen({ me }: { me: Person }) {
             )}
           </p>
         )}
-      </div>
+      </CardStack>
 
       <PlanSheet draft={draft} me={me} onClose={() => setDraft(null)} />
     </>

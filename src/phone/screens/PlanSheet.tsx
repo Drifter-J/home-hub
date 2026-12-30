@@ -25,7 +25,7 @@ function LockedPlan({ plan }: { plan: Draft }) {
   const when = format(fromIso(plan.date), { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <>
-      <div className={cn(wellClass, 'grid gap-0.5 py-3.5')}>
+      <div className={cn(wellClass, 'grid gap-1 py-3')}>
         <p className="font-semibold">
           {when}
           {plan.start !== undefined && plan.end !== undefined

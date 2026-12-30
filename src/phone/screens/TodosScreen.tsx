@@ -9,7 +9,18 @@ import type { Person } from '@/shared/people'
 import { addDays, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, saveTodo, tickTodo } from '../actions'
-import { AvatarLink, Badge, BottomSheet, ButtonRow, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import {
+  AvatarLink,
+  Badge,
+  BottomSheet,
+  ButtonRow,
+  Card,
+  CardStack,
+  Empty,
+  Field,
+  ScreenTitle,
+  Segmented,
+} from '../parts'
 import { DateField } from '../pickers/DateField'
 import { inputClass, listOwner, ownerBg, ownerBorder, ownerText } from '../styles'
 import { dueSummary, todosSummary } from '../summary'
@@ -48,7 +59,7 @@ export function TodoRow({
     /* A finished one fades in crossed out, unless Reduce Motion is on. */
     <li
       className={cn(
-        'flex items-center gap-0.75 border-b border-edge last:border-b-0',
+        'flex items-center gap-1 border-b border-edge last:border-b-0',
         !open && 'fade-in motion-safe:animate-in',
       )}
     >
@@ -253,7 +264,7 @@ function ListPage({ view, todos, now }: { view: View; todos: Todo[]; now: Date }
         </Card>
       )}
       {done.length > 0 && (
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <h2 id={doneTitle} className="px-1 pt-1 text-label font-semibold text-ink-quiet">
             Done today · {done.length}
           </h2>
@@ -295,10 +306,10 @@ export function TodosScreen({ sub, me }: { sub?: string; me: Person }) {
       >
         To-dos
       </ScreenTitle>
-      <div className="flex flex-col gap-3.5">
+      <CardStack>
         <ListSwitcher view={view} counts={counts} />
         <ListPage key={view} view={view} todos={todos} now={now} />
-      </div>
+      </CardStack>
     </>
   )
 }

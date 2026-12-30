@@ -6,7 +6,7 @@ import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
 import type { OnPeriod } from '@/shared/data/types'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { saveSettings } from '../actions'
-import { Card, CardHeading, ScreenTitle, Segmented } from '../parts'
+import { Card, CardHeader, CardStack, ScreenTitle, Segmented } from '../parts'
 import { TimeField } from '../pickers/TimeField'
 import { useSay } from '../route'
 import { NEW_WALL_TIME, WAKE_CHOICES, savingWords, signOutWords, type Saving } from '../settings'
@@ -29,7 +29,7 @@ function Account({ me, waiting }: { me: Person; waiting: number }) {
       >
         {ownerName[me].charAt(0)}
       </span>
-      <div className="grid min-w-0 flex-1 gap-0.5">
+      <div className="grid min-w-0 flex-1 gap-1">
         <p className="font-semibold">{ownerName[me]}</p>
         <p className={detailClass}>Signed in on this phone</p>
       </div>
@@ -48,17 +48,17 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
     onChange(times.map((period, i) => (i === index ? { ...period, ...change } : period)))
 
   return (
-    <Card aria-label="Wall screen" className="grid gap-3">
-      <div className="grid gap-1">
-        <CardHeading>Wall screen</CardHeading>
-        <p className={detailClass}>On at these times. Off the rest of the day, until someone touches the Samsung.</p>
-      </div>
+    <Card aria-label="Wall screen">
+      <CardHeader
+        title="Wall screen"
+        detail="On at these times. Off the rest of the day, until someone touches the Samsung."
+      />
       {times.length === 0 ? (
         <p className="text-summary text-ink-quiet">No times set, so the wall stays off until someone wakes it.</p>
       ) : (
         <ul>
           {withKeys(times).map(({ period, key }, index) => (
-            <li key={key} className="flex h-14 items-center gap-2.5 border-b border-edge last:border-b-0">
+            <li key={key} className="flex h-14 items-center gap-3 border-b border-edge last:border-b-0">
               <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
               <span className={detailClass}>to</span>
               <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
@@ -98,7 +98,7 @@ function SavingCard({ kind, headline, detail }: Saving) {
   return (
     <Card aria-label="Saving" className="flex items-center gap-3">
       <Icon aria-hidden="true" className="size-6 shrink-0 text-accent" />
-      <div className="grid min-w-0 flex-1 gap-0.5" aria-live="polite">
+      <div className="grid min-w-0 flex-1 gap-1" aria-live="polite">
         <p className="font-semibold">{headline}</p>
         <p className={detailClass}>{detail}</p>
       </div>
@@ -116,7 +116,7 @@ export function MoreScreen({ me }: { me: Person }) {
   return (
     <>
       <ScreenTitle summary="This phone and the wall">Settings</ScreenTitle>
-      <div className="flex flex-col gap-3.5">
+      <CardStack>
         {shared ? (
           <Account me={me} waiting={sync.waiting} />
         ) : (
@@ -144,7 +144,7 @@ export function MoreScreen({ me }: { me: Person }) {
         <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
           Open the wall on this device
         </a>
-      </div>
+      </CardStack>
     </>
   )
 }

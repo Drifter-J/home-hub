@@ -9,7 +9,8 @@ import {
   BottomSheet,
   ButtonRow,
   Card,
-  CardHeading,
+  CardHeader,
+  CardStack,
   CardTitle,
   Empty,
   Field,
@@ -67,9 +68,9 @@ export const Badges: StoryObj = {
 /** Side by side, buttons share the width equally. On its own, one fills its card. In a header, it is as wide as its words. */
 export const ButtonWidths: StoryObj = {
   render: () => (
-    <Card className="grid gap-4">
+    <Card>
       <div className="flex items-center justify-between">
-        <CardHeading>Time</CardHeading>
+        <span className="font-semibold">Time</span>
         <Button variant="tertiary">15:00</Button>
       </div>
       <ButtonRow chips>
@@ -141,22 +142,24 @@ export const FocusedTextField: StoryObj = {
   play: ({ canvas }) => canvas.getByLabelText('To-do').focus(),
 }
 
+/** A card spaces what it holds, 12px apart, and a stack keeps its cards 16px apart. A screen sets neither. */
 export const Cards: StoryObj = {
   render: () => (
-    <div className="grid gap-3.5">
+    <CardStack>
       <Card>
         <CardTitle>Today</CardTitle>
         <p>Ramen night</p>
       </Card>
       <Card>
-        <CardHeading>Wall screen</CardHeading>
-        <p className="text-label text-ink-quiet">On at these times.</p>
+        <CardHeader title="Wall screen" detail="On at these times.">
+          <Badge tone="quiet">Off</Badge>
+        </CardHeader>
         <div className={wellClass}>
           <p className="flex h-13 items-center">A row in a well</p>
         </div>
       </Card>
       <Empty>No more plans today</Empty>
-    </div>
+    </CardStack>
   ),
 }
 

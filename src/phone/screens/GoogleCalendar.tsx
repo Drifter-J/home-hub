@@ -4,7 +4,7 @@ import { canUse, type CalendarList } from '@/shared/data/google'
 import { chooseCalendars, disconnectGoogle, googleCalendars, googleConnectUrl, useGoogle } from '@/shared/data/store'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { Badge, BottomSheet, ButtonRow, Card, CardHeading, Dropdown } from '../parts'
+import { Badge, BottomSheet, ButtonRow, Card, CardHeader, Dropdown } from '../parts'
 import { useSay } from '../route'
 import { googleWords } from '../settings'
 
@@ -118,16 +118,10 @@ export function GoogleCalendar() {
 
   return (
     <>
-      <Card aria-label="Google Calendar" className="grid gap-3">
-        <div className="grid gap-1">
-          <div className="flex items-center justify-between gap-3">
-            <CardHeading>Google Calendar</CardHeading>
-            <Badge tone={words.tone}>{words.badge}</Badge>
-          </div>
-          <p className="text-label text-ink-quiet" aria-live="polite">
-            {words.detail}
-          </p>
-        </div>
+      <Card aria-label="Google Calendar">
+        <CardHeader title="Google Calendar" detail={words.detail} live>
+          <Badge tone={words.tone}>{words.badge}</Badge>
+        </CardHeader>
         {status && (
           <div className="grid gap-2">
             {/* The screen's one main action, and only while something is left to set up. */}
