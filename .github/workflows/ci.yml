@@ -21,10 +21,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On main, this build is the one that gets published, so it is built to talk to the real database.
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Both are public in the browser, so they are variables, not secrets.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,6 +40,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Without the database's address the app still builds, but saves nothing online. Never publish that one.
+      - name: Check the app is built for the real database
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_KEY" ]; then
+            echo "::error::Add the VITE_SUPABASE_URL and VITE_SUPABASE_KEY variables. README.md says how."
+            exit 1
+          fi
+          if ! grep -rqF "$VITE_SUPABASE_URL" dist/assets; then
+            echo "::error::The built app doesn't hold the database's address, so it would save nothing online."
+            exit 1
+          fi
+      # One line that changes only when a file of the built app does, or how Cloudflare is told to serve them.
+      # The job below compares it with the live app's.
+      - name: Fingerprint the app
+        if: ${{ github.event_name == 'push' }}
+        working-directory: dist
+        run: find . ../wrangler.jsonc -type f ! -name build.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > build.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ github.event_name == 'push' }}
+        with:
+          name: app
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
 
   # The app driven in a browser, phone and wall. Needs no secrets: data stays in the test browser,
   # and weather and trains are answered by the tests.
@@ -190,6 +220,62 @@ jobs:
           fi
           url=$(sh scripts/publish-preview.sh main tutorials tests/flows/wrangler.jsonc)
           echo "[Watch the tutorials]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Publishes the app once a change is on main and every check on it has passed. It publishes only if the built app
+  # or `wrangler.jsonc` differs from the live one's, so a change to tests, stories, CI or the database's files
+  # publishes nothing.
+  # It is its own job so that the Cloudflare token is never held while the project's packages run.
+  deploy:
+    name: Publish the app
+    needs: [build, flows, looks, coverage]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LIVE: https://home-hub.dev-jaye-p.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: dist
+      # A live app with no fingerprint answers with its own page, which never matches, so it is published.
+      - name: Compare with the live app
+        id: live
+        run: |
+          live=$(curl -sf -m 20 "$LIVE/build.txt" || true)
+          if [ "$live" = "$(cat dist/build.txt)" ]; then
+            echo "same=yes" >> "$GITHUB_OUTPUT"
+            echo "Nothing to publish: the live app is already this one." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish
+        if: ${{ steps.live.outputs.same != 'yes' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. README.md says how."
+            exit 1
+          fi
+          WRANGLER_HIDE_BANNER=true npx --yes wrangler@4.177.0 deploy </dev/null
+      # The new files can take a moment to be served everywhere, so it asks a few times.
+      - name: Check the live app is the new one
+        if: ${{ steps.live.outputs.same != 'yes' }}
+        run: |
+          tries=0
+          while [ "$tries" -lt 12 ]; do
+            if [ "$(curl -sf -m 20 "$LIVE/build.txt" || true)" = "$(cat dist/build.txt)" ]; then
+              echo "Published to [$LIVE]($LIVE)." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            tries=$((tries + 1))
+            sleep 5
+          done
+          echo "::error::Published, but $LIVE is still serving an older app."
+          exit 1
 
   # The flows and the unit tests, counted together. Fails if any of `src/` is left unrun, and lists the lines.
   # The flows here use the development server, so the job above is still the one that tries the built app.
