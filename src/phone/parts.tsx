@@ -1,10 +1,11 @@
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
+import type { ComponentProps, ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import type { Owner } from '@/shared/people'
-import { ownerBg } from './styles'
+import { cardClass, ownerBg } from './styles'
 
 export function BottomSheet({
   open,
@@ -118,6 +119,46 @@ export function ScreenTitle({
   )
 }
 
+/** A level-1 surface: one step lighter than the page, with 24px corners and 16px padding. */
+export function Card({ className, ...props }: ComponentProps<'section'>) {
+  return <section className={cn(cardClass, className)} {...props} />
+}
+
+/** The small grey name at the top of a card. */
+export const CardTitle = ({ children }: { children: ReactNode }) => (
+  <h2 className="text-label font-semibold text-muted-foreground">{children}</h2>
+)
+
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-3xl border border-border bg-card p-4 text-summary text-muted-foreground">{children}</p>
+  <p className={cn(cardClass, 'text-summary text-muted-foreground')}>{children}</p>
+)
+
+const badgeVariants = cva('inline-block rounded-md border-[1.5px] px-2 text-badge font-bold', {
+  variants: {
+    tone: {
+      plain: 'border-input',
+      quiet: 'border-input text-muted-foreground',
+      /* Happening now, in the signed-in person's colour. */
+      me: 'border-me bg-me text-primary-foreground',
+      /* Orange and red are for trains and nothing else. */
+      delay: 'border-delay bg-delay text-primary-foreground',
+      stop: 'border-stop bg-stop text-primary-foreground',
+    },
+  },
+})
+
+/** A level-3 label for a state, such as "Now" or "Minor delays". Not tappable. */
+export function Badge({
+  tone,
+  children,
+}: {
+  tone: NonNullable<VariantProps<typeof badgeVariants>['tone']>
+  children: ReactNode
+}) {
+  return <span className={badgeVariants({ tone })}>{children}</span>
+}
+
+/** A grey shape that stands where something is still loading. Give it a size. */
+export const Skeleton = ({ className }: { className: string }) => (
+  <span aria-hidden="true" className={cn('block rounded-md bg-border motion-safe:animate-pulse', className)} />
 )

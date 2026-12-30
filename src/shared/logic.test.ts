@@ -16,7 +16,7 @@ import { isHomeAddress } from './homeAddress'
 import { clockFromMinutes, daysBetween, isIsoDate, isoDate } from './dates'
 import { parseArrivals, parseStatus, STATIONS } from './live/trains'
 import { retryDelay, untilDue } from './live/useLive'
-import { advise, icon, parseWeather, pickSlots, type Hour } from './live/weather'
+import { advise, parseWeather, pickSlots, sky, type Hour } from './live/weather'
 
 const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
   kind: 'expense',
@@ -237,7 +237,11 @@ describe('weather', () => {
         ),
         now,
       ),
-    ).toEqual({ headline: '🧥 Coat + ☂️ umbrella', detail: 'Rain until 11:00, feels like 3° now' }))
+    ).toEqual({
+      take: ['coat', 'umbrella'],
+      headline: 'Coat + umbrella',
+      detail: 'Rain until 11:00, feels like 3° now',
+    }))
   it('warns of rain later', () =>
     expect(
       advise(
@@ -257,7 +261,7 @@ describe('weather', () => {
         ),
         now,
       ),
-    ).toEqual({ headline: '👕 T-shirt', detail: 'Dry, feels like 22° now' }))
+    ).toEqual({ take: ['tshirt'], headline: 'T-shirt', detail: 'Dry, feels like 22° now' }))
   it('dresses for the coldest hour ahead, not just now', () =>
     expect(
       advise(
@@ -267,7 +271,7 @@ describe('weather', () => {
         ),
         now,
       )?.headline,
-    ).toBe('🧥 Coat'))
+    ).toBe('Coat'))
   it('shifts for someone who feels the cold', () => {
     expect(
       advise(
@@ -277,7 +281,7 @@ describe('weather', () => {
         ),
         now,
       )?.headline,
-    ).toBe('🧶 Hoodie')
+    ).toBe('Hoodie')
     expect(
       advise(
         hours(
@@ -287,7 +291,7 @@ describe('weather', () => {
         now,
         2,
       )?.headline,
-    ).toBe('🧥 Coat')
+    ).toBe('Coat')
   })
   it('picks now and the next three times of day, into tomorrow', () => {
     const h = hours(
@@ -318,17 +322,17 @@ describe('weather', () => {
     ).toEqual([])
   })
   it('draws night and day differently', () => {
-    expect(icon({ code: 0, isDay: true })).toBe('☀️')
-    expect(icon({ code: 0, isDay: false })).toBe('🌙')
-    expect(icon({ code: 63, isDay: false })).toBe('🌧️')
+    expect(sky({ code: 0, isDay: true })).toBe('sun')
+    expect(sky({ code: 0, isDay: false })).toBe('night')
+    expect(sky({ code: 63, isDay: false })).toBe('rain')
   })
   it.each([
-    [1, '🌤️'],
-    [45, '🌫️'],
-    [73, '🌨️'],
-    [86, '🌨️'],
-    [95, '⛈️'],
-  ])('draws weather code %i as %s', (code, drawn) => expect(icon({ code, isDay: true })).toBe(drawn))
+    [1, 'sunAndCloud'],
+    [45, 'fog'],
+    [73, 'snow'],
+    [86, 'snow'],
+    [95, 'storm'],
+  ])('draws weather code %i as %s', (code, drawn) => expect(sky({ code, isDay: true })).toBe(drawn))
   it('reads the real answer shape and refuses a broken one', () => {
     const good = {
       hourly: {

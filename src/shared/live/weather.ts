@@ -51,15 +51,18 @@ export function parseWeather(json: unknown): Hour[] | null {
   return hours
 }
 
+/** What the sky is doing, as a name. The phone and the wall each draw it their own way. */
+export type Sky = 'storm' | 'snow' | 'rain' | 'fog' | 'cloud' | 'night' | 'sun' | 'sunAndCloud'
+
 /** Weather codes are the international WMO ones. */
-export function icon({ code, isDay }: Pick<Hour, 'code' | 'isDay'>): string {
-  if (code >= 95) return '⛈️'
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '🌨️'
-  if (code >= 51) return '🌧️'
-  if (code === 45 || code === 48) return '🌫️'
-  if (code === 3) return '☁️'
-  if (!isDay) return '🌙'
-  return code === 0 ? '☀️' : '🌤️'
+export function sky({ code, isDay }: Pick<Hour, 'code' | 'isDay'>): Sky {
+  if (code >= 95) return 'storm'
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow'
+  if (code >= 51) return 'rain'
+  if (code === 45 || code === 48) return 'fog'
+  if (code === 3) return 'cloud'
+  if (!isDay) return 'night'
+  return code === 0 ? 'sun' : 'sunAndCloud'
 }
 
 const hourOf = (time: string) => Number(time.slice(11, 13))
@@ -81,7 +84,19 @@ export function pickSlots(hours: Hour[], nowTime: string): Slot[] {
   return [{ ...first, label: 'Now' }, ...later.slice(0, 3).map((h) => ({ ...h, label: label(hourOf(h.time)) }))]
 }
 
+/** Something to wear or carry. */
+export type Thing = 'coat' | 'hoodie' | 'tshirt' | 'umbrella'
+export const thingName: Record<Thing, string> = {
+  coat: 'Coat',
+  hoodie: 'Hoodie',
+  tshirt: 'T-shirt',
+  umbrella: 'umbrella',
+}
+
 export interface Advice {
+  /** What to wear, then an umbrella if one is needed, for whoever draws them as pictures. */
+  take: Thing[]
+  /** The same in words, such as "Coat + umbrella". */
   headline: string
   detail: string
 }
@@ -100,7 +115,7 @@ export function advise(hours: Hour[], nowTime: string, warmth = 0): Advice | nul
   if (!now) return null
   const coldest = Math.min(...ahead.map((h) => h.feelsLike))
   const wet = ahead.filter((h) => h.rainChance >= UMBRELLA_FROM)
-  const wear = coldest < COAT_BELOW + warmth ? '🧥 Coat' : coldest < HOODIE_BELOW + warmth ? '🧶 Hoodie' : '👕 T-shirt'
+  const wear: Thing = coldest < COAT_BELOW + warmth ? 'coat' : coldest < HOODIE_BELOW + warmth ? 'hoodie' : 'tshirt'
   const lastWet = wet.at(-1)
   const firstWet = wet[0]
   const rain =
@@ -109,8 +124,10 @@ export function advise(hours: Hour[], nowTime: string, warmth = 0): Advice | nul
       : firstWet === now
         ? `Rain until ${label((hourOf(lastWet.time) + 1) % 24)}`
         : `Rain from ${label(hourOf(firstWet.time))}`
+  const take: Thing[] = firstWet ? [wear, 'umbrella'] : [wear]
   return {
-    headline: firstWet ? `${wear} + ☂️ umbrella` : wear,
+    take,
+    headline: take.map((thing) => thingName[thing]).join(' + '),
     detail: `${rain}, feels like ${Math.round(now.feelsLike)}° now`,
   }
 }
