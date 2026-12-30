@@ -287,6 +287,32 @@ try {
   const noted = await admin.from('google_outbox').select('plan_id').eq('plan_id', plan.id)
   check('a test plan is never queued for Google', !noted.error && noted.data.length === 0)
 
+  // 4c. The quote of the day: only the server keeps it, and only the household is given it
+  const quote = { day: '1999-01-01', quote: LABEL, author: LABEL }
+  for (const [name, who] of Object.entries({ stranger, nobody, person, wall })) {
+    check(`${name} can't read daily_quote`, refused(await who.from('daily_quote').select('*')))
+    check(`${name} can't add a quote`, refused(await who.from('daily_quote').insert(quote).select()))
+    check(
+      `${name} can't change a quote`,
+      refused(await who.from('daily_quote').update({ quote: 'hacked' }).gte('day', '1999-01-01').select()),
+    )
+    check(
+      `${name} can't delete a quote`,
+      refused(await who.from('daily_quote').delete().gte('day', '1999-01-01').select()),
+    )
+  }
+  for (const [name, who] of Object.entries({ stranger, nobody })) {
+    const asked = await who.functions.invoke('quote')
+    check(`${name} can't ask for the quote`, asked.error?.context?.status === 403, String(asked.error))
+  }
+  // Let in means an answer, or 502 when API Ninjas had nothing short enough or could not be reached.
+  // The first request of a day asks them up to 5 times; after that the saved quote is given.
+  for (const [name, who] of Object.entries({ person, wall })) {
+    const asked = await who.functions.invoke('quote')
+    const given = typeof asked.data?.quote === 'string' && typeof asked.data?.author === 'string'
+    check(`${name} is given the quote`, given || asked.error?.context?.status === 502, String(asked.error))
+  }
+
   // 5. Live updates: the wall hears about to-dos, but nothing at all about money, not even deletes.
   // Two channels: once money is out of live updates, a channel that also asks for money hears nothing.
   const heard = []
@@ -329,6 +355,7 @@ try {
   console.log('STOPPED:', error.message)
 } finally {
   for (const table of ['todos', 'plans', 'money']) await admin.from(table).delete().like('title', `${LABEL}%`)
+  await admin.from('daily_quote').delete().eq('quote', LABEL)
   for (const userId of made) await admin.auth.admin.deleteUser(userId)
   const left = await admin.from('members').select('user_id').in('user_id', made)
   check('test accounts removed', (left.data ?? []).length === 0)
