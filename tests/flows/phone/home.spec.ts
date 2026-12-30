@@ -4,20 +4,31 @@ import { serveLive } from '../live.ts'
 test('Home shows what to wear and the next trains', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
 
-  await step('Weather', 'What to wear today, and the forecast for the hours ahead.', async () => {
+  await step('Weather', 'How warm it is now, and what to wear for the hours ahead.', async () => {
     const weather = page.getByRole('region', { name: 'Weather' })
-    await expect(weather).toContainText('🧥 Coat')
+    await expect(weather.getByText('8°')).toBeVisible()
+    await expect(weather.getByText('Coat', { exact: true })).toBeVisible()
     await expect(weather).toContainText('Dry, feels like 6° now')
-    await expect(weather.getByText('8°')).toHaveCount(4)
   })
 
   await step('Trains', 'The next eastbound trains from each station, and how each line is running.', async () => {
     const trains = page.getByRole('region', { name: 'Trains' })
     /* Soonest first, and without the trains going the other way. */
-    await expect(trains.getByText('East Acton')).toContainText('2, 9, 15 min')
-    await expect(trains.getByText('Acton Central')).toContainText('4, 19 min')
-    await expect(trains.getByText('Good service')).toBeVisible()
-    await expect(trains.getByText('Minor delays')).toBeVisible()
+    const eastActon = trains.getByRole('group', { name: 'East Acton' })
+    await expect(eastActon).toContainText('2, 9, 15 min')
+    await expect(eastActon.getByText('Good service')).toBeVisible()
+    const actonCentral = trains.getByRole('group', { name: 'Acton Central' })
+    await expect(actonCentral).toContainText('4, 19 min')
+    await expect(actonCentral.getByText('Minor delays')).toBeVisible()
+  })
+})
+
+test('Home opens Settings from your initial', async ({ page, step }) => {
+  await openPhone(page)
+
+  await step('Your initial', 'The round button at the top shows who is using this phone. Tap it.', async () => {
+    await page.getByRole('link', { name: 'Signed in as Jaye, open Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   })
 })
 
@@ -32,7 +43,7 @@ test('Home keeps weather and trains when you come back to it', async ({ page, st
   })
 
   await step('Leave Home', 'Weather and trains have arrived. Open another screen.', async () => {
-    await expect(weather).toContainText('🧥 Coat')
+    await expect(weather).toContainText('Coat')
     await expect(trains).toContainText('2, 9, 15 min')
     asked = 0
     await tabs.getByRole('link', { name: 'More' }).click()
@@ -47,7 +58,7 @@ test('Home keeps weather and trains when you come back to it', async ({ page, st
       await frame()
       return document.body.innerText
     })
-    expect(text).toContain('🧥 Coat')
+    expect(text).toContain('Coat')
     expect(text).toContain('2, 9, 15 min')
     expect(text).not.toContain('Loading')
     expect(asked).toBe(0)
@@ -75,7 +86,7 @@ test('Home hides weather and trains once they are out of date', async ({ page, c
   const trains = page.getByRole('region', { name: 'Trains' })
 
   await step('Fresh', 'Both arrive while the connection is good.', async () => {
-    await expect(weather).toContainText('🧥 Coat')
+    await expect(weather).toContainText('Coat')
     await expect(trains).toContainText('2, 9, 15 min')
   })
 
@@ -84,7 +95,7 @@ test('Home hides weather and trains once they are out of date', async ({ page, c
     await page.clock.runFor('03:00')
     await expect(trains).toHaveText('Live train times paused')
     /* A forecast changes slowly. It is still good enough to dress by. */
-    await expect(weather).toContainText('🧥 Coat')
+    await expect(weather).toContainText('Coat')
   })
 
   await step('Hours later', 'A forecast over three hours old is hidden too.', async () => {
@@ -110,6 +121,11 @@ test('Home shows what is left of today', async ({ page, step }) => {
     todos: [todo('Water the plants', date), todo('Post the parcel', '2027-01-12')],
   })
 
+  await step('The day', 'The title is the date. Under it, the weekday and how much of today is left.', async () => {
+    await expect(page.getByRole('heading', { name: '14 January' })).toBeVisible()
+    await expect(page.getByText('Thursday · 5 plans left · 2 to-dos due')).toBeVisible()
+  })
+
   await step('Plans', 'All-day plans first, then by time. Finished ones are gone, and three are shown.', async () => {
     const plans = page.getByRole('link', { name: 'Today’s plans, open the calendar' }).getByRole('paragraph')
     await expect(plans).toHaveText(['RecyclingAll day', 'HolidayAll day', 'YogaNow', '+2 more today'])
@@ -125,7 +141,7 @@ test('Home shows the time of the next plan', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
   const plan = { id: 'a', owner: 'both', title: 'Lunch', date: '2027-01-14', start: 720, end: 780 }
   await openPhoneWith(page, { plans: [plan] })
-  await expect(page.getByRole('link', { name: 'Today’s plans, open the calendar' })).toHaveText('Lunch12:00')
+  await expect(page.getByRole('link', { name: 'Today’s plans, open the calendar' })).toHaveText('TodayLunch12:00')
 })
 
 test.describe('when a line has a fault', () => {
@@ -134,9 +150,11 @@ test.describe('when a line has a fault', () => {
   test('Home says why there are no trains', async ({ page }) => {
     await openPhone(page)
     const trains = page.getByRole('region', { name: 'Trains' })
-    await expect(trains.getByText('East Acton')).toContainText('No service while we fix a signal failure.')
+    await expect(trains.getByRole('group', { name: 'East Acton' })).toContainText(
+      'No service while we fix a signal failure.',
+    )
     /* TfL gave no reason for this one. */
-    await expect(trains.getByText('Acton Central')).toContainText('No trains')
+    await expect(trains.getByRole('group', { name: 'Acton Central' })).toContainText('No trains')
   })
 })
 

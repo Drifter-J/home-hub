@@ -78,7 +78,7 @@ export default function PhoneApp() {
             <p className="py-10 text-muted-foreground">This screen hit a problem. It will try again in a minute.</p>
           }
         >
-          {current === '' && <HomeScreen />}
+          {current === '' && <HomeScreen me={me} />}
           {current === 'calendar' && <CalendarScreen me={me} />}
           {current === 'todos' && <TodosScreen sub={sub} />}
           {current === 'money' && <MoneyScreen me={me} />}

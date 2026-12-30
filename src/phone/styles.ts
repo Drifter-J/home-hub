@@ -16,3 +16,6 @@ export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both
 /** A level-2 field: the page colour inside a card or sheet, 52px high. */
 export const inputClass =
   'h-13 w-full rounded-xl border border-border-strong bg-background px-4 text-base text-foreground outline-none focus-visible:border-ring'
+
+/** A level-1 surface. Use the `Card` part, or this on a link that is a whole card. */
+export const cardClass = 'rounded-3xl border border-border bg-card p-4'
