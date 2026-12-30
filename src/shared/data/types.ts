@@ -13,6 +13,9 @@ export interface Todo {
   createdAt: number
 }
 
+/** Whose phone an entry was added on, which need not be who paid. Missing when it isn't known. */
+type AddedBy = Person
+
 export interface Expense {
   kind: 'expense'
   id: string
@@ -24,6 +27,7 @@ export interface Expense {
   /** What each person owes for this. Always adds up to `pence`. */
   shares: Record<Person, number>
   createdAt: number
+  addedBy?: AddedBy
 }
 
 export interface Payment {
@@ -33,6 +37,7 @@ export interface Payment {
   from: Person
   pence: number
   createdAt: number
+  addedBy?: AddedBy
 }
 
 export type MoneyEntry = Expense | Payment
