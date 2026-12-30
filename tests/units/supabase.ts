@@ -25,7 +25,7 @@ export const offline: Answer = { data: null, error: { code: '' }, status: 0 }
 
 const fresh = () => ({
   /** What each table holds. */
-  rows: { members: null, settings: null, todos: [], plans: [], money: [] } as Record<string, unknown>,
+  rows: { members: null, settings: null, todos: [], plans: [], groups: [], money: [] } as Record<string, unknown>,
   /** The role the household allows this account. */
   allowed: undefined as string | undefined,
   /** Set this to answer some requests differently. Return nothing to answer as usual. */

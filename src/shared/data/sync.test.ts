@@ -267,12 +267,79 @@ describe('fetching everything', () => {
     expect(server.asked).toEqual([])
   })
 
+  it('doesn’t use a copy of Money from before there were currencies, as yen would look like pounds', async () => {
+    const shares = { meldee: 1600, jaye: 1600 }
+    const ramen = { kind: 'expense', id: 'm', title: 'Ramen', date: '2027-01-14', createdAt: 1, pence: 3200, shares }
+    const money = [{ ...ramen, paidBy: 'jaye' }]
+    const starts = async () => {
+      vi.resetModules()
+      const app = await load()
+      return {
+        ...app,
+        known: () => now(app.store.useMoneyKnown),
+        count: now(() => app.store.useHub((d) => d.money)).length,
+      }
+    }
+    localStorage.setItem('hub-data-v1', JSON.stringify({ money, groups: [] }))
+    const current = await starts()
+    expect([current.known(), current.count]).toEqual([true, 1])
+    localStorage.setItem('hub-data-v1', JSON.stringify({ money }))
+    const old = await starts()
+    expect([old.known(), old.count]).toEqual([false, 0])
+    /* A change saved before Money arrives, and a restart, don't make the empty list look like the real one. */
+    server.rows.members = { role: 'jaye' }
+    server.answer = only('money', 'select', offline)
+    server.session(JAYE)
+    await settle()
+    old.add(todo('a'))
+    expect(old.known()).toBe(false)
+    expect((await starts()).known()).toBe(false)
+    server.answer = () => undefined
+    server.session(JAYE)
+    await settle()
+    expect(now((await import('./store')).useMoneyKnown)).toBe(true)
+  })
+
+  it('asks for groups only after the entries, so none can arrive without the group it is in', async () => {
+    const money = later()
+    server.answer = only('money', 'select', money.answer)
+    await open()
+    const tables = () => server.asked.map((asked) => asked.table)
+    expect(tables()).toContain('money')
+    expect(tables()).not.toContain('groups')
+    money.give(ok([]))
+    await settle()
+    expect(tables()).toContain('groups')
+  })
+
   it('never asks for Money on the wall, which can’t change anything either', async () => {
     const { store, add } = await open('wall')
     expect(server.asked.map((asked) => asked.table)).toContain('todos')
     expect(server.asked.map((asked) => asked.table)).not.toContain('money')
+    expect(server.asked.map((asked) => asked.table)).not.toContain('groups')
     expect(add(todo('a'))).toBe(false)
     expect(now(store.useMe)).toBeNull()
+  })
+})
+
+describe('adding to a group the other phone has just deleted', () => {
+  it('keeps every entry, in Home, and says so', async () => {
+    const { store, sent } = await open()
+    server.answer = ({ table, verb, row: asked }) =>
+      table === 'money' && verb === 'upsert' && (asked as { group_id: string | null }).group_id
+        ? { data: null, error: { code: '23503' }, status: 409 }
+        : undefined
+    const from = { kind: 'payment', id: 'p', date: '2027-01-14', createdAt: 1, from: 'jaye' } as const
+    const paid = { ...from, pence: 3200, currency: 'JPY', group: 'gone' } as const
+    act(() => void store.updateHub((old) => ({ ...old, money: [paid, { ...paid, id: 'q', pence: 500 }] })))
+    await settle()
+    expect(sent().map((asked) => asked.row)).toMatchObject([
+      { group_id: 'gone' },
+      { group_id: null, pence: 3200, currency: 'JPY' },
+      { group_id: 'gone' },
+      { group_id: null, pence: 500, currency: 'JPY' },
+    ])
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: expect.stringContaining('is now in Home'), refused: 0 })
   })
 })
 

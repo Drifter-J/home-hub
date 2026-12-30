@@ -71,7 +71,8 @@ const expense = () => ({
   share_meldee: 50,
   share_jaye: 51,
 })
-const TABLES = ['todos', 'plans', 'money', 'settings', 'members']
+const trip = () => ({ id: id(), name: LABEL, currency: 'JPY' })
+const TABLES = ['todos', 'plans', 'groups', 'money', 'settings', 'members']
 
 try {
   // A row for others to try to read or change.
@@ -79,12 +80,15 @@ try {
   const seedMoney = expense()
   await admin.from('todos').insert(seedTodo).throwOnError()
   await admin.from('money').insert(seedMoney).throwOnError()
+  const seedTrip = trip()
+  await admin.from('groups').insert(seedTrip).throwOnError()
 
   // 1. A stranger with only the public key
   const stranger = createClient(url, publicKey, options)
   for (const table of TABLES) check(`stranger can't read ${table}`, refused(await stranger.from(table).select('*')))
   check("stranger can't add a to-do", refused(await stranger.from('todos').insert(todo()).select()))
   check("stranger can't add money", refused(await stranger.from('money').insert(expense()).select()))
+  check("stranger can't add a group", refused(await stranger.from('groups').insert(trip()).select()))
   check(
     "stranger can't change a to-do",
     refused(await stranger.from('todos').update({ title: 'hacked' }).eq('id', seedTodo.id).select()),
@@ -100,7 +104,7 @@ try {
 
   // 2. A real account that has no role
   const nobody = await account(null)
-  for (const table of ['todos', 'plans', 'money', 'settings'])
+  for (const table of ['todos', 'plans', 'groups', 'money', 'settings'])
     check(`account with no role can't read ${table}`, refused(await nobody.from(table).select('*')))
   check("account with no role can't add a to-do", refused(await nobody.from('todos').insert(todo()).select()))
   check(
@@ -190,6 +194,34 @@ try {
         .select(),
     ),
   )
+  const mineToo = trip()
+  check('person can add a group', allowed(await person.from('groups').insert(mineToo).select()))
+  const abroad = { ...expense(), group_id: mineToo.id, currency: 'JPY' }
+  check('person can add money to a group', allowed(await person.from('money').insert(abroad).select()))
+  check(
+    'a currency we don’t have is refused',
+    refused(
+      await person
+        .from('money')
+        .insert({ ...expense(), currency: 'XYZ' })
+        .select(),
+    ),
+  )
+  check(
+    'money in a group that doesn’t exist is refused',
+    refused(
+      await person
+        .from('money')
+        .insert({ ...expense(), group_id: id() })
+        .select(),
+    ),
+  )
+  check(
+    'a group with something in it can’t be deleted',
+    refused(await person.from('groups').delete().eq('id', mineToo.id).select()),
+  )
+  await person.from('money').delete().eq('id', abroad.id).throwOnError()
+  check('an empty group can be deleted', allowed(await person.from('groups').delete().eq('id', mineToo.id).select()))
   check('person can read settings', allowed(await person.from('settings').select('*')))
   check(
     'shares that do not add up are refused',
@@ -268,6 +300,13 @@ try {
   check('wall can read settings', allowed(await wall.from('settings').select('*')))
   check("wall can't read money", refused(await wall.from('money').select('*')))
   check("wall can't add money", refused(await wall.from('money').insert(expense()).select()))
+  check("wall can't read groups", refused(await wall.from('groups').select('*')))
+  check("wall can't add a group", refused(await wall.from('groups').insert(trip()).select()))
+  check(
+    "wall can't change a group",
+    refused(await wall.from('groups').update({ name: 'hacked' }).eq('id', seedTrip.id).select()),
+  )
+  check("wall can't delete a group", refused(await wall.from('groups').delete().eq('id', seedTrip.id).select()))
   check("wall can't add a to-do", refused(await wall.from('todos').insert(todo()).select()))
   check(
     "wall can't change a to-do",
@@ -351,7 +390,7 @@ try {
       channel.subscribe((status) => status !== 'SUBSCRIBED' || resolve(channel))
       setTimeout(() => resolve(channel), 15_000)
     })
-  const channels = [await join('todos'), await join('money')]
+  const channels = [await join('todos'), await join('money'), await join('groups')]
   // Listening starts a moment after joining, so add to-dos until one is heard. Only then is a
   // silence about money worth anything.
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -364,10 +403,13 @@ try {
   await admin.from('money').insert(gone).throwOnError()
   await admin.from('money').update({ pence: 102, share_jaye: 52 }).eq('id', gone.id).throwOnError()
   await admin.from('money').delete().eq('id', gone.id).throwOnError()
+  const left = trip()
+  await admin.from('groups').insert(left).throwOnError()
+  await admin.from('groups').delete().eq('id', left.id).throwOnError()
   await sleep(5000)
   check(
-    'wall hears nothing about money, not even a delete',
-    !heard.some((h) => h.startsWith('money')),
+    'wall hears nothing about money or its groups, not even a delete',
+    !heard.some((h) => h.startsWith('money') || h.startsWith('groups')),
     JSON.stringify(heard),
   )
   for (const channel of channels) await wall.removeChannel(channel)
@@ -382,6 +424,7 @@ try {
   console.log('STOPPED:', error.message)
 } finally {
   for (const table of ['todos', 'plans', 'money']) await admin.from(table).delete().like('title', `${LABEL}%`)
+  await admin.from('groups').delete().like('name', `${LABEL}%`)
   await admin.from('daily_quote').delete().eq('quote', LABEL)
   for (const userId of made) await admin.auth.admin.deleteUser(userId)
   const left = await admin.from('members').select('user_id').in('user_id', made)

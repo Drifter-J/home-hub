@@ -1,5 +1,5 @@
 import { newId, updateHub } from '@/shared/data/store'
-import type { HubData, MoneyEntry, Plan, Settings, Todo } from '@/shared/data/types'
+import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from '@/shared/data/types'
 import { undoChange } from '@/shared/data/undo'
 
 /**
@@ -56,6 +56,15 @@ export const saveMoney = (entry: NewEntry & Partial<Pick<MoneyEntry, 'id' | 'cre
   change((d) => ({ ...d, money: put(d.money, { id: newId(), createdAt: Date.now(), ...entry }) }), say, done)
 export const deleteMoney = (id: string, say: Say, done?: string) =>
   change((d) => ({ ...d, money: without(d.money, id) }), say, done)
+
+/** Adds a group, or changes the one that has this `id`. Returns its id, so the screen can show it. */
+export function saveGroup(group: Omit<Group, 'id' | 'createdAt'> & Partial<Group>, say: Say, done?: string): string {
+  const saved = { id: newId(), createdAt: Date.now(), ...group }
+  change((d) => ({ ...d, groups: put(d.groups, saved) }), say, done)
+  return saved.id
+}
+export const deleteGroup = (id: string, say: Say, done?: string) =>
+  change((d) => ({ ...d, groups: without(d.groups, id) }), say, done)
 
 export const savePlan = (plan: Omit<Plan, 'id'> & { id?: string }, say: Say, done?: string) =>
   change((d) => ({ ...d, plans: put(d.plans, { id: newId(), ...plan }) }), say, done)

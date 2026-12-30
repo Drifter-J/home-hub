@@ -16,7 +16,14 @@ describe('the shares of an expense being typed in', () => {
 
 describe('the split of a saved expense', () => {
   it('is the choice that gives the same shares again', () => {
-    const base = { kind: 'expense', id: 'a', createdAt: 1, date: '2026-12-28', title: 'Groceries' } as const
+    const base = {
+      kind: 'expense',
+      currency: 'GBP',
+      id: 'a',
+      createdAt: 1,
+      date: '2026-12-28',
+      title: 'Groceries',
+    } as const
     for (const pence of [1, 3841, 6200])
       for (const paidBy of ['meldee', 'jaye'] as const)
         for (const split of ['equal', 'full', 'amounts'] as const) {
@@ -31,6 +38,7 @@ describe('the split of a saved expense', () => {
 describe('a row of the list', () => {
   const expense: MoneyEntry = {
     kind: 'expense',
+    currency: 'GBP',
     id: 'a',
     createdAt: 1,
     date: '2026-12-28',

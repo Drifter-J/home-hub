@@ -1,5 +1,5 @@
 import { Calendar, CircleCheck, CreditCard, Ellipsis, House } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { setMe, signOut, useAuth, useMe } from '@/shared/data/store'
@@ -42,6 +42,8 @@ function WhoAreYou() {
 export default function PhoneApp() {
   const me = useMe()
   const [tab = ''] = useRoute()
+  /* Kept here so a look at another tab doesn't put Money back on Home. Opening the app does. */
+  const [moneyGroup, setMoneyGroup] = useState<string | undefined>()
   const auth = useAuth()
   // The one place the accent is set. It goes on the page itself, not on an element of ours,
   // because sheets are drawn outside the app's own element and need it too.
@@ -79,7 +81,7 @@ export default function PhoneApp() {
           {current === '' && <HomeScreen me={me} />}
           {current === 'calendar' && <CalendarScreen me={me} />}
           {current === 'todos' && <TodosScreen me={me} />}
-          {current === 'money' && <MoneyScreen me={me} />}
+          {current === 'money' && <MoneyScreen me={me} groupId={moneyGroup} onGroup={setMoneyGroup} />}
           {current === 'more' && <MoreScreen me={me} />}
         </ErrorBoundary>
       </main>

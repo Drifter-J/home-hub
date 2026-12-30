@@ -1,5 +1,5 @@
 import { effectFor, formatPence, owedInFull, splitEqually } from '@/shared/data/money'
-import type { Expense, MoneyEntry } from '@/shared/data/types'
+import type { Currency, Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso } from '@/shared/dates'
 import { otherPerson, ownerName, type Person } from '@/shared/people'
 
@@ -8,10 +8,11 @@ import { otherPerson, ownerName, type Person } from '@/shared/people'
 export type Split = 'equal' | 'full' | 'amounts'
 
 /** "Meldee owes you £19.20", from the point of view of the person holding the phone. */
-export function owes(pence: number, me: Person): string {
+export function owes(pence: number, me: Person, currency: Currency = 'GBP'): string {
   const other = ownerName[otherPerson(me)]
   if (pence === 0) return 'Nothing owed'
-  return pence > 0 ? `${other} owes you ${formatPence(pence)}` : `You owe ${other} ${formatPence(pence)}`
+  const amount = formatPence(pence, currency)
+  return pence > 0 ? `${other} owes you ${amount}` : `You owe ${other} ${amount}`
 }
 
 /** The small line over the balance. The figure under it says how much. */
@@ -48,6 +49,9 @@ export function splitOf({ pence, paidBy, shares }: Expense): Split {
   return owed === pence ? 'full' : 'amounts'
 }
 
+/** The entries of one group, or of Home when there is no id. */
+export const inGroup = (entries: MoneyEntry[], id: string | undefined) => entries.filter((entry) => entry.group === id)
+
 const lower = (text: string) => text.toLocaleLowerCase('en-GB')
 
 /** Whose entries to list, by who added them. */
@@ -77,7 +81,8 @@ export interface EntryWords {
 /** One row of the list, in words. */
 export function entryWords(entry: MoneyEntry, me: Person): EntryWords {
   const day = format(fromIso(entry.date), { weekday: 'short', day: 'numeric' })
-  const amount = formatPence(entry.pence)
+  const { currency } = entry
+  const amount = formatPence(entry.pence, currency)
   if (entry.kind === 'payment') {
     const title = `${ownerName[entry.from]} paid ${ownerName[otherPerson(entry.from)]}`
     return { payer: entry.from, title, detail: `Payment · ${day}`, amount }
@@ -87,7 +92,7 @@ export function entryWords(entry: MoneyEntry, me: Person): EntryWords {
     effect === 0
       ? 'Nothing owed'
       : effect > 0
-        ? `${ownerName[otherPerson(me)]} owes ${formatPence(effect)}`
-        : `You owe ${formatPence(effect)}`
+        ? `${ownerName[otherPerson(me)]} owes ${formatPence(effect, currency)}`
+        : `You owe ${formatPence(effect, currency)}`
   return { payer: entry.paidBy, title: entry.title, detail: `${ownerName[entry.paidBy]} paid · ${day}`, amount, share }
 }
