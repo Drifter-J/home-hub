@@ -227,7 +227,7 @@ export default function WallTest() {
         >
           <WallView now={health.now} />
           {panel && (
-            <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] rounded-3xl border-2 border-edge-strong bg-card p-10 text-[28px] shadow-2xl">
+            <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] z-10 rounded-3xl border-2 border-edge-strong bg-card p-10 text-[28px] shadow-2xl">
               <h2 className="mb-5 text-[40px] font-bold tracking-tight">Wall test</h2>
               <dl className="grid grid-cols-[300px_1fr] gap-y-2">
                 {facts.map(([k, v]) => (
