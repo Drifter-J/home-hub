@@ -78,7 +78,9 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
   })
 
   await step('Waking the wall', 'Choose how long the wall stays on after someone touches it.', async () => {
-    const wake = page.getByRole('group', { name: 'When someone wakes it, stay on for' })
+    const wake = page
+      .getByRole('region', { name: 'Wall screen' })
+      .getByRole('group', { name: 'When someone wakes it, stay on for' })
     await wake.getByRole('button', { name: '30 min' }).click()
     await expect(wake.getByRole('button', { name: '30 min' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('region', { name: 'Saving' })).toHaveText('Everything is savedOn this device only.')

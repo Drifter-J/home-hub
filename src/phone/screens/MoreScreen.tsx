@@ -1,5 +1,6 @@
 import { CloudAlert, CloudCheck, CloudUpload, Smartphone, Trash2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
@@ -43,7 +44,16 @@ function Account({ me, waiting }: { me: Person; waiting: number }) {
   )
 }
 
-function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: OnPeriod[]) => void }) {
+/** When the wall is on. `children` are its other settings, under the times. */
+function WallTimes({
+  times,
+  onChange,
+  children,
+}: {
+  times: OnPeriod[]
+  onChange: (times: OnPeriod[]) => void
+  children: ReactNode
+}) {
   const edit = (index: number, change: Partial<OnPeriod>) =>
     onChange(times.map((period, i) => (i === index ? { ...period, ...change } : period)))
 
@@ -86,6 +96,7 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
           Add time
         </Button>
       </ButtonRow>
+      {children}
     </Card>
   )
 }
@@ -129,16 +140,14 @@ export function MoreScreen({ me }: { me: Person }) {
             />
           </Card>
         )}
-        <WallTimes times={settings.wallTimes} onChange={(wallTimes) => saveSettings({ ...settings, wallTimes }, say)} />
-        <Card aria-label="Waking the wall">
+        <WallTimes times={settings.wallTimes} onChange={(wallTimes) => saveSettings({ ...settings, wallTimes }, say)}>
           <Segmented
-            heading
             label="When someone wakes it, stay on for"
             value={String(settings.wakeMinutes)}
             onChange={(value) => saveSettings({ ...settings, wakeMinutes: Number(value) }, say)}
             choices={WAKE_CHOICES.map((minutes) => ({ value: String(minutes), label: `${minutes} min` }))}
           />
-        </Card>
+        </WallTimes>
         {shared && <GoogleCalendar />}
         <SavingCard {...savingWords(shared, sync, me)} />
         <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
