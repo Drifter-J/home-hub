@@ -11,6 +11,8 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
+- `npm run storybook`: every part and design value on a page of its own, at http://localhost:6006
+- `npm run build:storybook`: the same as a built site, in `dist-storybook/`
 - `npm run format`: fix formatting
 - `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
 - `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
@@ -18,13 +20,15 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
-React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
+React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook, Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
 
 ## Where things go
 - `src/phone/`: the phone app. `src/wall/`: the wall. Neither imports from the other.
 - `src/shared/`: anything both use. `src/shared/data/store.ts` is the only place that knows where data is saved: Supabase, with a copy on the device and a queue for offline changes. Screens change data through `src/phone/actions.ts`.
 - `src/shared/live/`: weather and trains from the internet, and the wall's quote of the day from our own server function. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
+- `*.stories.tsx`: what a part looks like in each of its states, for Storybook. It sits beside the part. The app never loads one.
+- `.storybook/`: Storybook's setup.
 - `src/index.css`: every colour and shared design value.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.

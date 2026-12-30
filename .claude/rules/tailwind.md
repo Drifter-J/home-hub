@@ -127,5 +127,11 @@ One value per job, the same in every section.
 ## shadcn/ui
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.
 - Files in `src/components/ui/` are ours to edit, but keep edits small and commented so updates stay easy.
-- Check here for an existing part before building one.
+- Check here, and in Storybook (`npm run storybook`), for an existing part before building one.
 - A part added by shadcn imports `cn` from `"cn"`. Change that to `@/lib/utils`, which knows our text sizes.
+
+## Stories
+- Every part has a `*.stories.tsx` file beside it, with a story for each state: empty, filled, focused, disabled and open, where it has them.
+- A new part, or a new state of one, gets its story in the same commit.
+- Use only classes the app already uses, or they are added to the app's own CSS.
+- Colours, corners and shadows are read from `index.css`, so they need no story. A new text size is added to `src/shared/type.stories.tsx`.

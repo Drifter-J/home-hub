@@ -32,16 +32,24 @@
   "ignorePatterns": [
     "dist",
     "design",
-    "src/components/ui",
+    "src/components/ui/*",
+    "!src/components/ui/*.stories.tsx",
     "tests/browser",
     "tests/security",
     "dist-test",
     "dist-test-sync",
     "dist-test-shared",
+    "dist-storybook",
     "test-results",
     "/coverage"
   ],
   "overrides": [
+    {
+      "files": ["**/*.stories.tsx"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
     {
       "files": ["scripts/**"],
       "rules": {

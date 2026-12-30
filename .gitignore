@@ -31,6 +31,7 @@ dist-test
 /coverage
 dist-test-sync
 dist-test-shared
+dist-storybook
 test-results
 tutorials
 .wrangler
