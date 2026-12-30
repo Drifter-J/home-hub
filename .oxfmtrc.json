@@ -23,6 +23,7 @@
     "dist-test-sync",
     "dist-test-shared",
     "dist-storybook",
+    "test-results-looks",
     "test-results",
     "/coverage",
     ".wrangler",

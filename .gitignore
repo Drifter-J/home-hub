@@ -32,6 +32,9 @@ dist-test
 dist-test-sync
 dist-test-shared
 dist-storybook
+test-results-looks
+# What this computer drew. The shared ones, in tests/looks/pictures, are drawn by CI.
+/tests/looks/pictures-here
 test-results
 tutorials
 .wrangler

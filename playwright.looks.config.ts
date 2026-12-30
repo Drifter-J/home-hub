@@ -1,0 +1,37 @@
+import { defineConfig } from '@playwright/test'
+
+/** Its own port, apart from the flows' two. */
+const PORT = 4182
+
+/** The pictures in git are drawn by CI. A Mac draws letters slightly differently, so there it keeps its own. */
+const SHARED = process.platform === 'linux'
+
+/**
+ * A picture of every story, compared with the last one that was accepted. `npm run test:looks` builds Storybook first.
+ */
+export default defineConfig({
+  testDir: 'tests/looks',
+  /* Not inside `test-results`, which the flows empty when they start. */
+  outputDir: 'test-results-looks',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  snapshotPathTemplate: SHARED ? '{testDir}/pictures/{arg}{ext}' : '{testDir}/pictures-here/{arg}{ext}',
+  /* In CI a story with no picture fails, rather than passing with a new one nobody has looked at. */
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
+  expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixels: 0 } },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    timezoneId: 'Europe/London',
+    locale: 'en-GB',
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    contextOptions: { reducedMotion: 'reduce' },
+  },
+  webServer: {
+    command: `vite preview --outDir dist-storybook --bypass-lock --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: `http://127.0.0.1:${PORT}/iframe.html`,
+    reuseExistingServer: false,
+  },
+})
