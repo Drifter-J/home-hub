@@ -43,3 +43,21 @@ test('every picture has a story', () => {
 test('the app’s own headers stay out of Storybook', () => {
   expect(existsSync('dist-storybook/_headers')).toBe(false)
 })
+
+/* The pictures are taken with Reduce Motion on, which holds the numbers still, so they can't show this. */
+test('a number on the time wheel grows as it nears the middle', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/iframe.html?id=time-picker--single-open&viewMode=story')
+  const hours = page.getByRole('radiogroup', { name: 'Hour' })
+  /* 16 is one row below the chosen 15. */
+  const next = hours.getByText('16', { exact: true })
+  const scale = () => next.evaluate((number) => Number(getComputedStyle(number).scale))
+  await expect.poll(scale).toBeCloseTo(0.706, 1)
+  await hours.evaluate((wheel) => {
+    wheel.style.scrollSnapType = 'none'
+    wheel.scrollBy({ top: 24, behavior: 'instant' })
+  })
+  await expect.poll(scale).toBeCloseTo(0.853, 1)
+  expect(await scale()).toBeGreaterThan(0.8)
+  expect(await scale()).toBeLessThan(0.9)
+})

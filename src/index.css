@@ -122,6 +122,70 @@
   }
 }
 
+/*
+ * A number on the time wheel: every one is drawn at the size of the chosen one, 34px, and scaled down to 24px
+ * beside it and 16px further out. While the wheel turns, the scale and colour follow how near the number is to
+ * the middle, so it grows and shrinks under the finger and nothing jumps when the wheel stops. Browsers that
+ * can't tie an animation to a scroll ease between the three sizes instead, and with Reduce Motion they just change.
+ */
+@utility wheel-row {
+  view-timeline: --wheel-row block;
+}
+@utility wheel-number {
+  scale: 0.47;
+  color: var(--ink-quiet);
+  &[data-place='near'] {
+    scale: 0.706;
+  }
+  &[data-place='chosen'] {
+    scale: 1;
+    color: var(--ink);
+  }
+  &[data-off] {
+    color: var(--ink-off);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      scale 150ms ease-out,
+      color 150ms ease-out;
+    @supports (animation-timeline: view()) {
+      transition: none;
+      animation: wheel-size 1ms linear both;
+      animation-timeline: --wheel-row;
+      &:not([data-off]) {
+        animation-name: wheel-size, wheel-ink;
+      }
+    }
+  }
+}
+/* From coming into sight to leaving it, a row passes six row-heights: the middle is halfway, and each row a sixth. */
+@keyframes wheel-size {
+  0%,
+  16.667%,
+  83.333%,
+  100% {
+    scale: 0.47;
+  }
+  33.333%,
+  66.667% {
+    scale: 0.706;
+  }
+  50% {
+    scale: 1;
+  }
+}
+@keyframes wheel-ink {
+  0%,
+  33.333%,
+  66.667%,
+  100% {
+    color: var(--ink-quiet);
+  }
+  50% {
+    color: var(--ink);
+  }
+}
+
 @layer base {
   * {
     @apply border-edge;

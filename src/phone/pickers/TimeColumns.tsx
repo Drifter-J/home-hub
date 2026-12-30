@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type UIEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { cn } from '@/lib/utils'
 import { hourChoices, minuteChoices, nearestChoice, stepChoice, withHour, withMinute, type Choice } from './times'
 
 /** The height of one value, in pixels: `h-12`. The column shows five, and its padding lets the first and last reach the middle. */
@@ -10,12 +9,12 @@ const TELLS_REST = 'onscrollend' in window
 /** For the others: how long a column must be still before it is taken to have come to rest. */
 const SETTLE_MS = 120
 
-const NEAR = 'text-sheet font-medium text-ink-quiet'
-const FAR = 'text-base font-medium text-ink-quiet'
+/** How far a value is from the chosen one, in rows, for `wheel-number` in index.css. */
+const place = (rows: number) => (rows === 0 ? 'chosen' : rows === 1 ? 'near' : 'far')
 
 /**
  * One column of the time picker. It scrolls and snaps by CSS alone: nothing is stored while it moves, and the
- * value in the middle is taken once it has come to rest. Tapping a value or pressing an arrow key picks it too.
+ * value in the middle is taken once it has come to rest. The numbers' size and colour follow the scroll by CSS too. Tapping a value or pressing an arrow key picks it too.
  *
  * The chosen value is the one truth. The column glides to it whenever it changes, and that glide is a scroll like
  * any other, so only a scroll the person began (a finger, a wheel, a key) may choose a value when it ends. Taking
@@ -97,14 +96,15 @@ function Column({ label, choices, onPick }: { label: string; choices: Choice[]; 
           tabIndex={choice.chosen ? 0 : -1}
           onClick={() => onPick(choice.value)}
           onKeyDown={step}
-          className={cn(
-            'h-12 shrink-0 snap-center rounded-lg tabular-nums focus-ring-inside',
-            Math.abs(index - chosen) === 1 ? NEAR : FAR,
-            choice.off && 'text-ink-off',
-            choice.chosen && 'text-title font-bold text-ink',
-          )}
+          className="grid h-12 shrink-0 snap-center place-content-center rounded-lg focus-ring-inside wheel-row"
         >
-          {choice.label}
+          <span
+            data-place={place(Math.abs(index - chosen))}
+            data-off={choice.off || undefined}
+            className="wheel-number text-title font-semibold tabular-nums"
+          >
+            {choice.label}
+          </span>
         </button>
       ))}
     </div>

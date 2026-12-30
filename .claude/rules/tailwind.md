@@ -77,6 +77,7 @@ In classes these are `text-figure`, `text-title`, `text-sheet`, `text-base`, `te
 
 ## Motion
 - A press scales a button down a little, a sheet slides up with `ease-settle`, and a toast fades in.
+- The time wheel's numbers follow the scroll by CSS (`wheel-number` in `index.css`), so a size never jumps. Anything else that moves under a finger should do the same, never by state.
 - Every animation is switched off for Reduce Motion with `motion-reduce:` or `motion-safe:`.
 
 ## Spacing
