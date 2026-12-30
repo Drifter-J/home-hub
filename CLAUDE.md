@@ -19,7 +19,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
 - `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
-- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. It never applies migrations or publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
+- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations first; this command doesn't. Neither publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
 React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook, Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
@@ -40,7 +40,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `design/`: approved mockups. Match them. `design/refresh.html` is the main one for how screens look, with the component tiers. `design/todos.html` is the one for To-dos. `design/user-flows.html` is the one for which flows exist. `design/dotted-scenes.html` is the one for the wall's dotted scenes. They are references, not code to copy.
 
 ## Database
-- Every change to tables or rules is a new file in `supabase/migrations/`, applied with `npx supabase db push --remote --yes`. Never edit one that has been applied.
+- Every change to tables or rules is a new file in `supabase/migrations/`. CI applies it when it reaches `main`, before publishing the app, so the app that is already open must still work with it. By hand, only if CI can't: `npx supabase db push --remote --yes`. Never edit one that has been applied.
 - New tables are closed until a migration grants access and adds row rules. Then add checks for them to `tests/security/locks.mjs`.
 - Money is not in live updates: Supabase can't apply row rules to deleted rows, so their ids would reach the wall. Phones get Money when they load or come to the front. Keep it out.
 - An account can only take the role set as `home_role` in its app metadata, and each role is held by one account. Test accounts are added as members with `test: true`, which is how they can share a role with the real household.
