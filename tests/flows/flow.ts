@@ -226,13 +226,17 @@ export async function pickDate(field: Locator, date: string) {
 export async function swipeLeft(row: Locator) {
   const box = await row.boundingBox()
   if (!box) throw new Error('The row is not on the page')
-  const browser = await row.page().context().newCDPSession(row.page())
-  await browser.send('Input.synthesizeScrollGesture', {
-    x: Math.round(box.x + box.width * 0.7),
-    y: Math.round(box.y + box.height / 2),
-    xDistance: -120,
-    gestureSourceType: 'touch',
-  })
+  const page = row.page()
+  const browser = await page.context().newCDPSession(page)
+  const y = Math.round(box.y + box.height / 2)
+  const start = Math.round(box.x + box.width * 0.7)
+  /* The finger's own steps. Chrome can make up a whole swipe in one go, but on GitHub's computers it moves nothing. */
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start, y }] })
+  for (let moved = 10; moved <= 120; moved += 10) {
+    await browser.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start - moved, y }] })
+    await page.waitForTimeout(16)
+  }
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await browser.detach()
 }
 
