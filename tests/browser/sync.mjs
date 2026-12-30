@@ -102,7 +102,7 @@ try {
   await phone.signIn({ email: personLogin.email, password: 'wrong-password-123' })
   check('wrong password is refused politely', (await phone.until(() => phone.has('That email or password isn’t right.'))) >= 0)
   await phone.signIn(personLogin)
-  check('phone opens after signing in', (await phone.until(() => phone.has('Nothing due today'))) >= 0, await phone.text())
+  check('phone opens after signing in', (await phone.until(() => phone.has('Due today'))) >= 0, await phone.text())
 
   await wall.go('/wall?on=always&rotate=0')
   check('wall asks you to sign in', await wall.has('Sign in'))
@@ -137,7 +137,11 @@ try {
   await phone.click('Save')
   check('expense is in the database', (await phone.until(async () => ((await admin.from('money').select('id').eq('title', title('money'))).data ?? []).length === 1)) >= 0)
   await sleep(1500)
-  check('wall never shows money', !/£|38\.40/.test(await wall.text()) && !(await wall.has(title('money'))))
+  // The household's own plans are on the wall too, and one may have a pound sign in its name. So this looks for
+  // the test's own expense and its amounts.
+  const shown = await wall.text()
+  const money = [title('money'), '38.40', '£19.20'].filter((words) => shown.includes(words))
+  check('wall never shows money', money.length === 0, money.join(', '))
   check('wall holds no money in its saved copy', await wall.js(`JSON.parse(localStorage['hub-data-v1']).money.length===0`))
 
   // Signing in on a second device shows what is already there
