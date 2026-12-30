@@ -19,7 +19,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
 - `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
-- `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
+- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. It never applies migrations or publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
 React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook, Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
