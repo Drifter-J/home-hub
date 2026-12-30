@@ -1,4 +1,4 @@
-import { CloudAlert, CloudCheck, CloudUpload, Smartphone, X } from 'lucide-react'
+import { CloudAlert, CloudCheck, CloudUpload, Smartphone, Trash2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
@@ -69,7 +69,7 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
                 className="ml-auto text-ink-quiet"
                 onClick={() => onChange(times.filter((_, i) => i !== index))}
               >
-                <X aria-hidden="true" />
+                <Trash2 aria-hidden="true" />
               </Button>
             </li>
           ))}
