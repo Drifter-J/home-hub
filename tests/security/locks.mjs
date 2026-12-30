@@ -60,7 +60,7 @@ async function account(role, allowed = null) {
   return client
 }
 
-const todo = () => ({ id: id(), list: 'both', title: LABEL })
+const todo = () => ({ id: id(), list: 'shopping', title: LABEL })
 const expense = () => ({
   id: id(),
   kind: 'expense',
@@ -224,6 +224,15 @@ try {
       await person
         .from('todos')
         .insert({ ...todo(), list: 'everyone' })
+        .select(),
+    ),
+  )
+  check(
+    'the old Both list is refused',
+    refused(
+      await person
+        .from('todos')
+        .insert({ ...todo(), list: 'both' })
         .select(),
     ),
   )

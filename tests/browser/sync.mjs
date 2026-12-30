@@ -110,8 +110,9 @@ try {
   check('wall opens after signing in', (await wall.until(() => wall.has('East Acton'), 30000)) >= 0)
 
   // A to-do added on the phone reaches the wall
-  await phone.go('/#/todos/jaye')
-  await phone.type('New to-do', title('one'))
+  await phone.go('/#/todos')
+  await phone.click('Add to a list')
+  await phone.type('To-do', title('one'))
   await phone.enter()
   const took = await wall.until(() => wall.has(title('one')))
   check('to-do reaches the wall', took >= 0)
@@ -149,9 +150,10 @@ try {
   check('phone still shows the balance after a reload', (await phone.until(() => phone.has('£19.20'))) >= 0)
 
   // Offline: the change waits, then arrives
-  await phone.go('/#/todos/jaye')
+  await phone.go('/#/todos')
   await phone.offline(true)
-  await phone.type('New to-do', title('offline'))
+  await phone.click('Add to a list')
+  await phone.type('To-do', title('offline'))
   await phone.enter()
   check('offline to-do shows on the phone at once', await phone.has(title('offline')))
   await phone.go('/#/more')
@@ -164,7 +166,7 @@ try {
   check('phone says everything is saved', (await phone.until(() => phone.has('Everything is saved'), 10000)) >= 0)
 
   // Deleting
-  await phone.go('/#/todos/jaye')
+  await phone.go('/#/todos')
   await phone.click(title('offline'))
   await phone.click('Delete')
   check('deleting reaches the wall', (await wall.until(async () => !(await wall.has(title('offline'))))) >= 0)
