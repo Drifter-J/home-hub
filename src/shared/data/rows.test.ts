@@ -52,6 +52,33 @@ const payment: MoneyEntry = {
   createdAt: 1_799_999_000_000,
 }
 
+describe('the category of an expense', () => {
+  it('survives the trip to the database and back when someone chose it', () => {
+    const chosen: MoneyEntry = { ...expense, category: 'Dining out' }
+    expect(moneyFromRow(moneyToRow(chosen))).toEqual(chosen)
+  })
+  it('is empty in the database when it is only a guess, and for a payment', () => {
+    expect(moneyToRow(expense).category).toBeNull()
+    expect(moneyToRow(payment).category).toBeNull()
+  })
+  it('is only sent as empty when this phone had one, so it can’t wipe what the other phone chose', () => {
+    const sent = (was: MoneyEntry[], is: MoneyEntry[]) => {
+      const [change] = changesBetween({ ...EMPTY, money: was }, { ...EMPTY, money: is })
+      return change?.kind === 'save' ? change.row : null
+    }
+    const chosen: MoneyEntry = { ...expense, category: 'Bills' }
+    const dearer = { pence: 4000, shares: { meldee: 2000, jaye: 2000 } }
+    expect(sent([], [expense])).not.toHaveProperty('category')
+    expect(sent([], [payment])).not.toHaveProperty('category')
+    expect(sent([expense], [{ ...expense, ...dearer }])).not.toHaveProperty('category')
+    expect(sent([chosen], [{ ...chosen, ...dearer }])).toHaveProperty('category', 'Bills')
+    /* Undo of the choice. */
+    expect(sent([chosen], [expense])).toHaveProperty('category', null)
+  })
+  it('is dropped when it isn’t one we know, and the expense still shows', () =>
+    expect(moneyFromRow({ ...moneyToRow(expense), category: 'Travel' })).toEqual(expense))
+})
+
 describe('who added a money entry', () => {
   const members = [
     { user_id: 'u1', role: 'jaye' },

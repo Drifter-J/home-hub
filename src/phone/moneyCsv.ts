@@ -2,7 +2,7 @@ import { balanceFor, effectFor } from '@/shared/data/money'
 import type { MoneyEntry } from '@/shared/data/types'
 import type { IsoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName } from '@/shared/people'
-import { categoryOf } from './categories'
+import { categoryFor } from './categories'
 
 /** `1920` pence as `19.20`, with no pound sign or commas, so a spreadsheet reads it as a number. */
 const pounds = (pence: number) => (pence / 100).toFixed(2)
@@ -24,7 +24,7 @@ export function moneyCsv(entries: MoneyEntry[], today: IsoDate): string {
       const [title, category] =
         entry.kind === 'payment'
           ? [`${ownerName[entry.from]} paid ${ownerName[otherPerson(entry.from)]}`, 'Payment']
-          : [cell(entry.title), categoryOf(entry.title)]
+          : [cell(entry.title), categoryFor(entry)]
       const effects = PEOPLE.map((person) => pounds(effectFor(entry, person)))
       return [entry.date, title, category, pounds(entry.pence), 'GBP', ...effects].join(',')
     })

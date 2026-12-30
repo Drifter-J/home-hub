@@ -1,7 +1,12 @@
 import { otherPerson, type Person } from '@/shared/people'
-import type { Expense, MoneyEntry } from './types'
+import type { Category, Expense, MoneyEntry } from './types'
 
 /** All sums are in whole pence, so nothing is ever lost to rounding. */
+
+/** In the order they are offered. The database allows these and no others. */
+export const CATEGORIES: Category[] = ['Groceries', 'Dining out', 'Entertainment', 'Bills', 'Cleaning', 'Etc']
+
+export const isCategory = (value: unknown): value is Category => CATEGORIES.some((category) => category === value)
 
 /** Splits in half. An odd penny goes to the person who paid. */
 export function splitEqually(pence: number, paidBy: Person): Expense['shares'] {
