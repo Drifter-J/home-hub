@@ -22,7 +22,7 @@ import {
   Segmented,
 } from '../parts'
 import { DateField } from '../pickers/DateField'
-import { inputClass, listOwner, ownerBg, ownerBorder, ownerText } from '../styles'
+import { inputClass, listOwner, ownerBorder, ownerSelected, ownerText, selectedClass } from '../styles'
 import { dueSummary, todosSummary } from '../summary'
 import { useSay } from '../route'
 
@@ -68,7 +68,7 @@ export function TodoRow({
         type="button"
         onClick={tick}
         aria-label={open ? `Tick off ${todo.title}` : `Untick ${todo.title}`}
-        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60"
+        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full focus-ring active:opacity-60"
       >
         {open ? (
           <span className={cn('size-6.5 rounded-full border-2', ownerBorder[owner])} />
@@ -79,14 +79,7 @@ export function TodoRow({
         )}
       </button>
       {onOpen ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          className={cn(
-            wordsClass,
-            'rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
-          )}
-        >
+        <button type="button" onClick={onOpen} className={cn(wordsClass, 'rounded-md focus-ring active:opacity-60')}>
           {words}
         </button>
       ) : (
@@ -191,7 +184,7 @@ function AddTodo({ list, now }: { list: TodoList; now: Date }) {
               variant="tertiary"
               aria-pressed={when === choice}
               onClick={() => setWhen(choice)}
-              className={cn(when === choice && 'bg-ink font-bold text-page')}
+              className={cn(when === choice && selectedClass)}
             >
               {choice === 'None' ? 'No date' : choice}
             </Button>
@@ -226,10 +219,9 @@ function ListSwitcher({ view, counts }: { view: View; counts: Record<View, numbe
             href={`#/todos/${item}`}
             aria-current={chosen ? 'page' : undefined}
             className={cn(
-              'grid h-11 min-w-0 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
-              chosen && 'text-page',
-              /* A person's list takes their colour. Today belongs to nobody, so it is off-white. */
-              chosen && (item === 'today' ? 'bg-ink' : ownerBg[listOwner(item)]),
+              'grid h-11 min-w-0 place-content-center justify-items-center rounded-lg border border-transparent text-ink-quiet focus-ring active:opacity-60',
+              /* A person's list takes their colour. Today belongs to nobody, so it takes the accent. */
+              chosen && (item === 'today' ? selectedClass : ownerSelected[listOwner(item)]),
             )}
           >
             <span className={cn('text-badge font-semibold', chosen && 'font-bold')}>{viewName(item)}</span>{' '}

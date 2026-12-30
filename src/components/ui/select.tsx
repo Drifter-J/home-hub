@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 const Select = SelectPrimitive.Root
 const SelectValue = SelectPrimitive.Value
 
-/* Ours: drawn as a level-2 field, 44px high. See .claude/rules/tailwind.md. */
+/* Ours: drawn as a level-2 field, 44px high. While its list is open it has an accent edge and its arrow turns. See .claude/rules/tailwind.md. */
 function SelectTrigger({
   className,
   children,
@@ -17,13 +17,13 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-11 w-full items-center gap-3 rounded-lg border border-edge bg-page px-4 text-left text-base font-medium text-ink outline-none select-none focus-visible:border-ink active:opacity-80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-ink-quiet *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
+        "flex h-11 w-full items-center gap-3 rounded-lg border border-edge bg-page px-4 text-left text-base font-medium text-ink focus-ring select-none active:opacity-80 data-popup-open:border-accent disabled:pointer-events-none disabled:opacity-50 data-placeholder:font-normal data-placeholder:text-ink-quiet *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
         className
       )}
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon className="shrink-0 text-ink-quiet">
+      <SelectPrimitive.Icon className="shrink-0 text-ink-quiet transition-transform duration-150 data-popup-open:rotate-180 data-popup-open:text-accent motion-reduce:transition-none">
         <ChevronDownIcon className="size-5" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>

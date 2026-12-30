@@ -102,9 +102,29 @@
   --accent: var(--person-2);
 }
 
+/* The one way to show where the keyboard is: a solid ring just outside the part. A story marks its part
+   `data-focused`, so the ring is drawn there whatever the browser thinks has the focus. */
+@utility focus-ring {
+  outline: none;
+  &:focus-visible,
+  &[data-focused] {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+/* The same ring drawn inside, for a part whose edges are cut off by what it sits in. */
+@utility focus-ring-inside {
+  outline: none;
+  &:focus-visible,
+  &[data-focused] {
+    outline: 3px solid var(--ink);
+    outline-offset: -3px;
+  }
+}
+
 @layer base {
   * {
-    @apply border-edge outline-ink/50;
+    @apply border-edge;
   }
   body {
     @apply bg-page text-ink;

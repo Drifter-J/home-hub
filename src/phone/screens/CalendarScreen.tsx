@@ -20,7 +20,7 @@ import {
   type DayDots,
 } from '../calendar'
 import { Card, CardStack, ScreenTitle } from '../parts'
-import { cardClass, ownerBg, ownerDashed, ownerText, ownerTint } from '../styles'
+import { cardClass, ownerBg, ownerDashed, ownerText, ownerTint, selectedClass } from '../styles'
 import { calendarSummary } from '../summary'
 import { PlanSheet, type Draft } from './PlanSheet'
 
@@ -36,7 +36,7 @@ const dayWords = { weekday: 'long', day: 'numeric', month: 'long' } as const
 /** What every plan on the day shares: the owner's tint, or a dashed outline until everyone has accepted. */
 const planClass = (plan: Plan) =>
   cn(
-    'rounded-lg border text-left outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-70',
+    'rounded-lg border text-left focus-ring active:opacity-70',
     plan.tentative ? ownerDashed[plan.owner] : ownerTint[plan.owner],
   )
 
@@ -83,15 +83,15 @@ function WeekStrip({
               aria-label={format(date, dayWords)}
               aria-describedby={plans ? `plans-${iso}` : undefined}
               onClick={() => onPick(iso)}
-              className="group flex flex-col items-center gap-1 rounded-lg py-0.5 outline-none active:opacity-70"
+              className="flex flex-col items-center gap-1 rounded-lg py-0.5 focus-ring active:opacity-70"
             >
               <span className="text-badge font-medium text-ink-quiet">{format(date, { weekday: 'narrow' })}</span>
               <span
                 className={cn(
-                  'grid size-9.5 place-content-center rounded-full border border-transparent font-medium tabular-nums group-focus-visible:ring-3 group-focus-visible:ring-ink/50',
+                  'grid size-9.5 place-content-center rounded-full border border-transparent font-medium tabular-nums',
                   /* Today wears a ring, so it can be told from the chosen day by more than its colour. */
                   iso === today && 'border-edge-strong font-bold',
-                  iso === day && 'border-accent bg-accent font-bold text-page',
+                  iso === day && selectedClass,
                 )}
               >
                 {date.getDate()}
@@ -150,7 +150,7 @@ function DayPlans({
             type="button"
             aria-label={`Add a plan at ${clockFromMinutes(hour * 60)}`}
             onClick={() => onAdd(hour * 60)}
-            className="absolute inset-x-0 border-t border-edge pt-1 text-left align-top outline-none focus-visible:bg-fill active:bg-fill"
+            className="absolute inset-x-0 border-t border-edge pt-1 text-left align-top focus-ring-inside active:bg-fill"
             style={{ top: (hour - FIRST_HOUR) * HOUR, height: HOUR }}
           >
             <span className="block h-full text-badge text-ink-quiet tabular-nums">{clockFromMinutes(hour * 60)}</span>
@@ -260,7 +260,7 @@ export function CalendarScreen({ me }: { me: Person }) {
             {shared && (
               <a
                 href="#/more"
-                className="flex min-h-11 items-center font-semibold text-accent outline-none focus-visible:underline active:opacity-70"
+                className="flex min-h-11 items-center font-semibold text-accent focus-ring active:opacity-70"
               >
                 Connect it in More
               </a>

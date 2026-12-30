@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { format, fromIso, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { BottomSheet, ButtonRow } from '../parts'
-import { inputClass } from '../styles'
+import { inputClass, selectedClass } from '../styles'
 import { dateText, monthDays, nearName, shiftDay, shiftMonth } from './months'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -82,9 +82,9 @@ function DateSheet({
             /* The 1st sits under its weekday, and the rest follow it. */
             style={{ gridColumnStart: index === 0 ? blanks + 1 : 'auto' }}
             className={cn(
-              'grid size-11 place-content-center rounded-full border border-transparent text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80',
+              'grid size-11 place-content-center rounded-full border border-transparent text-base tabular-nums focus-ring active:opacity-80',
               day === today && 'border-edge-strong font-bold',
-              day === value && 'bg-ink font-bold text-page',
+              day === value && selectedClass,
             )}
           >
             {index + 1}

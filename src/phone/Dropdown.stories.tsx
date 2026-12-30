@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { focused } from '../../.storybook/focused'
 import { useState } from 'react'
 import { within } from 'storybook/test'
 import { BottomSheet, Dropdown } from './parts'
@@ -20,7 +21,7 @@ type Story = StoryObj<typeof meta>
 
 export const Empty: Story = {}
 export const Filled: Story = { args: { first: 'a' } }
-export const Focused: Story = { ...Filled, play: ({ canvas }) => canvas.getByRole('combobox').focus() }
+export const Focused: Story = { ...Filled, play: ({ canvas }) => focused(canvas.getByRole('combobox')) }
 export const Disabled: Story = { args: { first: 'a', disabled: true } }
 export const Open: Story = {
   ...Filled,

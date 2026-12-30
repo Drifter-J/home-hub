@@ -98,7 +98,7 @@ function Column({ label, choices, onPick }: { label: string; choices: Choice[]; 
           onClick={() => onPick(choice.value)}
           onKeyDown={step}
           className={cn(
-            'h-12 shrink-0 snap-center rounded-lg tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
+            'h-12 shrink-0 snap-center rounded-lg tabular-nums focus-ring-inside',
             Math.abs(index - chosen) === 1 ? NEAR : FAR,
             choice.off && 'text-ink-off',
             choice.chosen && 'text-title font-bold text-ink',

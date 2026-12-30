@@ -94,7 +94,7 @@ export default function PhoneApp() {
                 href={`#/${path}`}
                 aria-current={path === current ? 'page' : undefined}
                 className={cn(
-                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
+                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink-quiet focus-ring active:opacity-60',
                   path === current && 'bg-fill font-bold text-accent',
                 )}
               >

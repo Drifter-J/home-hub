@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
    .claude/rules/tailwind.md and design/refresh.html. A button is always one of these, and every one is 44px high
    with 12px corners. How wide it is comes from where it sits: see ButtonRow in src/phone/parts.tsx. */
 const buttonVariants = cva(
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent whitespace-nowrap transition-[scale,opacity] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80 disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-97 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent whitespace-nowrap transition-[scale,opacity] duration-150 select-none focus-ring active:opacity-80 disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-97 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
