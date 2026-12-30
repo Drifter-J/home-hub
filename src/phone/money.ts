@@ -48,6 +48,15 @@ export function splitOf({ pence, paidBy, shares }: Expense): Split {
   return owed === pence ? 'full' : 'amounts'
 }
 
+const lower = (text: string) => text.toLocaleLowerCase('en-GB')
+
+/** The entries to list. With something typed in the search, only expenses can match, as a payment has no name. */
+export function matching(entries: MoneyEntry[], search: string): MoneyEntry[] {
+  const wanted = lower(search.trim())
+  if (!wanted) return entries
+  return entries.filter((entry) => entry.kind === 'expense' && lower(entry.title).includes(wanted))
+}
+
 export interface EntryWords {
   /** Whose money it was: their colour and initial go in the row's circle. */
   payer: Person

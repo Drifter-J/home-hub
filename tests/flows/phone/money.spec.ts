@@ -259,6 +259,38 @@ test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
   })
 })
 
+test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
+  const expense = { kind: 'expense', createdAt: 1, pence: 1000, paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }
+  const money = [
+    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14' },
+    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12' },
+    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08' },
+    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 200 },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const main = page.getByRole('main')
+  const rows = main.getByRole('listitem')
+  const search = page.getByRole('searchbox', { name: 'Search by name' })
+
+  await step('Search by name', 'Type any part of the name. Matches from every month are listed.', async () => {
+    await expect(rows).toHaveCount(4)
+    await write(search, 'train')
+    await expect(rows).toHaveCount(2)
+    await expect(rows).toContainText(['Train tickets', 'Coach and train'])
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['January 2027', 'November 2026'])
+    /* Searching is only for looking: what is owed is still counted from everything. */
+    await expect(main.getByRole('region', { name: 'Balance' })).toContainText('£13.00')
+    await expectFitsPhone(page)
+  })
+
+  await step('No match', 'It says so when nothing has that name. Clear the search to see everything.', async () => {
+    await write(search, 'boiler')
+    await expect(main.getByText('Nothing matches.')).toBeVisible()
+    await write(search, '')
+    await expect(rows).toHaveCount(4)
+  })
+})
+
 test('pay back part of what is owed', async ({ page, step }) => {
   const shares = { meldee: 0, jaye: 3000 }
   const owed = { kind: 'expense', id: 'a', title: 'Gift', date: '2027-01-14', pence: 3000, paidBy: 'meldee', shares }

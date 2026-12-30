@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare, typedPence } from '@/shared/data/money'
@@ -7,7 +7,7 @@ import type { Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
-import { balanceLabel, entryWords, owes, sharesFor, splitOf, type Split } from '../money'
+import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type Split } from '../money'
 import { AvatarLink, BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
@@ -246,7 +246,10 @@ export function MoneyScreen({ me }: { me: Person }) {
   const [opened, setOpened] = useState<{ id: string; editing: boolean } | null>(null)
   const balance = balanceFor(money, me)
   const [shown, setShown] = useState(MONTHS_AT_A_TIME)
-  const months = byMonth(money)
+  const [search, setSearch] = useState('')
+  /* The letters show at once, and a long list catches up. */
+  const found = matching(money, useDeferredValue(search))
+  const months = byMonth(found)
   const open = money.find((e) => e.id === opened?.id)
   const editing = opened?.editing && open?.kind === 'expense' ? open : null
   const close = () => setOpened(null)
@@ -272,6 +275,21 @@ export function MoneyScreen({ me }: { me: Person }) {
         {money.length === 0 && (
           <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
         )}
+        {money.length > 0 && (
+          <Card aria-label="Find an expense">
+            <Field label="Search by name">
+              <input
+                type="search"
+                className={cn(inputClass, 'appearance-none')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                enterKeyHint="search"
+                placeholder="Groceries"
+              />
+            </Field>
+          </Card>
+        )}
+        {money.length > 0 && found.length === 0 && <Empty>Nothing matches.</Empty>}
         {months.slice(0, shown).map(([month, entries]) => (
           <section key={month} className="grid gap-2 pt-1">
             <h2 className="px-1 text-label font-semibold text-ink-quiet">
