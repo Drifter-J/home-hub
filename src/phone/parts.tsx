@@ -1,7 +1,8 @@
 import { X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import type { ComponentProps, ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
@@ -102,6 +103,48 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       {label}
       {children}
     </label>
+  )
+}
+
+/** A field that opens a list to pick one thing from. For two to four short choices, use `Segmented`: nothing is hidden. */
+export function Dropdown<T extends string>({
+  label,
+  choices,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  choices: { value: T; label: string; disabled?: boolean }[]
+  /** Null until something is picked. */
+  value: T | null
+  onChange: (value: T) => void
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="grid gap-1.5">
+      <span id={id} className="text-label font-semibold text-muted-foreground">
+        {label}
+      </span>
+      <Select
+        items={choices}
+        value={value}
+        onValueChange={(picked) => picked !== null && onChange(picked)}
+        disabled={disabled}
+      >
+        <SelectTrigger aria-labelledby={id}>
+          <SelectValue data-slot="select-value" placeholder="Choose one" />
+        </SelectTrigger>
+        <SelectContent>
+          {choices.map((choice) => (
+            <SelectItem key={choice.value} value={choice.value} disabled={choice.disabled}>
+              {choice.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   )
 }
 

@@ -98,7 +98,10 @@ describe('choosing calendars', () => {
     await press('Choose calendars')
     expect(says(/needs both calendars/)).toBe(true)
     expect(says(/Make changes to events/)).toBe(true)
-    expect(screen.getAllByRole('option', { name: 'Meldee (view only)' })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Meldee’s calendar' }))
+    await settle()
+    const viewOnly = screen.getByRole('option', { name: 'Meldee (view only)' })
+    expect(viewOnly.getAttribute('aria-disabled')).toBe('true')
   })
   it('stays open if the choice can’t be saved', async () => {
     await open(CONNECTED)

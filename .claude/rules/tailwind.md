@@ -38,6 +38,7 @@ Surfaces:
 - Level 0, page: the background.
 - Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
 - Level 2, field or well: back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.
+- A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. Its list opens under it, or above when there is no room: solid, 1px `border-input` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
 - No glass, blur or gradients. Surfaces are solid. (test)
 - Corners: `rounded-md` is 10px, `rounded-lg` 12px, `rounded-xl` 16px and `rounded-3xl` 24px.

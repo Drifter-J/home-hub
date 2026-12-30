@@ -4,10 +4,9 @@ import { canUse, type CalendarList } from '@/shared/data/google'
 import { chooseCalendars, disconnectGoogle, googleCalendars, googleConnectUrl, useGoogle } from '@/shared/data/store'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { Badge, BottomSheet, Card, CardHeading, Field } from '../parts'
+import { Badge, BottomSheet, Card, CardHeading, Dropdown } from '../parts'
 import { useSay } from '../route'
 import { googleWords } from '../settings'
-import { inputClass } from '../styles'
 
 type Picked = Record<Person, string>
 const NONE: Picked = { meldee: '', jaye: '' }
@@ -51,20 +50,17 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
         </p>
       )}
       {PEOPLE.map((person) => (
-        <Field key={person} label={`${ownerName[person]}’s calendar`}>
-          <select
-            className={inputClass}
-            value={picked[person]}
-            onChange={(e) => setPicked((old) => ({ ...old, [person]: e.target.value }))}
-          >
-            <option value="">Choose one</option>
-            {list.calendars.map((calendar) => (
-              <option key={calendar.id} value={calendar.id} disabled={!calendar.writable}>
-                {calendar.writable ? calendar.name : `${calendar.name} (view only)`}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Dropdown
+          key={person}
+          label={`${ownerName[person]}’s calendar`}
+          value={picked[person] || null}
+          onChange={(id) => setPicked((old) => ({ ...old, [person]: id }))}
+          choices={list.calendars.map(({ id, name, writable }) => ({
+            value: id,
+            label: writable ? name : `${name} (view only)`,
+            disabled: !writable,
+          }))}
+        />
       ))}
       {list.calendars.some((calendar) => !calendar.writable) && (
         <p className="text-label text-muted-foreground">

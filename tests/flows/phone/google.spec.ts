@@ -32,9 +32,14 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
   await step('Say whose calendar is whose', 'This decides each plan’s colour. You only do it once.', async () => {
     await page.getByRole('button', { name: 'Choose calendars' }).click()
     const save = page.getByRole('button', { name: 'Save' })
-    await page.getByLabel('Meldee’s calendar').selectOption('Meldee')
+    const choose = async (field: string, calendar: string) => {
+      await page.getByRole('combobox', { name: field }).click()
+      await page.getByRole('option', { name: calendar, exact: true }).click()
+      await expect(page.getByRole('combobox', { name: field })).toHaveText(calendar)
+    }
+    await choose('Meldee’s calendar', 'Meldee')
     await expect(save).toBeDisabled()
-    await page.getByLabel('Jaye’s calendar').selectOption('Jaye')
+    await choose('Jaye’s calendar', 'Jaye')
     await expectFitsPhone(page)
     await save.click()
     await expect(google.getByText(/^Up to date at \d\d:\d\d\.$/)).toBeVisible()
