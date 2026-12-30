@@ -49,7 +49,7 @@ Then change that pull request's target to `main` on GitHub before merging it.
 
 Merging a pull request publishes the app to Cloudflare by itself, once every check on `main` has passed. There is nothing to run.
 
-- It publishes only when the built app differs from the live one. A change to tests, stories, CI, scripts, migrations or the server functions publishes nothing, and neither does one to guides or mockups, which starts no checks at all.
+- It publishes only when the built app, or its Cloudflare setup in `wrangler.jsonc`, differs from the live one. A change to tests, stories, CI, scripts, migrations or the server functions publishes nothing, and neither does one to guides or mockups, which starts no checks at all.
 - If a check fails on `main`, the live app stays as it was.
 - To go back to an older version, open that commit's CI run on `main` and choose **Re-run all jobs**.
 - Migrations and the server functions are still done by hand. Apply a migration before merging the pull request that needs it. One marked as a breaking change goes on after the new app is published and open everywhere.

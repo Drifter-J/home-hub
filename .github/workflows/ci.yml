@@ -52,11 +52,12 @@ jobs:
             echo "::error::The built app doesn't hold the database's address, so it would save nothing online."
             exit 1
           fi
-      # One line that changes only when a file of the built app does. The job below compares it with the live app's.
+      # One line that changes only when a file of the built app does, or how Cloudflare is told to serve them.
+      # The job below compares it with the live app's.
       - name: Fingerprint the app
         if: ${{ github.event_name == 'push' }}
         working-directory: dist
-        run: find . -type f ! -name build.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > build.txt
+        run: find . ../wrangler.jsonc -type f ! -name build.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > build.txt
       - uses: actions/upload-artifact@v7
         if: ${{ github.event_name == 'push' }}
         with:
@@ -221,7 +222,8 @@ jobs:
           echo "[Watch the tutorials]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   # Publishes the app once a change is on main and every check on it has passed. It publishes only if the built app
-  # differs from the live one, so a change to tests, stories, CI or the database's files publishes nothing.
+  # or `wrangler.jsonc` differs from the live one's, so a change to tests, stories, CI or the database's files
+  # publishes nothing.
   # It is its own job so that the Cloudflare token is never held while the project's packages run.
   deploy:
     name: Publish the app
