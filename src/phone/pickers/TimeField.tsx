@@ -144,7 +144,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
 
 /**
  * One row that shows a start and an end as `19:00 → 20:30` with the length as a badge, and opens a sheet to change
- * both. In the sheet an end at or before the start can't be picked, and "How long" sets the end from the start.
+ * both. It has no edge of its own: it sits in a well, beside the rows it belongs with. In the sheet an end at or before the start can't be picked, and "How long" sets the end from the start.
  * Moving the start leaves the end alone, so the range can still come back with an end that isn't after its start.
  */
 export function TimeRangeField({
@@ -168,7 +168,7 @@ export function TimeRangeField({
         aria-haspopup="dialog"
         aria-label={`${label}, ${start} to ${end}`}
         onClick={() => setOpen(true)}
-        className={cn(inputClass, 'flex items-center gap-3 text-left font-semibold tabular-nums active:opacity-80')}
+        className="flex h-13 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80"
       >
         {start}
         <ArrowRight aria-hidden="true" className="size-5 text-muted-foreground" />

@@ -126,7 +126,7 @@ try {
   await phone.go('/#/calendar')
   await phone.click('Add a plan')
   await phone.type('Plan', title('plan'))
-  await phone.click('Save')
+  await phone.click('Save plan')
   check('plan reaches the wall', (await wall.until(() => wall.has(title('plan')))) >= 0)
 
   // Money is saved but never reaches the wall

@@ -1,152 +1,216 @@
-import { Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useAuth, useGoogle, useHub } from '@/shared/data/store'
 import type { Plan } from '@/shared/data/types'
 import { addDays, clockFromMinutes, format, fromIso, isoDate, minuteOfDay, type IsoDate } from '@/shared/dates'
 import { placePlans } from '@/shared/lanes'
-import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/shared/people'
+import type { Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { deletePlan, savePlan } from '../actions'
-import { BottomSheet, Field, ScreenTitle, Segmented } from '../parts'
-import { DateField } from '../pickers/DateField'
-import { TimeRangeField } from '../pickers/TimeField'
-import { inputClass, ownerBg, ownerTentative } from '../styles'
-import { useSay } from '../route'
+import {
+  blockText,
+  dotsByDay,
+  dotsText,
+  FIRST_HOUR,
+  isTimed,
+  LAST_HOUR,
+  onTimeline,
+  weekOf,
+  type DayDots,
+} from '../calendar'
+import { Card, ScreenTitle } from '../parts'
+import { cardClass, ownerBg, ownerDashed, ownerText, ownerTint } from '../styles'
+import { calendarSummary } from '../summary'
+import { PlanSheet, type Draft } from './PlanSheet'
 
-const HOUR = 52
-const FIRST_HOUR = 6
-const LAST_HOUR = 24
+/** The height of an hour, in pixels. */
+const HOUR = 50
+/** The space left between one plan and the next, in pixels. */
+const GAP = 4
 /** The latest a new plan is given as its end. */
 const LAST_MINUTE = 23 * 60 + 59
 const HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => i + FIRST_HOUR)
+const dayWords = { weekday: 'long', day: 'numeric', month: 'long' } as const
 
-/** Monday of the week that holds `date`. */
-const weekStart = (date: Date) => addDays(date, -((date.getDay() + 6) % 7))
+/** What every plan on the day shares: the owner's tint, or a dashed outline until everyone has accepted. */
+const planClass = (plan: Plan) =>
+  cn(
+    'rounded-lg border text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70',
+    plan.tentative ? ownerDashed[plan.owner] : ownerTint[plan.owner],
+  )
 
-type Draft = Omit<Plan, 'id'> & { id?: string }
-
-const TENTATIVE = 'Not accepted by everyone yet.'
-
-/** A plan the hub can't change: someone else's event, a private one, or one lasting several days. */
-function LockedPlan({ plan }: { plan: Draft }) {
-  const when = format(fromIso(plan.date), { weekday: 'long', day: 'numeric', month: 'long' })
+/** The chosen week: a row to change week, then its seven days with a dot for each of a day's plans. */
+function WeekStrip({
+  day,
+  today,
+  dots,
+  onPick,
+}: {
+  day: IsoDate
+  today: IsoDate
+  dots: Map<IsoDate, DayDots>
+  onPick: (day: IsoDate) => void
+}) {
+  const shift = (days: number) => onPick(isoDate(addDays(fromIso(day), days)))
   return (
-    <div className="grid gap-2">
-      <p>
-        {when}
-        {plan.start !== undefined && plan.end !== undefined
-          ? `, ${clockFromMinutes(plan.start)} to ${clockFromMinutes(plan.end)}`
-          : ', all day'}
-      </p>
-      <p className="text-muted-foreground">{ownerName[plan.owner]}</p>
-      {plan.tentative && <p className="text-muted-foreground">{TENTATIVE}</p>}
-      <p className="text-sm text-muted-foreground">
-        This one can only be changed in Google Calendar, because it is private, has other guests or lasts several days.
-      </p>
-    </div>
+    <Card aria-label="Week" className="grid gap-2 p-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <Button variant="tertiary" size="icon" aria-label="Previous week" onClick={() => shift(-7)}>
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+        {day === today ? (
+          <p className="text-label font-semibold text-muted-foreground">This week</p>
+        ) : (
+          <Button variant="quiet" onClick={() => onPick(today)}>
+            Back to today
+          </Button>
+        )}
+        <Button variant="tertiary" size="icon" aria-label="Next week" onClick={() => shift(7)}>
+          <ChevronRight aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="grid grid-cols-7">
+        {weekOf(day).map((iso) => {
+          const date = fromIso(iso)
+          const plans = dots.get(iso)
+          return (
+            <button
+              key={iso}
+              type="button"
+              aria-pressed={iso === day}
+              aria-current={iso === today ? 'date' : undefined}
+              aria-label={format(date, dayWords)}
+              aria-describedby={plans ? `plans-${iso}` : undefined}
+              onClick={() => onPick(iso)}
+              className="group flex flex-col items-center gap-1.25 rounded-lg py-0.5 outline-none active:opacity-70"
+            >
+              <span className="text-badge font-medium text-muted-foreground">
+                {format(date, { weekday: 'narrow' })}
+              </span>
+              <span
+                className={cn(
+                  'grid size-9.5 place-content-center rounded-full border border-transparent font-medium tabular-nums group-focus-visible:ring-3 group-focus-visible:ring-ring/50',
+                  /* Today wears a ring, so it can be told from the chosen day by more than its colour. */
+                  iso === today && 'border-input font-bold',
+                  iso === day && 'border-me bg-me font-bold text-primary-foreground',
+                )}
+              >
+                {date.getDate()}
+              </span>
+              <span id={`plans-${iso}`} className="flex h-1.25 gap-0.5">
+                {plans ? <span className="sr-only">{dotsText(plans)}</span> : null}
+                {plans?.dots.map((dot) => (
+                  <span key={dot.id} className={cn('size-1.25 rounded-full', ownerBg[dot.owner])} />
+                ))}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Card>
   )
 }
 
-function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: () => void }) {
-  const say = useSay()
-  const { id } = draft
-  const syncing = useGoogle()?.ready === true
-  const [title, setTitle] = useState(draft.title)
-  const [owner, setOwner] = useState<Owner>(draft.owner)
-  const [date, setDate] = useState(draft.date)
-  const [allDay, setAllDay] = useState(draft.start === undefined)
-  const [times, setTimes] = useState({ start: draft.start ?? 9 * 60, end: draft.end ?? 10 * 60 })
-  const endsAfter = times.end > times.start
-  /* A plan that is already in Google stays on its owner's calendar, so the other one is the guest. */
-  const invited = otherPerson(draft.google && draft.owner !== 'both' ? draft.owner : me)
-  const ready = title.trim() !== '' && (allDay || endsAfter)
-
-  const save = () => {
-    if (!ready) return
-    const plan: Draft = {
-      ...(id && { id }),
-      title: title.trim(),
-      owner,
-      date,
-      ...(draft.tentative && { tentative: draft.tentative }),
-      ...(draft.google && { google: draft.google }),
-      ...(!allDay && times),
-    }
-    savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
-    onClose()
-  }
-
+/** One day: its all-day plans, then every hour from 06:00 with the timed plans laid over them. */
+function DayPlans({
+  plans,
+  weekday,
+  nowMinute,
+  onOpen,
+  onAdd,
+}: {
+  plans: Plan[]
+  weekday: string
+  /** The minute of the day to draw the "now" line at. Leave it out on any day but today. */
+  nowMinute: number | undefined
+  onOpen: (plan: Plan) => void
+  onAdd: (start: number) => void
+}) {
+  const allDay = plans.filter((plan) => !isTimed(plan))
+  const placed = placePlans(onTimeline(plans.filter(isTimed)))
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save()
-      }}
-    >
-      <Field label="Plan">
-        <input
-          className={inputClass}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ramen night"
-        />
-      </Field>
-      {draft.google === 'repeat' ? (
-        <p className="text-sm text-muted-foreground">
-          {ownerName[owner]}. This plan repeats, and changes here are for this day only.
-        </p>
-      ) : (
-        <Segmented
-          label="Who"
-          value={owner}
-          onChange={setOwner}
-          choices={OWNERS.map((value) => ({ value, label: ownerName[value], owner: value }))}
-        />
-      )}
-      {draft.tentative && owner === draft.owner && <p className="text-sm text-muted-foreground">{TENTATIVE}</p>}
-      {syncing && owner === 'both' && draft.owner !== 'both' && (
-        <p className="text-sm text-muted-foreground">
-          {invited === me ? 'You get' : `${ownerName[invited]} gets`} a Google invitation. It shows as tentative until
-          it’s accepted.
-        </p>
-      )}
-      <Field label="Date">
-        <DateField label="Date" value={date} onChange={setDate} />
-      </Field>
-      <div className="flex min-h-11 items-center justify-between">
-        <span id="plan-all-day">All day</span>
-        <Switch aria-labelledby="plan-all-day" checked={allDay} onCheckedChange={setAllDay} />
-      </div>
-      {!allDay && (
-        <Field label="Time">
-          <TimeRangeField label="Time" value={times} onChange={setTimes} />
-        </Field>
-      )}
-      {!allDay && !endsAfter && <p className="text-sm text-muted-foreground">The end needs to be after the start.</p>}
-      <div className="flex gap-2">
-        {id && (
-          <Button
-            type="button"
-            variant="secondary"
+    <>
+      {allDay.map((plan) => (
+        <button
+          key={plan.id}
+          type="button"
+          onClick={() => onOpen(plan)}
+          className={cn(planClass(plan), 'flex min-h-11 items-center justify-between gap-3 px-3')}
+        >
+          <span className="truncate text-summary font-semibold">{plan.title}</span>
+          <span className={cn('shrink-0 text-badge', ownerText[plan.owner])}>
+            All day{plan.tentative && ', tentative'}
+          </span>
+        </button>
+      ))}
 
-            className="flex-1"
-            onClick={() => {
-              deletePlan(id, say, 'Plan deleted')
-              onClose()
-            }}
+      <section aria-label={`${weekday}’s plans`} className="relative mx-1" style={{ height: HOURS.length * HOUR }}>
+        {HOURS.map((hour) => (
+          <button
+            key={hour}
+            type="button"
+            aria-label={`Add a plan at ${clockFromMinutes(hour * 60)}`}
+            onClick={() => onAdd(hour * 60)}
+            className="absolute inset-x-0 border-t border-border pt-1 text-left align-top outline-none focus-visible:bg-muted active:bg-muted"
+            style={{ top: (hour - FIRST_HOUR) * HOUR, height: HOUR }}
           >
-            Delete
-          </Button>
+            <span className="block h-full text-badge text-muted-foreground tabular-nums">
+              {clockFromMinutes(hour * 60)}
+            </span>
+          </button>
+        ))}
+        <div className="pointer-events-none absolute inset-y-0 right-0 left-13">
+          {placed.map(({ plan, left, width, more }) => {
+            const { stored } = plan
+            const narrow = width < 1
+            /* Under an hour there is one line, so the time sits beside the title. */
+            const short = plan.end - plan.start < 1
+            return (
+              <button
+                key={`${stored.id}-${more ?? 0}`}
+                type="button"
+                onClick={() => onOpen(stored)}
+                className={cn(
+                  planClass(more ? { ...stored, tentative: undefined } : stored),
+                  'pointer-events-auto absolute flex overflow-hidden px-3',
+                  short || more ? 'items-center gap-2' : 'flex-col gap-px py-1.5',
+                  more && 'justify-center px-0',
+                )}
+                style={{
+                  top: (plan.start - FIRST_HOUR) * HOUR + GAP / 2,
+                  height: (plan.end - plan.start) * HOUR - GAP,
+                  left: `${left * 100}%`,
+                  /* The last plan across reaches the edge. The others leave a gap before the next. */
+                  width: `calc(${width * 100}% - ${left + width < 0.99 ? GAP : 0}px)`,
+                }}
+              >
+                <span className="truncate text-summary leading-4.5 font-semibold">
+                  {more ? `+${more}` : stored.title}
+                </span>
+                {!more && (
+                  <span className={cn('shrink-0 truncate text-badge tabular-nums', ownerText[stored.owner])}>
+                    {blockText(stored, narrow)}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        {nowMinute !== undefined && nowMinute >= FIRST_HOUR * 60 && (
+          <p
+            className="pointer-events-none absolute inset-x-0 flex -translate-y-1/2 items-center gap-1"
+            style={{ top: (nowMinute / 60 - FIRST_HOUR) * HOUR }}
+          >
+            <span className="rounded-md bg-me px-1.5 py-px text-badge font-bold text-primary-foreground tabular-nums">
+              <span className="sr-only">Now, </span>
+              {clockFromMinutes(nowMinute)}
+            </span>
+            <span className="h-0.5 flex-1 rounded-full bg-me" />
+          </p>
         )}
-        <Button type="submit" className="flex-1" disabled={!ready}>
-          Save
-        </Button>
-      </div>
-    </form>
+      </section>
+    </>
   )
 }
 
@@ -160,24 +224,10 @@ export function CalendarScreen({ me }: { me: Person }) {
   const [draft, setDraft] = useState<Draft | null>(null)
 
   const date = fromIso(day)
-  const monday = weekStart(date)
   const todays = plans.filter((p) => p.date === day)
-  const allDay = todays.filter((p) => p.start === undefined)
-  const timed = todays.flatMap((p) =>
-    p.start !== undefined && p.end !== undefined ? [{ ...p, start: p.start, end: p.end }] : [],
-  )
-  const placed = placePlans(
-    timed.map((p) => ({
-      stored: p,
-      title: p.title,
-      owner: p.owner,
-      start: Math.max(p.start / 60, FIRST_HOUR),
-      end: Math.max(p.end / 60, FIRST_HOUR + 0.5),
-    })),
-  )
-  const nowHour = minuteOfDay(now) / 60
+  const nowMinute = minuteOfDay(now)
   /* A new plan gets a time: the hour you tapped, the next hour today, or 9am on another day. */
-  const nextHour = day === today ? Math.min(Math.floor(nowHour) + 1, 23) * 60 : 9 * 60
+  const nextHour = day === today ? Math.min(Math.floor(nowMinute / 60) + 1, 23) * 60 : 9 * 60
   const fresh = (start = nextHour): Draft => ({
     title: '',
     owner: me,
@@ -189,6 +239,7 @@ export function CalendarScreen({ me }: { me: Person }) {
   return (
     <>
       <ScreenTitle
+        summary={calendarSummary(format(date, dayWords), todays.length)}
         action={
           <Button size="icon" aria-label="Add a plan" onClick={() => setDraft(fresh())}>
             <Plus aria-hidden="true" />
@@ -198,158 +249,31 @@ export function CalendarScreen({ me }: { me: Person }) {
         {format(date, { month: 'long' })}
       </ScreenTitle>
 
-      <div className="flex items-center">
-        <button
-          type="button"
-          aria-label="Previous week"
-          className="grid size-11 place-content-center text-muted-foreground active:opacity-60"
-          onClick={() => setDay(isoDate(addDays(date, -7)))}
-        >
-          ‹
-        </button>
-        <div className="grid flex-1 grid-cols-7">
-          {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) => {
-            const iso = isoDate(d)
-            return (
-              <button
-                key={iso}
-                type="button"
-                aria-pressed={iso === day}
-                aria-label={format(d, { weekday: 'long', day: 'numeric', month: 'long' })}
-                onClick={() => setDay(iso)}
-                className="grid min-h-13 place-items-center text-xs text-muted-foreground active:opacity-60"
+      <div className="flex flex-col gap-3.5">
+        <WeekStrip day={day} today={today} dots={dotsByDay(plans)} onPick={setDay} />
+        <DayPlans
+          plans={todays}
+          weekday={format(date, { weekday: 'long' })}
+          nowMinute={day === today ? nowMinute : undefined}
+          onOpen={setDraft}
+          onAdd={(start) => setDraft(fresh(start))}
+        />
+        {(!shared || (google && !google.ready)) && (
+          <p className={cn(cardClass, 'text-summary text-muted-foreground')}>
+            Google Calendar isn’t connected yet, so plans added here stay in the hub.
+            {shared && (
+              <a
+                href="#/more"
+                className="flex min-h-11 items-center font-semibold text-me outline-none focus-visible:underline active:opacity-70"
               >
-                {format(d, { weekday: 'narrow' })}
-                <span
-                  className={cn(
-                    'grid size-8 place-content-center rounded-full text-sm text-foreground',
-                    iso === today && 'bg-secondary font-bold',
-                    iso === day && 'bg-primary font-bold text-primary-foreground',
-                  )}
-                >
-                  {d.getDate()}
-                </span>
-                <span
-                  className={cn('size-1.5 rounded-full', plans.some((p) => p.date === iso) && 'bg-muted-foreground')}
-                />
-              </button>
-            )
-          })}
-        </div>
-        <button
-          type="button"
-          aria-label="Next week"
-          className="grid size-11 place-content-center text-muted-foreground active:opacity-60"
-          onClick={() => setDay(isoDate(addDays(date, 7)))}
-        >
-          ›
-        </button>
-      </div>
-      {day !== today && (
-        <button
-          type="button"
-          className="min-h-11 text-sm text-muted-foreground underline"
-          onClick={() => setDay(today)}
-        >
-          Back to today
-        </button>
-      )}
-
-      {allDay.length > 0 && (
-        <div className="flex items-start gap-2 py-2">
-          <span className="w-10 shrink-0 pt-2 text-xs text-muted-foreground">All day</span>
-          <div className="grid flex-1 gap-1">
-            {allDay.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setDraft(p)}
-                className={cn(
-                  'min-h-9 truncate rounded-md px-2 text-left text-sm font-semibold text-primary-foreground active:opacity-70',
-                  p.tentative ? ownerTentative[p.owner] : ownerBg[p.owner],
-                )}
-              >
-                {p.title}
-                {p.tentative && ' (tentative)'}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="relative mt-2 border-t border-border" style={{ height: HOURS.length * HOUR }}>
-        {HOURS.map((hour) => (
-          <button
-            key={hour}
-            type="button"
-            aria-label={`Add a plan at ${clockFromMinutes(hour * 60)}`}
-            onClick={() => setDraft(fresh(hour * 60))}
-            className="absolute inset-x-0 border-b border-border text-left active:bg-muted"
-            style={{ top: (hour - FIRST_HOUR) * HOUR, height: HOUR }}
-          >
-            <span className="absolute top-1 left-0 text-xs text-muted-foreground tabular-nums">
-              {clockFromMinutes(hour * 60)}
-            </span>
-          </button>
-        ))}
-        <div className="pointer-events-none absolute inset-y-0 right-0 left-11">
-          {placed.map(({ plan, left, width, more }) => {
-            const { stored } = plan
-            return (
-              <button
-                key={`${stored.id}-${more ?? 0}`}
-                type="button"
-                onClick={() => setDraft(stored)}
-                className={cn(
-                  'pointer-events-auto absolute overflow-hidden rounded-md border-2 border-background px-1.5 text-left text-sm leading-tight font-semibold text-primary-foreground active:opacity-70',
-                  stored.tentative && !more ? ownerTentative[stored.owner] : ownerBg[stored.owner],
-                )}
-                style={{
-                  top: (plan.start - FIRST_HOUR) * HOUR,
-                  height: (plan.end - plan.start) * HOUR,
-                  left: `${left * 100}%`,
-                  width: `${width * 100}%`,
-                }}
-              >
-                {more ? `+${more}` : stored.title}
-                {!more && (
-                  <span className="block text-xs font-normal">
-                    {clockFromMinutes(stored.start)}
-                    {stored.tentative && ' tentative'}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-        {day === today && nowHour >= FIRST_HOUR && (
-          <div
-            className="pointer-events-none absolute inset-x-0 border-t-2 border-foreground"
-            style={{ top: (nowHour - FIRST_HOUR) * HOUR }}
-          />
+                Connect it in More
+              </a>
+            )}
+          </p>
         )}
       </div>
-      {(!shared || (google && !google.ready)) && (
-        <p className="py-4 text-sm text-muted-foreground">
-          Google Calendar isn’t connected yet, so plans added here stay in the hub.
-          {shared && (
-            <a href="#/more" className="flex min-h-11 items-center underline">
-              Connect it in More
-            </a>
-          )}
-        </p>
-      )}
 
-      <BottomSheet
-        open={!!draft}
-        onClose={() => setDraft(null)}
-        title={!draft?.id ? 'New plan' : draft.google === 'locked' ? draft.title : 'Edit plan'}
-      >
-        {draft?.google === 'locked' && <LockedPlan plan={draft} />}
-        {draft && draft.google !== 'locked' && (
-          <PlanForm key={draft.id ?? `new-${draft.start}`} draft={draft} me={me} onClose={() => setDraft(null)} />
-        )}
-      </BottomSheet>
+      <PlanSheet draft={draft} me={me} onClose={() => setDraft(null)} />
     </>
   )
 }

@@ -42,8 +42,8 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
     /* Coming back to the app fetches the newest plans. */
     await page.reload()
     await tabs.getByRole('link', { name: 'Calendar' }).click()
-    await expect(page.getByRole('button', { name: 'Dentist 10:00' })).toBeVisible()
-    const invitation = page.getByRole('button', { name: 'Ramen night 12:00 tentative' })
+    await expect(page.getByRole('button', { name: /^Dentist\s*10:00/ })).toBeVisible()
+    const invitation = page.getByRole('button', { name: /^Ramen night\s*12:00 to 14:00 · Both · tentative$/ })
     await expect(invitation).toBeVisible()
   })
 
@@ -53,7 +53,7 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
     async () => {
       meldee.accept()
       await page.reload()
-      const accepted = page.getByRole('button', { name: 'Ramen night 12:00', exact: true })
+      const accepted = page.getByRole('button', { name: /^Ramen night\s*12:00 to 14:00 · Both$/ })
       await expect(accepted).toHaveCount(1)
       await expect(page.getByText('tentative')).toHaveCount(0)
     },
@@ -63,7 +63,7 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
     'Join someone’s plan',
     'Make Meldee’s plan one for both, and you are the one Google invites.',
     async () => {
-      await page.getByRole('button', { name: 'Dentist 10:00' }).click()
+      await page.getByRole('button', { name: /^Dentist\s*10:00/ }).click()
       await page.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Both' }).click()
       await expect(page.getByText(/^You get a Google invitation\./)).toBeVisible()
       await expectFitsPhone(page)
