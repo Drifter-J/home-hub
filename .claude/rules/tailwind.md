@@ -107,21 +107,22 @@ One value per job, the same in every section.
 - Every block is a level-1 card: `--card` with a 1px `--border` edge, 40px corners and 32px padding. A plan on the hour grid has 16px corners, a chip or badge 14px.
 - Under the date line come the calendar and the to-dos (300px wide), then one 200px row for each card below them: weather, trains and the quote. The top row takes the height that is left, so a card that is missing gives its space to the calendar's hour grid.
 - Spacing: 48px screen edge, 28px between cards, 32px between the groups in a card, 14px between the things in a group.
+- The quote card holds two lines at 38px beside its mark, or three at 26px. The quote's size follows its length, by `quoteLength` in `src/shared/live/quote.ts`, so that the longest the server sends, 110 characters, still fits. The credit sits in the bottom corner, and the card is left out when there is no quote.
 - A plan is tinted with its owner's colour by `color-mix` with `--card`: 16% for the fill, 45% for the edge, and the owner's colour itself for the time. Never a solid block of a person's colour.
 - Type, and no other sizes:
   - 132px: the temperature now.
   - 76px: the next train.
   - 46px: the date and the clock.
   - 44px: what to wear, and a paused card's heading.
-  - 38px: the quote.
+  - 38px: the quote, when it is 75 characters or fewer.
   - 34px: the trains after the next.
-  - 30px: temperatures later on, and a short message in place of a block.
-  - 26px: station names, details under a heading, and "min" beside the next train.
+  - 30px: temperatures later on, a short message in place of a block, and a quote of 76 to 90 characters.
+  - 26px: station names, details under a heading, "min" beside the next train, and a quote of 91 to 110 characters.
   - 24px: day names, to-dos and the quote's author.
   - 22px: plan titles and list headings.
   - 20px: chips, plans on the listed days, slot labels, destinations and line names.
   - 19px: hour marks.
-  - 18px: times, due dates, counts such as "+2 more", train status badges and plans that share a column.
+  - 18px: times, due dates, counts such as "+2 more", train status badges, plans that share a column, and the quote's credit.
 
 ## shadcn/ui
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.

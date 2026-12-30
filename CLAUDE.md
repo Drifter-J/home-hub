@@ -23,7 +23,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 ## Where things go
 - `src/phone/`: the phone app. `src/wall/`: the wall. Neither imports from the other.
 - `src/shared/`: anything both use. `src/shared/data/store.ts` is the only place that knows where data is saved: Supabase, with a copy on the device and a queue for offline changes. Screens change data through `src/phone/actions.ts`.
-- `src/shared/live/`: weather and trains from the internet. Always treat them as possibly missing or out of date.
+- `src/shared/live/`: weather and trains from the internet, and the wall's quote of the day from our own server function. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `src/index.css`: every colour and shared design value.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
@@ -54,6 +54,11 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - They can't filter by length, so the function asks again until a quote is 110 characters or fewer. If none is, it answers 502 and saves nothing.
 - The key is the function secret `API_NINJAS_KEY`. Never log it, or what they send back.
 - Wherever the quote is shown, show the credit "Quotes by API Ninjas" with it.
+- Only the wall shows it, as a card under the trains. The phone app never loads it.
+- The wall asks the function when it starts showing, and again a minute after midnight in London. Once it has the day's quote it doesn't ask again that day, even if it sleeps and wakes. A normal day costs one request.
+- After a request fails, the wall waits 30 minutes before the next. Every failed request can spend up to 5 of the calls above, so never shorten that wait.
+- With no quote for today, the card is left out and the calendar takes the room. Yesterday's quote is never shown.
+- The wall reaches the function only through `askQuote` in `store.ts`; `src/shared/live/quote.ts` checks the answer and holds the timing rules.
 - Published without Supabase's own sign-in check, like the Google functions, and checked in the function: any household role, the wall and test accounts included. Strangers and accounts with no role are refused.
 
 ## Always

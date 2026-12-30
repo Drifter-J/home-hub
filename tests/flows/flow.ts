@@ -226,3 +226,11 @@ export async function pickDate(field: Locator, date: string) {
 export async function expectFitsPhone(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
+
+/** The wall's cards that let something run past their edge. None may: there is no scrolling on the wall. */
+export const spillingCards = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.calendar,.todos,.weather,.trains,.quote')]
+      .filter((block) => block.scrollHeight > block.clientHeight + 1 || block.scrollWidth > block.clientWidth + 1)
+      .map((block) => block.className),
+  )

@@ -25,16 +25,59 @@ const plan = (letter: string, title: string, rest: object) => ({
   ...rest,
 })
 
-/** Signs Jaye in and answers everything the app asks. Google starts off not connected. */
-export async function signInJaye(context: BrowserContext) {
+/** Puts a signed-in account on the device, as if it had signed in before. `sub` is `{"sub":"<id>"}` in base64. */
+async function account(context: BrowserContext, id: 'jaye' | 'wall', sub: string) {
   const user = {
-    id: 'jaye',
+    id,
     aud: 'authenticated',
-    email: 'jaye@example.com',
+    email: `${id}@example.com`,
     app_metadata: {},
     user_metadata: {},
     created_at: '2027-01-01T00:00:00Z',
   }
+  await context.addInitScript(
+    ([signedIn, middle]) => {
+      const expires_at = Math.floor(Date.now() / 1000) + 86_400
+      /* An access token's middle part must be readable. */
+      const session = { access_token: `a.${middle}.c`, refresh_token: 'r', token_type: 'bearer', expires_at }
+      localStorage.setItem('sb-hub-auth-token', JSON.stringify({ ...session, expires_in: 86_400, user: signedIn }))
+    },
+    [user, sub] as const,
+  )
+  /* Live updates: joined, and silent. */
+  await context.routeWebSocket(/hub\.example\.test/, () => {})
+  return user
+}
+
+/** What the `quote` server function answers: a quote and its author, or nothing when it has none to give. */
+export interface QuoteReply {
+  quote: string
+  author: string
+}
+
+/**
+ * Signs the wall in, with an empty home, and answers its request for the quote of the day with `quote`.
+ * Call it after `serveLive`, which clears every earlier answer.
+ */
+export async function signInWall(context: BrowserContext, quote: QuoteReply | null) {
+  const user = await account(context, 'wall', 'eyJzdWIiOiJ3YWxsIn0')
+
+  await context.route(`${SERVER}/**`, async (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers })
+    const path = new URL(request.url()).pathname
+    if (path.endsWith('/members')) return json(route, { role: 'wall' })
+    if (path.endsWith('/settings')) return json(route, null)
+    if (path.startsWith('/auth/')) return json(route, user)
+    if (path.endsWith('/functions/v1/quote'))
+      return quote ? json(route, quote) : route.fulfill({ status: 502, json: { error: 'unavailable' }, headers })
+    return json(route, [])
+  })
+}
+
+/** Signs Jaye in and answers everything the app asks. Google starts off not connected. */
+export async function signInJaye(context: BrowserContext) {
+  const user = await account(context, 'jaye', 'eyJzdWIiOiJqYXllIn0')
   const status = {
     id: true,
     connected: false,
@@ -43,15 +86,6 @@ export async function signInJaye(context: BrowserContext) {
     problem: null as string | null,
   }
   let tentative = true
-
-  await context.addInitScript((signedIn) => {
-    const expires_at = Math.floor(Date.now() / 1000) + 86_400
-    /* An access token's middle part must be readable; `eyJzdWIiOiJqYXllIn0` says {"sub":"jaye"}. */
-    const session = { access_token: 'a.eyJzdWIiOiJqYXllIn0.c', refresh_token: 'r', token_type: 'bearer', expires_at }
-    localStorage.setItem('sb-hub-auth-token', JSON.stringify({ ...session, expires_in: 86_400, user: signedIn }))
-  }, user)
-  /* Live updates: joined, and silent. */
-  await context.routeWebSocket(/hub\.example\.test/, () => {})
 
   await context.route(`${SERVER}/**`, async (route) => {
     const request = route.request()

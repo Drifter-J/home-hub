@@ -1,4 +1,4 @@
-import { expect, openPhone, test, write } from '../flow.ts'
+import { expect, openPhone, spillingCards, test, write } from '../flow.ts'
 import { serveLive } from '../live.ts'
 
 /** A Thursday morning, so the day's plans and to-dos are the same on every run. */
@@ -97,12 +97,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     await expect(todos).toContainText('Clean the bathroom')
     await expect(calendar).toContainText('Ramen night')
     await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
-    const spilling = await page.evaluate(() =>
-      [...document.querySelectorAll('.calendar,.todos,.weather,.trains')]
-        .filter((block) => block.scrollHeight > block.clientHeight + 1 || block.scrollWidth > block.clientWidth + 1)
-        .map((block) => block.className),
-    )
-    expect(spilling).toEqual([])
+    expect(await spillingCards(page)).toEqual([])
   })
 })
 
