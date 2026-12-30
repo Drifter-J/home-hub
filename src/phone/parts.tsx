@@ -26,9 +26,9 @@ export function BottomSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-h-[92dvh] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-border-strong bg-card px-4 pt-2.5 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
+        className="mx-auto max-h-[92dvh] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-2.5 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
       >
-        <span aria-hidden="true" className="h-1 w-9 shrink-0 self-center rounded-full bg-input" />
+        <span aria-hidden="true" className="h-1 w-9 shrink-0 self-center rounded-full bg-edge-strong" />
         <div className="flex items-start justify-between gap-3">
           <div className="grid min-h-11 content-center gap-1">
             <SheetTitle className="text-sheet font-bold">{title}</SheetTitle>
@@ -67,12 +67,10 @@ export function Segmented<T extends string>({
 }) {
   return (
     <fieldset className="grid min-w-0">
-      <legend
-        className={heading ? 'mb-2.5 text-base font-semibold' : 'mb-1.5 text-label font-semibold text-muted-foreground'}
-      >
+      <legend className={heading ? 'mb-2.5 text-base font-semibold' : 'mb-1.5 text-label font-semibold text-ink-quiet'}>
         {label}
       </legend>
-      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-border-strong bg-background p-1">
+      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-edge bg-page p-1">
         {choices.map((choice) => {
           const chosen = choice.value === value
           return (
@@ -83,9 +81,9 @@ export function Segmented<T extends string>({
               onClick={() => onChange(choice.value)}
               className={cn(
                 buttonVariants({ variant: 'tertiary' }),
-                'min-w-0 bg-transparent px-1 text-muted-foreground',
-                chosen && 'font-bold text-primary-foreground',
-                chosen && (choice.owner ? ownerBg[choice.owner] : 'bg-primary'),
+                'min-w-0 bg-transparent px-1 text-ink-quiet',
+                chosen && 'font-bold text-page',
+                chosen && (choice.owner ? ownerBg[choice.owner] : 'bg-ink'),
               )}
             >
               {choice.label}
@@ -99,7 +97,7 @@ export function Segmented<T extends string>({
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1.5 text-label font-semibold text-muted-foreground">
+    <label className="grid gap-1.5 text-label font-semibold text-ink-quiet">
       {label}
       {children}
     </label>
@@ -124,7 +122,7 @@ export function Dropdown<T extends string>({
   const id = useId()
   return (
     <div className="grid gap-1.5">
-      <span id={id} className="text-label font-semibold text-muted-foreground">
+      <span id={id} className="text-label font-semibold text-ink-quiet">
         {label}
       </span>
       <Select
@@ -162,7 +160,7 @@ export function ScreenTitle({
     <header className="flex min-h-11 items-center justify-between gap-3 px-1 pb-5">
       <div className="grid min-w-0 gap-1">
         <h1 className="text-title font-bold">{children}</h1>
-        <p className="text-summary text-muted-foreground">{summary}</p>
+        <p className="text-summary text-ink-quiet">{summary}</p>
       </div>
       {action}
     </header>
@@ -187,7 +185,7 @@ export function Card({ className, ...props }: ComponentProps<'section'>) {
 
 /** The small grey name at the top of a card. */
 export const CardTitle = ({ children }: { children: ReactNode }) => (
-  <h2 className="text-label font-semibold text-muted-foreground">{children}</h2>
+  <h2 className="text-label font-semibold text-ink-quiet">{children}</h2>
 )
 
 /** The name of a card of settings, in primary text. Its explanation goes under it at 13px. */
@@ -196,23 +194,23 @@ export const CardHeading = ({ children }: { children: ReactNode }) => (
 )
 
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className={cn(cardClass, 'text-summary text-muted-foreground')}>{children}</p>
+  <p className={cn(cardClass, 'text-summary text-ink-quiet')}>{children}</p>
 )
 
 const badgeVariants = cva('inline-block shrink-0 rounded-md border-[1.5px] px-2 text-badge font-bold', {
   variants: {
     tone: {
-      plain: 'border-input',
-      quiet: 'border-input text-muted-foreground',
+      plain: 'border-edge-strong',
+      quiet: 'border-edge-strong text-ink-quiet',
       /* A plain fact about a row, such as the day a to-do is due. */
-      grey: 'border-border bg-border text-muted-foreground',
+      grey: 'border-edge bg-fill text-ink-quiet',
       /* One that should stand out without a colour of its own, such as a to-do that is late. */
-      solid: 'border-primary bg-primary text-primary-foreground',
+      solid: 'border-ink bg-ink text-page',
       /* Happening now, in the signed-in person's colour. */
-      me: 'border-me bg-me text-primary-foreground',
+      me: 'border-accent bg-accent text-page',
       /* Orange and red are for trains and nothing else. */
-      delay: 'border-delay bg-delay text-primary-foreground',
-      stop: 'border-stop bg-stop text-primary-foreground',
+      delay: 'border-delay bg-delay text-page',
+      stop: 'border-stop bg-stop text-page',
     },
   },
 })
@@ -230,5 +228,5 @@ export function Badge({
 
 /** A grey shape that stands where something is still loading. Give it a size. */
 export const Skeleton = ({ className }: { className: string }) => (
-  <span aria-hidden="true" className={cn('block rounded-md bg-border motion-safe:animate-pulse', className)} />
+  <span aria-hidden="true" className={cn('block rounded-md bg-fill motion-safe:animate-pulse', className)} />
 )

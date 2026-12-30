@@ -6,10 +6,13 @@ export const OWNERS: Owner[] = ['meldee', 'jaye', 'both']
 
 export const otherPerson = (person: Person): Person => (person === 'meldee' ? 'jaye' : 'meldee')
 
+/** Which of the numbered colours in `index.css` is whose. The design system knows people only by these numbers. */
+export const personNumber: Record<Person, number> = { meldee: 1, jaye: 2 }
+
 export const ownerColour: Record<Owner, string> = {
-  meldee: 'var(--meldee)',
-  jaye: 'var(--jaye)',
-  both: 'var(--both)',
+  meldee: 'var(--person-1)',
+  jaye: 'var(--person-2)',
+  both: 'var(--shared)',
 }
 
 export const ownerName: Record<Owner, string> = {

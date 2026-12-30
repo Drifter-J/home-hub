@@ -22,7 +22,7 @@ export const Scale: StoryObj = {
       {SCALE.map(({ size, job, sample }) => (
         <li key={size}>
           <p className={size}>{sample}</p>
-          <p className="text-label text-muted-foreground">
+          <p className="text-label text-ink-quiet">
             {size}: {job}
           </p>
         </li>

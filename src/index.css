@@ -6,35 +6,23 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-meldee: var(--meldee);
-  --color-jaye: var(--jaye);
-  --color-both: var(--both);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-fill: var(--fill);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-ink: var(--ink);
+  --color-ink-quiet: var(--ink-quiet);
+  --color-ink-off: var(--ink-off);
+  --color-accent: var(--accent);
+  --color-person-1: var(--person-1);
+  --color-person-2: var(--person-2);
+  --color-shared: var(--shared);
   --color-delay: var(--delay);
   --color-stop: var(--stop);
   --color-festive: var(--festive);
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --color-me: var(--me);
-  --color-border-strong: var(--border-strong);
-  --color-disabled: var(--disabled);
   /* Corners, one per tier: md is a chip or badge (10px), lg a tertiary button (12px),
      xl a primary button or field (16px), 3xl a card or sheet (24px). */
   --radius-sm: calc(var(--radius) * 0.6);
@@ -79,60 +67,47 @@
   /* Tells the browser the app is dark, so the parts it draws itself (date and time pickers,
      their small icons, scroll bars) come out light on dark too. */
   color-scheme: dark;
-  --background: #0b0d0f;
-  --foreground: #f8f8f2;
+  /* Surfaces, darkest first: the page, a card or sheet on it, and a grey fill on that. */
+  --page: #0b0d0f;
   --card: #14181c;
-  --card-foreground: #f8f8f2;
-  --popover: #171b20;
-  --popover-foreground: #f8f8f2;
-  --primary: #f8f8f2;
-  --primary-foreground: #0b0d0f;
-  --secondary: #252b32;
-  --secondary-foreground: #f8f8f2;
-  --muted: #1c2126;
-  --muted-foreground: #8fa3b8;
-  --accent: #252b32;
-  --accent-foreground: #f8f8f2;
-  --destructive: #f8f8f2;
-  --border: #20262c;
-  /* field, sheet and tab bar edges */
-  --border-strong: #2a3138;
-  --input: #3a434d;
+  --fill: #20262c;
+  /* Lines: every edge and hairline, and a stronger one for outlines that have to be found, such as a second button's. */
+  --edge: #2a3138;
+  --edge-strong: #3a434d;
+  /* Words. Named ink because `text-` already starts the text sizes. On a coloured fill, words are the page colour. */
+  --ink: #f8f8f2;
+  --ink-quiet: #8fa3b8;
   /* a choice that can't be picked */
-  --disabled: #4a5560;
-  --ring: #f8f8f2;
+  --ink-off: #4a5560;
   --radius: 0.75rem;
 
-  /* people */
-  --meldee: #ff80bf;
-  --jaye: #80ffea;
-  --both: #9580ff;
-  /* The accent: the signed-in person's colour. Off-white until the phone app says who that is.
-     The wall never sets it. */
-  --me: var(--primary);
+  /* People, by number. Whose is whose is in src/shared/people.ts and nowhere else. */
+  --person-1: #ff80bf;
+  --person-2: #80ffea;
+  --shared: #9580ff;
+  /* The signed-in person's colour. Off-white until the phone app says who that is. The wall never sets it. */
+  --accent: var(--ink);
   /* trains only */
   --delay: #ffca80;
   --stop: #ff5555;
-  /* plans that are over */
-  --past-text: #d5dbe0;
   /* themes only */
   --festive: #e3c98f;
 }
 
 /* Set by the phone app on the page itself, so sheets drawn outside the app's own element get it too. */
-:root[data-me='meldee'] {
-  --me: var(--meldee);
+:root[data-person='1'] {
+  --accent: var(--person-1);
 }
-:root[data-me='jaye'] {
-  --me: var(--jaye);
+:root[data-person='2'] {
+  --accent: var(--person-2);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-edge outline-ink/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-page text-ink;
   }
   html {
     @apply font-sans;

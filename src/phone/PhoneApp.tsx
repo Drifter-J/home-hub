@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { setMe, signOut, useAuth, useMe } from '@/shared/data/store'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
 import { FrontPage } from '@/shared/FrontPage'
-import { PEOPLE, ownerName } from '@/shared/people'
+import { PEOPLE, ownerName, personNumber } from '@/shared/people'
 import { ownerBg } from './styles'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { HomeScreen } from './screens/HomeScreen'
@@ -47,9 +47,9 @@ export default function PhoneApp() {
   // because sheets are drawn outside the app's own element and need it too.
   useEffect(() => {
     if (!me) return
-    document.documentElement.dataset.me = me
+    document.documentElement.dataset.person = String(personNumber[me])
     return () => {
-      delete document.documentElement.dataset.me
+      delete document.documentElement.dataset.person
     }
   }, [me])
   if (!me && auth.status === 'ready')
@@ -74,9 +74,7 @@ export default function PhoneApp() {
       <main className="mx-auto min-h-dvh max-w-md px-4 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         <ErrorBoundary
           key={current}
-          fallback={
-            <p className="py-10 text-muted-foreground">This screen hit a problem. It will try again in a minute.</p>
-          }
+          fallback={<p className="py-10 text-ink-quiet">This screen hit a problem. It will try again in a minute.</p>}
         >
           {current === '' && <HomeScreen me={me} />}
           {current === 'calendar' && <CalendarScreen me={me} />}
@@ -89,15 +87,15 @@ export default function PhoneApp() {
         aria-label="Main"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
       >
-        <ul className="pointer-events-auto flex h-16 items-center rounded-full border border-border-strong bg-popover px-1.5 shadow-float">
+        <ul className="pointer-events-auto flex h-16 items-center rounded-full border border-edge bg-card px-1.5 shadow-float">
           {TABS.map(({ path, label, Icon }) => (
             <li key={path} className="min-w-0 flex-1">
               <a
                 href={`#/${path}`}
                 aria-current={path === current ? 'page' : undefined}
                 className={cn(
-                  'flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-tab font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60',
-                  path === current && 'bg-secondary font-bold text-me',
+                  'flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-tab font-medium text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
+                  path === current && 'bg-fill font-bold text-accent',
                 )}
               >
                 <Icon aria-hidden="true" className="size-5.5" />

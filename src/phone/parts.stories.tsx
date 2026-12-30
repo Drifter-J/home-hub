@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { OWNERS, ownerName, type Owner } from '@/shared/people'
+import { OWNERS, ownerName, PEOPLE, type Owner } from '@/shared/people'
 import {
   AvatarLink,
   Badge,
@@ -105,7 +105,7 @@ export const Cards: StoryObj = {
       </Card>
       <Card>
         <CardHeading>Wall screen</CardHeading>
-        <p className="text-label text-muted-foreground">On at these times.</p>
+        <p className="text-label text-ink-quiet">On at these times.</p>
         <div className={wellClass}>
           <p className="flex h-13 items-center">A row in a well</p>
         </div>
@@ -117,7 +117,12 @@ export const Cards: StoryObj = {
 
 export const ScreenHeader: StoryObj = {
   render: () => (
-    <ScreenTitle summary="Two plans today" action={<AvatarLink me="jaye" />}>
+    <ScreenTitle
+      summary="Two plans today"
+      action={PEOPLE.slice(-1).map((person) => (
+        <AvatarLink key={person} me={person} />
+      ))}
+    >
       Home
     </ScreenTitle>
   ),

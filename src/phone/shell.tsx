@@ -34,7 +34,7 @@ export function Toasts({ children }: { children: ReactNode }) {
         {message && (
           <div
             key={message.id}
-            className="pointer-events-auto flex min-h-13 animate-in items-center justify-between gap-3 rounded-3xl border border-border-strong bg-card py-1 pr-1 pl-4 shadow-float duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+            className="pointer-events-auto flex min-h-13 animate-in items-center justify-between gap-3 rounded-3xl border border-edge bg-card py-1 pr-1 pl-4 shadow-float duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
           >
             <span>{message.text}</span>
             {message.undo && (

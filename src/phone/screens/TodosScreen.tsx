@@ -38,9 +38,7 @@ export function TodoRow({
   }
   const words = (
     <>
-      <span className={cn('min-w-0 flex-1 wrap-anywhere', !open && 'text-muted-foreground line-through')}>
-        {todo.title}
-      </span>
+      <span className={cn('min-w-0 flex-1 wrap-anywhere', !open && 'text-ink-quiet line-through')}>{todo.title}</span>
       {showList && <span className={cn('text-label font-semibold', ownerText[owner])}>{listName[todo.list]}</span>}
       {due && <Badge tone={due.late ? 'solid' : 'grey'}>{due.text}</Badge>}
     </>
@@ -50,7 +48,7 @@ export function TodoRow({
     /* A finished one fades in crossed out, unless Reduce Motion is on. */
     <li
       className={cn(
-        'flex items-center gap-0.75 border-b border-border last:border-b-0',
+        'flex items-center gap-0.75 border-b border-edge last:border-b-0',
         !open && 'fade-in motion-safe:animate-in',
       )}
     >
@@ -59,12 +57,12 @@ export function TodoRow({
         type="button"
         onClick={tick}
         aria-label={open ? `Tick off ${todo.title}` : `Untick ${todo.title}`}
-        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60"
+        className="-ml-2.25 grid size-11 shrink-0 place-content-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60"
       >
         {open ? (
           <span className={cn('size-6.5 rounded-full border-2', ownerBorder[owner])} />
         ) : (
-          <span className="grid size-6.5 place-content-center rounded-full bg-input">
+          <span className="grid size-6.5 place-content-center rounded-full bg-edge-strong">
             <Check aria-hidden="true" strokeWidth={3} className="size-3.5" />
           </span>
         )}
@@ -75,7 +73,7 @@ export function TodoRow({
           onClick={onOpen}
           className={cn(
             wordsClass,
-            'rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60',
+            'rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
           )}
         >
           {words}
@@ -185,7 +183,7 @@ function AddTodo({ list, now }: { list: TodoList; now: Date }) {
               variant="tertiary"
               aria-pressed={when === choice}
               onClick={() => setWhen(choice)}
-              className={cn('flex-1 px-0', when === choice && 'bg-primary font-bold text-primary-foreground')}
+              className={cn('flex-1 px-0', when === choice && 'bg-ink font-bold text-page')}
             >
               {choice === 'None' ? 'No date' : choice}
             </Button>
@@ -211,7 +209,7 @@ const EMPTY: Record<'today' | 'shopping' | 'list', string> = {
  */
 function ListSwitcher({ view, counts }: { view: View; counts: Record<View, number> }) {
   return (
-    <nav aria-label="Lists" className="grid grid-cols-5 gap-1 rounded-xl border border-border bg-card p-1">
+    <nav aria-label="Lists" className="grid grid-cols-5 gap-1 rounded-xl border border-edge bg-card p-1">
       {VIEWS.map((item) => {
         const chosen = item === view
         return (
@@ -220,10 +218,10 @@ function ListSwitcher({ view, counts }: { view: View; counts: Record<View, numbe
             href={`#/todos/${item}`}
             aria-current={chosen ? 'page' : undefined}
             className={cn(
-              'grid h-13 min-w-0 place-content-center justify-items-center rounded-lg text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60',
-              chosen && 'text-primary-foreground',
+              'grid h-13 min-w-0 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
+              chosen && 'text-page',
               /* A person's list takes their colour. Today belongs to nobody, so it is off-white. */
-              chosen && (item === 'today' ? 'bg-primary' : ownerBg[listOwner(item)]),
+              chosen && (item === 'today' ? 'bg-ink' : ownerBg[listOwner(item)]),
             )}
           >
             <span className={cn('text-badge font-semibold', chosen && 'font-bold')}>{viewName(item)}</span>{' '}
@@ -259,7 +257,7 @@ function ListPage({ view, todos, now }: { view: View; todos: Todo[]; now: Date }
       )}
       {done.length > 0 && (
         <div className="grid gap-1.5">
-          <h2 id={doneTitle} className="px-1 pt-1 text-label font-semibold text-muted-foreground">
+          <h2 id={doneTitle} className="px-1 pt-1 text-label font-semibold text-ink-quiet">
             Done today · {done.length}
           </h2>
           <Card aria-labelledby={doneTitle} className="py-1">

@@ -36,7 +36,7 @@ const dayWords = { weekday: 'long', day: 'numeric', month: 'long' } as const
 /** What every plan on the day shares: the owner's tint, or a dashed outline until everyone has accepted. */
 const planClass = (plan: Plan) =>
   cn(
-    'rounded-lg border text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70',
+    'rounded-lg border text-left outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-70',
     plan.tentative ? ownerDashed[plan.owner] : ownerTint[plan.owner],
   )
 
@@ -60,7 +60,7 @@ function WeekStrip({
           <ChevronLeft aria-hidden="true" />
         </Button>
         {day === today ? (
-          <p className="text-label font-semibold text-muted-foreground">This week</p>
+          <p className="text-label font-semibold text-ink-quiet">This week</p>
         ) : (
           <Button variant="quiet" onClick={() => onPick(today)}>
             Back to today
@@ -85,15 +85,13 @@ function WeekStrip({
               onClick={() => onPick(iso)}
               className="group flex flex-col items-center gap-1.25 rounded-lg py-0.5 outline-none active:opacity-70"
             >
-              <span className="text-badge font-medium text-muted-foreground">
-                {format(date, { weekday: 'narrow' })}
-              </span>
+              <span className="text-badge font-medium text-ink-quiet">{format(date, { weekday: 'narrow' })}</span>
               <span
                 className={cn(
-                  'grid size-9.5 place-content-center rounded-full border border-transparent font-medium tabular-nums group-focus-visible:ring-3 group-focus-visible:ring-ring/50',
+                  'grid size-9.5 place-content-center rounded-full border border-transparent font-medium tabular-nums group-focus-visible:ring-3 group-focus-visible:ring-ink/50',
                   /* Today wears a ring, so it can be told from the chosen day by more than its colour. */
-                  iso === today && 'border-input font-bold',
-                  iso === day && 'border-me bg-me font-bold text-primary-foreground',
+                  iso === today && 'border-edge-strong font-bold',
+                  iso === day && 'border-accent bg-accent font-bold text-page',
                 )}
               >
                 {date.getDate()}
@@ -152,12 +150,10 @@ function DayPlans({
             type="button"
             aria-label={`Add a plan at ${clockFromMinutes(hour * 60)}`}
             onClick={() => onAdd(hour * 60)}
-            className="absolute inset-x-0 border-t border-border pt-1 text-left align-top outline-none focus-visible:bg-muted active:bg-muted"
+            className="absolute inset-x-0 border-t border-edge pt-1 text-left align-top outline-none focus-visible:bg-fill active:bg-fill"
             style={{ top: (hour - FIRST_HOUR) * HOUR, height: HOUR }}
           >
-            <span className="block h-full text-badge text-muted-foreground tabular-nums">
-              {clockFromMinutes(hour * 60)}
-            </span>
+            <span className="block h-full text-badge text-ink-quiet tabular-nums">{clockFromMinutes(hour * 60)}</span>
           </button>
         ))}
         <div className="pointer-events-none absolute inset-y-0 right-0 left-13">
@@ -202,11 +198,11 @@ function DayPlans({
             className="pointer-events-none absolute inset-x-0 flex -translate-y-1/2 items-center gap-1"
             style={{ top: (nowMinute / 60 - FIRST_HOUR) * HOUR }}
           >
-            <span className="rounded-md bg-me px-1.5 py-px text-badge font-bold text-primary-foreground tabular-nums">
+            <span className="rounded-md bg-accent px-1.5 py-px text-badge font-bold text-page tabular-nums">
               <span className="sr-only">Now, </span>
               {clockFromMinutes(nowMinute)}
             </span>
-            <span className="h-0.5 flex-1 rounded-full bg-me" />
+            <span className="h-0.5 flex-1 rounded-full bg-accent" />
           </p>
         )}
       </section>
@@ -259,12 +255,12 @@ export function CalendarScreen({ me }: { me: Person }) {
           onAdd={(start) => setDraft(fresh(start))}
         />
         {(!shared || (google && !google.ready)) && (
-          <p className={cn(cardClass, 'text-summary text-muted-foreground')}>
+          <p className={cn(cardClass, 'text-summary text-ink-quiet')}>
             Google Calendar isn’t connected yet, so plans added here stay in the hub.
             {shared && (
               <a
                 href="#/more"
-                className="flex min-h-11 items-center font-semibold text-me outline-none focus-visible:underline active:opacity-70"
+                className="flex min-h-11 items-center font-semibold text-accent outline-none focus-visible:underline active:opacity-70"
               >
                 Connect it in More
               </a>

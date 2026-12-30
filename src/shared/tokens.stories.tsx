@@ -17,9 +17,9 @@ export const Colours: StoryObj = {
     <ul className="grid grid-cols-2 gap-3">
       {COLOURS.map(({ name, value }) => (
         <li key={name} className="grid gap-1.5">
-          <span className="h-13 rounded-xl border border-border-strong" style={{ backgroundColor: `var(--${name})` }} />
+          <span className="h-13 rounded-xl border border-edge" style={{ backgroundColor: `var(--${name})` }} />
           <span className="text-label font-semibold">{name}</span>
-          <span className="text-badge text-muted-foreground">{value}</span>
+          <span className="text-badge text-ink-quiet">{value}</span>
         </li>
       ))}
     </ul>
@@ -31,7 +31,7 @@ export const Corners: StoryObj = {
     <ul className="grid grid-cols-2 gap-3">
       {themeValues('radius').map(({ name, value }) => (
         <li key={name} className="grid gap-1.5">
-          <span className="h-15 border border-input bg-card" style={{ borderRadius: value }} />
+          <span className="h-15 border border-edge-strong bg-card" style={{ borderRadius: value }} />
           <span className="text-label font-semibold">{name}</span>
         </li>
       ))}
@@ -43,7 +43,7 @@ export const Shadows: StoryObj = {
   render: () => (
     <ul className="grid gap-3.5 py-2">
       {themeValues('shadow').map(({ name, value }) => (
-        <li key={name} className="rounded-3xl border border-border-strong bg-card p-4" style={{ boxShadow: value }}>
+        <li key={name} className="rounded-3xl border border-edge bg-card p-4" style={{ boxShadow: value }}>
           {name}
         </li>
       ))}

@@ -2,35 +2,39 @@ import type { TodoList } from '@/shared/data/types'
 import type { Owner } from '@/shared/people'
 
 /** Whole class names, so Tailwind can find them. */
-export const ownerText: Record<Owner, string> = { meldee: 'text-meldee', jaye: 'text-jaye', both: 'text-both' }
-export const ownerBg: Record<Owner, string> = { meldee: 'bg-meldee', jaye: 'bg-jaye', both: 'bg-both' }
-export const ownerBorder: Record<Owner, string> = { meldee: 'border-meldee', jaye: 'border-jaye', both: 'border-both' }
+export const ownerText: Record<Owner, string> = { meldee: 'text-person-1', jaye: 'text-person-2', both: 'text-shared' }
+export const ownerBg: Record<Owner, string> = { meldee: 'bg-person-1', jaye: 'bg-person-2', both: 'bg-shared' }
+export const ownerBorder: Record<Owner, string> = {
+  meldee: 'border-person-1',
+  jaye: 'border-person-2',
+  both: 'border-shared',
+}
 /** A plan not everyone has accepted yet: a dashed outline instead of a solid block. */
 export const ownerTentative: Record<Owner, string> = {
-  meldee: 'border-2 border-dashed border-meldee bg-background text-meldee',
-  jaye: 'border-2 border-dashed border-jaye bg-background text-jaye',
-  both: 'border-2 border-dashed border-both bg-background text-both',
+  meldee: 'border-2 border-dashed border-person-1 bg-page text-person-1',
+  jaye: 'border-2 border-dashed border-person-2 bg-page text-person-2',
+  both: 'border-2 border-dashed border-shared bg-page text-shared',
 }
 /** A plan on the Calendar: a tint of its owner's colour with a stronger edge, so the title stays off-white. */
 export const ownerTint: Record<Owner, string> = {
-  meldee: 'border-meldee/45 bg-meldee/16',
-  jaye: 'border-jaye/45 bg-jaye/16',
-  both: 'border-both/45 bg-both/16',
+  meldee: 'border-person-1/45 bg-person-1/16',
+  jaye: 'border-person-2/45 bg-person-2/16',
+  both: 'border-shared/45 bg-shared/16',
 }
 /** The same plan while not everyone has accepted: a dashed edge and no fill. */
 export const ownerDashed: Record<Owner, string> = {
-  meldee: 'border-dashed border-meldee',
-  jaye: 'border-dashed border-jaye',
-  both: 'border-dashed border-both',
+  meldee: 'border-dashed border-person-1',
+  jaye: 'border-dashed border-person-2',
+  both: 'border-dashed border-shared',
 }
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
 
 /** A level-2 field: the page colour inside a card or sheet, 52px high. */
 export const inputClass =
-  'h-13 w-full rounded-xl border border-border-strong bg-background px-4 text-base text-foreground outline-none focus-visible:border-ring'
+  'h-13 w-full rounded-xl border border-edge bg-page px-4 text-base text-ink outline-none focus-visible:border-ink'
 
 /** A level-1 surface. Use the `Card` part, or this on a link that is a whole card. */
-export const cardClass = 'rounded-3xl border border-border bg-card p-4'
+export const cardClass = 'rounded-3xl border border-edge bg-card p-4'
 
 /** A level-2 well: the page colour inside a card or sheet, holding rows that are each 52px high. */
-export const wellClass = 'rounded-xl border border-border-strong bg-background px-4'
+export const wellClass = 'rounded-xl border border-edge bg-page px-4'

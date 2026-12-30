@@ -90,7 +90,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
   const length = range.end - range.start
   return (
     <>
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-border-strong bg-background p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-edge bg-page p-1">
         {PARTS.map(({ part, label }) => (
           <button
             key={part}
@@ -98,8 +98,8 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
             aria-pressed={part === showing}
             onClick={() => setShowing(part)}
             className={cn(
-              'grid h-13 place-content-center justify-items-center rounded-lg text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              part === showing && 'bg-border text-foreground',
+              'grid h-13 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
+              part === showing && 'bg-fill text-ink',
             )}
           >
             <span className="text-badge font-semibold">{label}</span>
@@ -115,7 +115,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
         onPick={(change) => setRange((now) => ({ ...now, [showing]: change(now[showing]) }))}
       />
       <fieldset className="grid min-w-0 gap-2">
-        <legend className="mb-2 text-label font-semibold text-muted-foreground">How long</legend>
+        <legend className="mb-2 text-label font-semibold text-ink-quiet">How long</legend>
         <div className="flex gap-2">
           {LENGTHS.map((minutes) => (
             <Button
@@ -125,7 +125,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
               /* A plan can't run past midnight. */
               disabled={range.start + minutes > 1440}
               onClick={() => setRange((now) => ({ ...now, end: now.start + minutes }))}
-              className={cn('flex-1 px-0', minutes === length && 'bg-primary font-bold text-primary-foreground')}
+              className={cn('flex-1 px-0', minutes === length && 'bg-ink font-bold text-page')}
             >
               {lengthText(minutes)}
             </Button>
@@ -167,13 +167,13 @@ export function TimeRangeField({
         aria-haspopup="dialog"
         aria-label={`${label}, ${start} to ${end}`}
         onClick={() => setOpen(true)}
-        className="flex h-13 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80"
+        className="flex h-13 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
       >
         {start}
-        <ArrowRight aria-hidden="true" className="size-5 text-muted-foreground" />
+        <ArrowRight aria-hidden="true" className="size-5 text-ink-quiet" />
         {end}
         {length > 0 ? (
-          <span className="ml-auto rounded-md bg-border px-2.5 py-0.5 text-badge font-bold text-muted-foreground">
+          <span className="ml-auto rounded-md bg-fill px-2.5 py-0.5 text-badge font-bold text-ink-quiet">
             {lengthText(length)}
           </span>
         ) : null}

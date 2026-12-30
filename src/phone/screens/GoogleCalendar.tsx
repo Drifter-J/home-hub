@@ -10,7 +10,7 @@ import { googleWords } from '../settings'
 
 type Picked = Record<Person, string>
 const NONE: Picked = { meldee: '', jaye: '' }
-const noteClass = 'text-summary text-muted-foreground'
+const noteClass = 'text-summary text-ink-quiet'
 
 function CalendarPicker({ onClose }: { onClose: () => void }) {
   const say = useSay()
@@ -63,7 +63,7 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
         />
       ))}
       {list.calendars.some((calendar) => !calendar.writable) && (
-        <p className="text-label text-muted-foreground">
+        <p className="text-label text-ink-quiet">
           For a view-only one, change its sharing in Google Calendar to “Make changes to events”.
         </p>
       )}
@@ -124,7 +124,7 @@ export function GoogleCalendar() {
             <CardHeading>Google Calendar</CardHeading>
             <Badge tone={words.tone}>{words.badge}</Badge>
           </div>
-          <p className="text-label text-muted-foreground" aria-live="polite">
+          <p className="text-label text-ink-quiet" aria-live="polite">
             {words.detail}
           </p>
         </div>
