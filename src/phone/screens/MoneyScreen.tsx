@@ -5,7 +5,7 @@ import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare } 
 import { useHub } from '@/shared/data/store'
 import type { MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
-import { otherPerson, ownerName, type Person } from '@/shared/people'
+import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
 import { balanceLabel, entryWords, owes, sharesFor, type Split } from '../money'
 import { AvatarLink, BottomSheet, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
@@ -101,7 +101,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
       <Field label="Date">
         <DateField label="Date" value={date} onChange={setDate} />
       </Field>
-      <p className="min-h-5 text-label text-muted-foreground" aria-live="polite">
+      <p className="min-h-5 text-label text-ink-quiet" aria-live="polite">
         {preview
           ? owes(effectFor(preview, me), me)
           : amount !== '' && pence === null
@@ -145,7 +145,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
           aria-invalid={pence === null || tooMuch}
         />
       </Field>
-      <p className="text-label text-muted-foreground">
+      <p className="text-label text-ink-quiet">
         {tooMuch
           ? `That’s more than the ${formatPence(balance)} owed.`
           : 'This records the payment. It doesn’t move any money.'}
@@ -158,22 +158,22 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
 }
 
 /** The rows of the detail sheet's well: a name on the left, its value on the right. */
-const factClass = 'flex h-13 items-center justify-between gap-3 border-b border-border last:border-b-0'
+const factClass = 'flex h-13 items-center justify-between gap-3 border-b border-edge last:border-b-0'
 
 function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen: () => void }) {
   const { payer, title, detail, amount, share } = entryWords(entry, me)
   return (
-    <li className="border-b border-border last:border-b-0">
+    <li className="border-b border-edge last:border-b-0">
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-16 w-full items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60"
+        className="flex h-16 w-full items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60"
       >
         {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
         <span
           aria-hidden="true"
           className={cn(
-            'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-primary-foreground',
+            'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-page',
             ownerBg[payer],
           )}
         >
@@ -181,11 +181,11 @@ function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="truncate font-semibold">{title}</span>
-          <span className="truncate text-label text-muted-foreground">{detail}</span>
+          <span className="truncate text-label text-ink-quiet">{detail}</span>
         </span>
         <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
           <span className="font-semibold">{amount}</span>
-          {share && <span className="text-label text-muted-foreground">{share}</span>}
+          {share && <span className="text-label text-ink-quiet">{share}</span>}
         </span>
       </button>
     </li>
@@ -199,24 +199,22 @@ function EntryDetail({ entry, me, onDelete }: { entry: MoneyEntry; me: Person; o
       {entry.kind === 'expense' ? (
         <dl className={wellClass}>
           <div className={factClass}>
-            <dt className="text-muted-foreground">Paid by</dt>
+            <dt className="text-ink-quiet">Paid by</dt>
             <dd className="font-semibold">{ownerName[entry.paidBy]}</dd>
           </div>
-          <div className={factClass}>
-            <dt className="text-muted-foreground">Meldee’s share</dt>
-            <dd className="font-semibold tabular-nums">{formatPence(entry.shares.meldee)}</dd>
-          </div>
-          <div className={factClass}>
-            <dt className="text-muted-foreground">Jaye’s share</dt>
-            <dd className="font-semibold tabular-nums">{formatPence(entry.shares.jaye)}</dd>
-          </div>
+          {PEOPLE.map((person) => (
+            <div key={person} className={factClass}>
+              <dt className="text-ink-quiet">{ownerName[person]}’s share</dt>
+              <dd className="font-semibold tabular-nums">{formatPence(entry.shares[person])}</dd>
+            </div>
+          ))}
         </dl>
       ) : (
         <p>
           {ownerName[entry.from]} paid {ownerName[otherPerson(entry.from)]}
         </p>
       )}
-      <p className="text-summary text-muted-foreground">{owes(effectFor(entry, me), me)}</p>
+      <p className="text-summary text-ink-quiet">{owes(effectFor(entry, me), me)}</p>
       <Button variant="secondary" onClick={onDelete}>
         Delete
       </Button>
@@ -242,7 +240,7 @@ export function MoneyScreen({ me }: { me: Person }) {
       <div className="flex flex-col gap-3.5">
         <Card aria-label="Balance" className="grid gap-4">
           <p className="grid gap-0.5">
-            <span className="text-label text-muted-foreground">{balanceLabel(balance, me)}</span>
+            <span className="text-label text-ink-quiet">{balanceLabel(balance, me)}</span>
             <b className="text-figure tabular-nums">{formatPence(balance)}</b>
           </p>
           <div className="grid grid-cols-2 gap-3">
@@ -257,7 +255,7 @@ export function MoneyScreen({ me }: { me: Person }) {
         )}
         {months.slice(0, shown).map(([month, entries]) => (
           <section key={month} className="grid gap-2 pt-1">
-            <h2 className="px-1 text-label font-semibold text-muted-foreground">
+            <h2 className="px-1 text-label font-semibold text-ink-quiet">
               {format(fromIso(`${month}-01`), { month: 'long', year: 'numeric' })}
             </h2>
             <ul className={cn(cardClass, 'py-1')}>

@@ -6,8 +6,8 @@
   width: 1080px;
   height: 1920px;
   padding: 48px;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  color: var(--ink);
   overflow: hidden;
   line-height: 1.25;
   /*
@@ -42,7 +42,7 @@
 .wall > header time {
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
 }
 .wall-top {
@@ -57,7 +57,7 @@
 .wall > .broken,
 .wall-top > .broken {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 40px;
   padding: 32px;
   min-width: 0;
@@ -85,11 +85,11 @@
   font-size: 24px;
   line-height: 30px;
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 .day-names b {
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--ink);
 }
 .all-day div {
   display: flex;
@@ -132,11 +132,11 @@
 .hour {
   position: absolute;
   inset-inline: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--edge);
   padding-top: 5px;
   font-size: 19px;
   line-height: 1;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
 }
 .days {
@@ -287,7 +287,7 @@
   right: 0;
   padding: 0;
   background: var(--card);
-  border-color: var(--input);
+  border-color: var(--edge-strong);
   justify-content: center;
   align-items: center;
 }
@@ -302,7 +302,7 @@
   height: 4px;
   margin-top: -2px;
   border-radius: 2px;
-  background: var(--foreground);
+  background: var(--ink);
 }
 .now::before {
   content: '';
@@ -312,12 +312,12 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--foreground);
+  background: var(--ink);
 }
 
 .next-days {
   flex: none;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--edge);
   padding-top: 14px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -333,7 +333,7 @@
   font-size: 20px;
   line-height: 26px;
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 .next-days p {
   padding: 4px 10px;
@@ -357,7 +357,7 @@
 .next-days i {
   font-size: 18px;
   line-height: 22px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 
 /* To-dos */
@@ -386,13 +386,13 @@
 }
 .todos header i {
   font-size: 18px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   white-space: nowrap;
 }
 .todos > div > i {
   font-size: 20px;
   line-height: 26px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 .todos li {
   position: relative;
@@ -423,19 +423,19 @@
 .todos li small {
   font-size: 18px;
   line-height: 22px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 /* Late is said in words on a light badge. Orange and red stay with the trains. */
 .todos li small.late {
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--ink);
+  color: var(--page);
   font-weight: 700;
   border-radius: 10px;
   padding: 1px 10px;
   margin-top: 2px;
 }
 .todos li.done span {
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   text-decoration: line-through;
 }
 .todos li.done::before {
@@ -477,7 +477,7 @@
 .paused p small {
   font-size: 26px;
   line-height: 34px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -497,7 +497,7 @@
 .weather li small {
   font-size: 20px;
   line-height: 24px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
 }
 .weather li b {
@@ -526,7 +526,7 @@
 }
 .broken small {
   font-size: 26px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 
 /* Trains */
@@ -563,7 +563,7 @@
   text-overflow: ellipsis;
   white-space: pre;
   font-size: 20px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 .trains h3 span {
   flex: none;
@@ -572,7 +572,7 @@
   line-height: 26px;
   font-weight: 700;
   padding: 0 12px;
-  border: 2px solid var(--input);
+  border: 2px solid var(--edge-strong);
   border-radius: 14px;
 }
 .trains ol {
@@ -590,7 +590,7 @@
   font-size: 34px;
   line-height: 36px;
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -605,17 +605,17 @@
   line-height: 58px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--foreground);
+  color: var(--ink);
 }
 .trains li:first-child b small {
   font-size: 26px;
   letter-spacing: 0;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 .trains li span {
   font-size: 20px;
   line-height: 24px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -623,22 +623,22 @@
 .trains .quiet {
   font-size: 30px;
   line-height: 82px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 
 /* Train status. Orange and red are used here and nowhere else. */
 .trains h3 span.minor {
   background: var(--delay);
   border-color: var(--delay);
-  color: var(--background);
+  color: var(--page);
 }
 .trains h3 span.severe {
   background: var(--stop);
   border-color: var(--stop);
-  color: var(--background);
+  color: var(--page);
 }
 .trains h3 span.ended {
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
 }
 /* No trains at all: the station's half turns red, out to 20px from the card's edge. */
 .trains .stopped {
@@ -646,15 +646,15 @@
   padding: 12px;
   border-radius: 20px;
   background: var(--stop);
-  color: var(--background);
+  color: var(--page);
 }
 .trains .stopped h3 i {
   color: inherit;
 }
 .trains .stopped h3 span {
-  background: var(--background);
-  border-color: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  border-color: var(--page);
+  color: var(--ink);
 }
 .trains .stopped p {
   display: flex;
@@ -694,7 +694,7 @@
 /* Drawn as a closing mark, so it is turned round to open the quote. */
 .quote svg {
   flex: none;
-  color: var(--input);
+  color: var(--edge-strong);
   transform: rotate(180deg);
 }
 .quote figure {
@@ -729,7 +729,7 @@
   margin-right: 204px;
   font-size: 24px;
   line-height: 30px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -740,6 +740,6 @@
   bottom: 32px;
   font-size: 18px;
   line-height: 24px;
-  color: var(--muted-foreground);
+  color: var(--ink-quiet);
   white-space: nowrap;
 }

@@ -46,14 +46,14 @@ const skyIcon: Record<Sky, LucideIcon> = {
 /** Drawn at 32px, so a thinner line than the tab bar's keeps the same weight on screen. */
 const bigIcon = { 'aria-hidden': true, strokeWidth: 1.5, className: 'size-8 shrink-0' } as const
 /** A card that is one link: it dims when pressed and shows a ring for the keyboard. */
-const cardLink = cn(cardClass, 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70')
+const cardLink = cn(cardClass, 'outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-70')
 
 /** What a weather or trains card shows while it has nothing: a faint picture, then why. */
 function Missing({ Icon, children }: { Icon: LucideIcon; children: ReactNode }) {
   return (
     <>
-      <Icon {...bigIcon} className={cn(bigIcon.className, 'text-disabled')} />
-      <p className="text-summary text-muted-foreground">{children}</p>
+      <Icon {...bigIcon} className={cn(bigIcon.className, 'text-ink-off')} />
+      <p className="text-summary text-ink-quiet">{children}</p>
     </>
   )
 }
@@ -92,7 +92,7 @@ export function HomeScreen({ me }: { me: Person }) {
       <div className="flex flex-col gap-3.5">
         {notice && (
           <a href="#/more" className={cn(cardLink, 'text-summary')}>
-            {notice} <span className="font-semibold text-me">Open Settings</span>
+            {notice} <span className="font-semibold text-accent">Open Settings</span>
           </a>
         )}
 
@@ -102,7 +102,7 @@ export function HomeScreen({ me }: { me: Person }) {
           aria-label="Today’s plans, open the calendar"
         >
           <CardTitle>Today</CardTitle>
-          {left.length === 0 && <p className="pt-1 text-summary text-muted-foreground">No more plans today</p>}
+          {left.length === 0 && <p className="pt-1 text-summary text-ink-quiet">No more plans today</p>}
           {left.slice(0, MAX_PLANS).map((plan) => (
             <p key={plan.id} className="flex h-12 items-center gap-3">
               <span
@@ -112,7 +112,7 @@ export function HomeScreen({ me }: { me: Person }) {
                 )}
               />
               <span className="flex-1 truncate font-semibold">{plan.title}</span>
-              <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground tabular-nums">
+              <span className="flex shrink-0 items-center gap-1 text-label text-ink-quiet tabular-nums">
                 {plan.tentative && 'Tentative, '}
                 {plan.start === undefined ? (
                   'All day'
@@ -125,14 +125,14 @@ export function HomeScreen({ me }: { me: Person }) {
             </p>
           ))}
           {left.length > MAX_PLANS && (
-            <p className="text-label text-muted-foreground">+{left.length - MAX_PLANS} more today</p>
+            <p className="text-label text-ink-quiet">+{left.length - MAX_PLANS} more today</p>
           )}
         </a>
 
         <Card aria-label="Due today" className="flex flex-col gap-1">
           <CardTitle>Due today</CardTitle>
           {due.length === 0 ? (
-            <p className="pt-1 text-summary text-muted-foreground">Nothing due today</p>
+            <p className="pt-1 text-summary text-ink-quiet">Nothing due today</p>
           ) : (
             <ul>
               {due.map((todo) => (
@@ -149,11 +149,11 @@ export function HomeScreen({ me }: { me: Person }) {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-figure font-bold">{Math.round(current.degrees)}°</p>
-                  <SkyIcon {...bigIcon} className={cn(bigIcon.className, 'text-muted-foreground')} />
+                  <SkyIcon {...bigIcon} className={cn(bigIcon.className, 'text-ink-quiet')} />
                 </div>
                 <div className="grid gap-1.5">
                   <p className="font-semibold">{advice.headline}</p>
-                  <p className="text-label text-muted-foreground">{advice.detail}</p>
+                  <p className="text-label text-ink-quiet">{advice.detail}</p>
                 </div>
               </>
             ) : forecast || weather.failed ? (
@@ -161,7 +161,7 @@ export function HomeScreen({ me }: { me: Person }) {
             ) : (
               <>
                 <Skeleton className="h-11 w-16" />
-                <p className="text-label text-muted-foreground">Loading the weather…</p>
+                <p className="text-label text-ink-quiet">Loading the weather…</p>
               </>
             )}
           </Card>
@@ -181,7 +181,7 @@ export function HomeScreen({ me }: { me: Person }) {
                   >
                     <p className="font-semibold">{station.name}</p>
                     {status && <Badge tone={statusTone[status.level]}>{status.text}</Badge>}
-                    <p className="text-label text-muted-foreground">
+                    <p className="text-label text-ink-quiet">
                       {next.length
                         ? `${next.map((t) => t.minutes).join(', ')} min`
                         : status?.level === 'severe'
@@ -199,7 +199,7 @@ export function HomeScreen({ me }: { me: Person }) {
                   <Skeleton className="h-5 w-24" />
                   <Skeleton className="h-4 w-16" />
                 </span>
-                <p className="text-label text-muted-foreground">Loading train times…</p>
+                <p className="text-label text-ink-quiet">Loading train times…</p>
               </>
             )}
           </Card>

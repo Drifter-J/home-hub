@@ -31,8 +31,19 @@ const RULES: [name: string, pattern: RegExp][] = [
   ['`@apply`', /@apply\b/],
 ]
 
+/** The names shadcn/ui and we used before colours were named by job. A part added by shadcn arrives with them. */
+const OLD_COLOURS =
+  'background|(?:card-|popover-|primary-|secondary-|muted-|accent-)?foreground|popover|primary|secondary|muted|destructive|border(?:-strong)?|input|disabled|ring|me|meldee|jaye|both'
+
 /** Surfaces are solid and text sizes come from the scale. These hold for shadcn/ui parts too. */
 const RULES_FOR_EVERY_FILE: [name: string, pattern: RegExp, allowed: string[]][] = [
+  [
+    'an old colour name',
+    new RegExp(
+      `(?<![\\w-])(?:bg|text|border|ring|fill|stroke|outline)-(?:${OLD_COLOURS})(?![\\w-])|var\\(--(?:${OLD_COLOURS})\\)`,
+    ),
+    [],
+  ],
   ['glass or blur', /backdrop-blur|backdrop-filter|\bblur-(?:xs|sm|md|lg|xl|\dxl|\[)|filter:\s*blur/, []],
   ['a gradient', /\bbg-(?:gradient|linear|radial|conic)\b|(?:linear|radial|conic)-gradient\(/, []],
   ['a text size of its own', /\btext-\[(?:length:)?[\d.]/, OWN_TEXT_SIZES],
@@ -74,12 +85,16 @@ describe('design rules', () => {
       'linear-gradient(red, blue)',
       'text-[13px]',
       'text-[0.8rem]',
+      'bg-primary',
+      'text-muted-foreground',
+      'var(--border)',
     ]
     expect(wrong.filter((text) => !caught(text))).toEqual([])
     const fine = [
-      'bg-jaye',
+      'bg-person-1',
       'var(--stop)',
-      'text-muted-foreground',
+      'text-ink-quiet',
+      'border-edge',
       '#root',
       'grid-cols-2',
       'onBlur={save}',

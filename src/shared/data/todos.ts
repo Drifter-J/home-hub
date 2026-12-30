@@ -7,10 +7,10 @@ export const listName: Record<TodoList, string> = { meldee: 'Meldee', jaye: 'Jay
 
 /** Shopping is shared, so it takes the colour for both. */
 export const listColour: Record<TodoList, string> = {
-  meldee: 'var(--meldee)',
-  jaye: 'var(--jaye)',
-  both: 'var(--both)',
-  shopping: 'var(--both)',
+  meldee: 'var(--person-1)',
+  jaye: 'var(--person-2)',
+  both: 'var(--shared)',
+  shopping: 'var(--shared)',
 }
 
 export interface DueLabel {

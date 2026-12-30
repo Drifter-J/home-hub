@@ -8,7 +8,9 @@ paths:
 Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 
 ## Colour
-- Every colour lives in `src/index.css` and is used by its role: `bg-background`, `text-muted-foreground`, `bg-jaye`. No colour codes anywhere else. (test)
+- Every colour lives in `src/index.css` and is used by its job. No colour codes anywhere else, and none of shadcn's names, such as `bg-primary`. (test)
+- Surfaces: `page`, `card` on it, `fill` on that. Lines: `edge`, and `edge-strong` for an outline that has to be found. Words: `ink`, `ink-quiet`, `ink-off`, and `page` on a coloured fill.
+- People are numbers here: `person-1`, `person-2`, and `shared` for both. Names and who has which number are in `src/shared/people.ts` only. For another person, add a `person-` colour and its accent to `index.css`, then let `npm run check` point out the lists in `people.ts` and `src/phone/styles.ts` that need them.
 - Don't use Tailwind's own colours, such as `bg-red-500`. (test)
 - Need a new colour? Add it to `index.css` with a role name, not a colour name.
 - `delay` and `stop` are for trains only. `festive` is for themes only.
@@ -38,12 +40,12 @@ Surfaces:
 - Level 0, page: the background.
 - Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
 - Level 2, field or well: back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.
-- A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. Its list opens under it, or above when there is no room: solid, 1px `border-input` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
+- A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
 - No glass, blur or gradients. Surfaces are solid. (test)
 - Corners: `rounded-md` is 10px, `rounded-lg` 12px, `rounded-xl` 16px and `rounded-3xl` 24px.
-- Edges: `border-border` for a card, `border-border-strong` for a field, sheet or the tab bar, `border-input` for a secondary button's outline.
-- Grey fill is `bg-border`.
+- Edges: `border-edge` for a card, field, sheet or the tab bar, `border-edge-strong` for a secondary button's outline.
+- Grey fill is `bg-fill`.
 - Only the tab bar, toast and sheets cast a shadow: `shadow-float` and `shadow-sheet`.
 
 Text:
@@ -67,8 +69,8 @@ In classes these are `text-figure`, `text-title`, `text-sheet`, `text-base`, `te
 - A new size is added to `index.css` and to the list in `src/lib/utils.ts`, or `cn()` takes it for a colour and drops it.
 
 ## The accent
-- `bg-me` and `text-me` are the signed-in person's colour, and off-white when nobody is signed in.
-- `PhoneApp` sets it once, on the page. Don't set `--me` anywhere else. The wall never uses it.
+- `bg-accent` and `text-accent` are the signed-in person's colour, and off-white when nobody is signed in.
+- `PhoneApp` sets it once, on the page. Don't set `--accent` anywhere else. The wall never uses it.
 
 ## Motion
 - A press scales a button down a little, a sheet slides up with `ease-settle`, and a toast fades in.
@@ -105,7 +107,7 @@ One value per job, the same in every section.
 - No text smaller than 17px at full size.
 - It uses the same tiers at twice the size, and has no buttons.
 - Its date and clock share one line at 46px above the cards, and the date shows the month.
-- Every block is a level-1 card: `--card` with a 1px `--border` edge, 40px corners and 32px padding. A plan on the hour grid has 16px corners, a chip or badge 14px.
+- Every block is a level-1 card: `--card` with a 1px `--edge` edge, 40px corners and 32px padding. A plan on the hour grid has 16px corners, a chip or badge 14px.
 - Under the date line come the calendar and the to-dos (300px wide), then one 200px row for each card below them: weather, trains and the quote. The top row takes the height that is left, so a card that is missing gives its space to the calendar's hour grid.
 - Spacing: 48px screen edge, 28px between cards, 32px between the groups in a card, 14px between the things in a group.
 - The quote card holds two lines at 38px beside its mark, or three at 26px. The quote's size follows its length, by `quoteLength` in `src/shared/live/quote.ts`, so that the longest the server sends, 110 characters, still fits. The credit sits in the bottom corner, and the card is left out when there is no quote.
@@ -129,6 +131,7 @@ One value per job, the same in every section.
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.
 - Files in `src/components/ui/` are ours to edit, but keep edits small and commented so updates stay easy.
 - Check here, and in Storybook (`npm run storybook`), for an existing part before building one.
+- A part added by shadcn comes with its own colour names: change them to ours. Take care with its `accent`, which is our `fill`.
 - A part added by shadcn imports `cn` from `"cn"`. Change that to `@/lib/utils`, which knows our text sizes.
 
 ## Stories

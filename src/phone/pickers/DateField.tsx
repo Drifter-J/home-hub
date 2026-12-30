@@ -64,7 +64,7 @@ function DateSheet({
       </div>
       <div className="grid grid-cols-7 justify-items-center gap-y-1">
         {WEEKDAYS.map((weekday) => (
-          <span key={weekday} aria-hidden="true" className="pb-1 text-badge font-bold text-muted-foreground">
+          <span key={weekday} aria-hidden="true" className="pb-1 text-badge font-bold text-ink-quiet">
             {weekday}
           </span>
         ))}
@@ -82,9 +82,9 @@ function DateSheet({
             /* The 1st sits under its weekday, and the rest follow it. */
             style={{ gridColumnStart: index === 0 ? blanks + 1 : 'auto' }}
             className={cn(
-              'grid size-11 place-content-center rounded-full border border-transparent text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80',
-              day === today && 'border-input font-bold',
-              day === value && 'bg-primary font-bold text-primary-foreground',
+              'grid size-11 place-content-center rounded-full border border-transparent text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80',
+              day === today && 'border-edge-strong font-bold',
+              day === value && 'bg-ink font-bold text-page',
             )}
           >
             {index + 1}
@@ -138,9 +138,9 @@ export function DateField({
         onClick={() => setOpen(true)}
         className={cn(inputClass, 'flex items-center gap-3 text-left font-medium active:opacity-80')}
       >
-        <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-        <span className={cn('min-w-0 flex-1 truncate', !value && 'text-muted-foreground')}>{shown}</span>
-        {near ? <span className="text-label font-semibold text-me">{near}</span> : null}
+        <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-ink-quiet" />
+        <span className={cn('min-w-0 flex-1 truncate', !value && 'text-ink-quiet')}>{shown}</span>
+        {near ? <span className="text-label font-semibold text-accent">{near}</span> : null}
       </button>
       <BottomSheet open={open} onClose={close} title={label}>
         <DateSheet

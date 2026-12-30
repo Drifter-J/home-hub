@@ -10,8 +10,8 @@ const TELLS_REST = 'onscrollend' in window
 /** For the others: how long a column must be still before it is taken to have come to rest. */
 const SETTLE_MS = 120
 
-const NEAR = 'text-sheet font-medium text-muted-foreground'
-const FAR = 'text-base font-medium text-muted-foreground'
+const NEAR = 'text-sheet font-medium text-ink-quiet'
+const FAR = 'text-base font-medium text-ink-quiet'
 
 /**
  * One column of the time picker. It scrolls and snaps by CSS alone: nothing is stored while it moves, and the
@@ -98,10 +98,10 @@ function Column({ label, choices, onPick }: { label: string; choices: Choice[]; 
           onClick={() => onPick(choice.value)}
           onKeyDown={step}
           className={cn(
-            'h-12 shrink-0 snap-center rounded-lg tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            'h-12 shrink-0 snap-center rounded-lg tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
             Math.abs(index - chosen) === 1 ? NEAR : FAR,
-            choice.off && 'text-disabled',
-            choice.chosen && 'text-title font-bold text-foreground',
+            choice.off && 'text-ink-off',
+            choice.chosen && 'text-title font-bold text-ink',
           )}
         >
           {choice.label}
@@ -126,7 +126,7 @@ export function TimeColumns({
 }) {
   return (
     <div className="relative flex h-60 justify-center gap-2">
-      <span aria-hidden="true" className="absolute inset-x-6 top-24 h-12 rounded-lg bg-border" />
+      <span aria-hidden="true" className="absolute inset-x-6 top-24 h-12 rounded-lg bg-fill" />
       <Column
         label="Hour"
         choices={hourChoices(time, after)}

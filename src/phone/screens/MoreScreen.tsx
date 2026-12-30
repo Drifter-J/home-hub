@@ -14,7 +14,7 @@ import { ownerBg } from '../styles'
 import { withKeys } from '../wallTimes'
 import { GoogleCalendar } from './GoogleCalendar'
 
-const detailClass = 'text-label text-muted-foreground'
+const detailClass = 'text-label text-ink-quiet'
 
 /** Whose phone this is. Signed in to one person's account, it says who and offers the way out. */
 function Account({ me, waiting }: { me: Person; waiting: number }) {
@@ -23,7 +23,7 @@ function Account({ me, waiting }: { me: Person; waiting: number }) {
       <span
         aria-hidden="true"
         className={cn(
-          'grid size-12 shrink-0 place-content-center rounded-full text-base font-bold text-primary-foreground',
+          'grid size-12 shrink-0 place-content-center rounded-full text-base font-bold text-page',
           ownerBg[me],
         )}
       >
@@ -52,13 +52,11 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
         <p className={detailClass}>On at these times. Off the rest of the day, until someone touches the Samsung.</p>
       </div>
       {times.length === 0 ? (
-        <p className="text-summary text-muted-foreground">
-          No times set, so the wall stays off until someone wakes it.
-        </p>
+        <p className="text-summary text-ink-quiet">No times set, so the wall stays off until someone wakes it.</p>
       ) : (
         <ul>
           {withKeys(times).map(({ period, key }, index) => (
-            <li key={key} className="flex h-14 items-center gap-2.5 border-b border-border last:border-b-0">
+            <li key={key} className="flex h-14 items-center gap-2.5 border-b border-edge last:border-b-0">
               <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
               <span className={detailClass}>to</span>
               <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
@@ -66,7 +64,7 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
                 variant="tertiary"
                 size="icon"
                 aria-label="Remove this time"
-                className="ml-auto text-muted-foreground"
+                className="ml-auto text-ink-quiet"
                 onClick={() => onChange(times.filter((_, i) => i !== index))}
               >
                 <X aria-hidden="true" />
@@ -97,7 +95,7 @@ function SavingCard({ kind, headline, detail }: Saving) {
   const Icon = SAVING_ICON[kind]
   return (
     <Card aria-label="Saving" className="flex items-center gap-3">
-      <Icon aria-hidden="true" className="size-6 shrink-0 text-me" />
+      <Icon aria-hidden="true" className="size-6 shrink-0 text-accent" />
       <div className="grid min-w-0 flex-1 gap-0.5" aria-live="polite">
         <p className="font-semibold">{headline}</p>
         <p className={detailClass}>{detail}</p>

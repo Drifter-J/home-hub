@@ -18,7 +18,7 @@ import { inputClass, ownerText, wellClass } from '../styles'
 export type Draft = Omit<Plan, 'id'> & { id?: string }
 
 const TENTATIVE = 'Not accepted by everyone yet.'
-const note = 'text-label text-muted-foreground'
+const note = 'text-label text-ink-quiet'
 
 /** A plan the hub can't change: someone else's event, a private one, or one lasting several days. */
 function LockedPlan({ plan }: { plan: Draft }) {
@@ -108,7 +108,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       <DateField label="Date" value={date} onChange={setDate} />
       {/* One well for when in the day: all day, or from one time to another. */}
       <div className={wellClass}>
-        <div className={cn('flex h-13 items-center justify-between', !allDay && 'border-b border-border')}>
+        <div className={cn('flex h-13 items-center justify-between', !allDay && 'border-b border-edge')}>
           <span id="plan-all-day">All day</span>
           <Switch aria-labelledby="plan-all-day" checked={allDay} onCheckedChange={setAllDay} />
         </div>

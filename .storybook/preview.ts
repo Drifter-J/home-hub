@@ -1,9 +1,14 @@
 import type { Preview } from '@storybook/react-vite'
 import '../src/index.css'
+import { ownerName, PEOPLE, personNumber } from '../src/shared/people'
 
 /* As index.html sets it. */
 document.documentElement.classList.add('dark')
 document.documentElement.lang = 'en-GB'
+
+/* The design system knows people by number, so every part in Storybook does too. The app keeps their names. */
+Object.assign(ownerName, { both: 'Shared' })
+for (const person of PEOPLE) ownerName[person] = `Person ${personNumber[person]}`
 
 export default {
   parameters: {
@@ -13,7 +18,7 @@ export default {
     },
   },
   globalTypes: {
-    me: {
+    person: {
       description: 'Whose phone this is, which sets the accent',
       toolbar: {
         title: 'Signed in as',
@@ -21,19 +26,18 @@ export default {
         dynamicTitle: true,
         items: [
           { value: 'nobody', title: 'Nobody' },
-          { value: 'meldee', title: 'Meldee' },
-          { value: 'jaye', title: 'Jaye' },
+          ...PEOPLE.map((person) => ({ value: String(personNumber[person]), title: ownerName[person] })),
         ],
       },
     },
   },
-  initialGlobals: { me: 'jaye', viewport: { value: 'phone' } },
+  initialGlobals: { person: '2', viewport: { value: 'phone' } },
   decorators: [
     (story, { globals }) => {
       /* On the page itself, as PhoneApp does, so sheets get it too. */
       const page = document.documentElement
-      if (globals.me === 'nobody') delete page.dataset.me
-      else page.dataset.me = String(globals.me)
+      if (globals.person === 'nobody') delete page.dataset.person
+      else page.dataset.person = String(globals.person)
       return story()
     },
   ],

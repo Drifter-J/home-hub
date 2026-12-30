@@ -227,12 +227,12 @@ export default function WallTest() {
         >
           <WallView now={health.now} showGoat={alwaysOn} />
           {panel && (
-            <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] rounded-3xl border-2 border-input bg-card p-10 text-[28px] shadow-2xl">
+            <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] rounded-3xl border-2 border-edge-strong bg-card p-10 text-[28px] shadow-2xl">
               <h2 className="mb-5 text-[40px] font-bold tracking-tight">Wall test</h2>
               <dl className="grid grid-cols-[300px_1fr] gap-y-2">
                 {facts.map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-muted-foreground">{k}</dt>
+                    <dt className="text-ink-quiet">{k}</dt>
                     <dd>{v}</dd>
                   </div>
                 ))}
@@ -250,16 +250,16 @@ export default function WallTest() {
                     key={label}
                     type="button"
                     onClick={() => void act()}
-                    className="cursor-pointer rounded-2xl border-2 border-input px-7 py-4 font-semibold"
+                    className="cursor-pointer rounded-2xl border-2 border-edge-strong px-7 py-4 font-semibold"
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <ol className="max-h-[420px] overflow-y-auto border-t-2 border-border pt-4 text-[24px]">
+              <ol className="max-h-[420px] overflow-y-auto border-t-2 border-edge pt-4 text-[24px]">
                 {[...health.log].reverse().map((e) => (
                   <li key={`${e.at}-${e.what}`} className="grid grid-cols-[230px_1fr] py-1">
-                    <span className="text-muted-foreground tabular-nums">{time(e.at)}</span>
+                    <span className="text-ink-quiet tabular-nums">{time(e.at)}</span>
                     {e.what}
                   </li>
                 ))}

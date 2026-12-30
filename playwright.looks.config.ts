@@ -19,7 +19,9 @@ export default defineConfig({
   snapshotPathTemplate: SHARED ? '{testDir}/pictures/{arg}{ext}' : '{testDir}/pictures-here/{arg}{ext}',
   /* In CI a story with no picture fails, rather than passing with a new one nobody has looked at. */
   updateSnapshots: process.env.CI ? 'none' : 'missing',
-  expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixels: 0 } },
+  /* Twenty times stricter than Playwright's usual, which lets one grey turn into the next without a word. Not zero, as
+     a few pixels on curved edges round differently from run to run. */
+  expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixels: 0, threshold: 0.01 } },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     timezoneId: 'Europe/London',

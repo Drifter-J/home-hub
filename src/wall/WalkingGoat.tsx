@@ -92,7 +92,7 @@ export function WalkingGoat({ width, height, dot }: { width: number; height: num
     if (!canvas || !ctx) return
     const style = getComputedStyle(canvas)
     const gold = style.getPropertyValue('--festive')
-    const line = style.getPropertyValue('--border')
+    const line = style.getPropertyValue('--edge')
     const ground = height - dot * 1.6
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 

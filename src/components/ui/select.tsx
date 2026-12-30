@@ -17,13 +17,13 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-13 w-full items-center gap-3 rounded-xl border border-border-strong bg-background px-4 text-left text-base font-medium text-foreground outline-none select-none focus-visible:border-ring active:opacity-80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted-foreground *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
+        "flex h-13 w-full items-center gap-3 rounded-xl border border-edge bg-page px-4 text-left text-base font-medium text-ink outline-none select-none focus-visible:border-ink active:opacity-80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-ink-quiet *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
         className
       )}
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon className="shrink-0 text-muted-foreground">
+      <SelectPrimitive.Icon className="shrink-0 text-ink-quiet">
         <ChevronDownIcon className="size-5" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -47,7 +47,7 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           className={cn(
-            "max-h-(--available-height) w-(--anchor-width) overflow-y-auto overscroll-contain rounded-xl border border-input bg-popover p-1 text-popover-foreground transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "max-h-(--available-height) w-(--anchor-width) overflow-y-auto overscroll-contain rounded-xl border border-edge-strong bg-card p-1 text-ink transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
             className
           )}
           {...props}
@@ -69,7 +69,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-lg px-3 text-base font-medium outline-none select-none data-disabled:text-disabled data-highlighted:bg-border",
+        "flex min-h-11 items-center gap-3 rounded-lg px-3 text-base font-medium outline-none select-none data-disabled:text-ink-off data-highlighted:bg-fill",
         className
       )}
       {...props}

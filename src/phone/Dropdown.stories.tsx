@@ -4,16 +4,14 @@ import { within } from 'storybook/test'
 import { BottomSheet, Dropdown } from './parts'
 
 const CALENDARS = [
-  { value: 'a', label: 'Meldee' },
-  { value: 'b', label: 'Jaye' },
+  { value: 'a', label: 'Personal' },
+  { value: 'b', label: 'Work' },
   { value: 'c', label: 'Bank holidays (view only)', disabled: true },
 ]
 
 function Example({ first = null, disabled }: { first?: string | null; disabled?: boolean }) {
   const [value, setValue] = useState(first)
-  return (
-    <Dropdown label="Meldee’s calendar" choices={CALENDARS} value={value} onChange={setValue} disabled={disabled} />
-  )
+  return <Dropdown label="Calendar" choices={CALENDARS} value={value} onChange={setValue} disabled={disabled} />
 }
 
 const meta = { title: 'Dropdown', component: Example } satisfies Meta<typeof Example>
@@ -34,7 +32,7 @@ export const Open: Story = {
 /** Where the app uses it: the list has to open over the sheet, and stay on the screen. */
 export const OpenInSheet: Story = {
   render: () => (
-    <BottomSheet open onClose={() => {}} title="Whose calendar is whose">
+    <BottomSheet open onClose={() => {}} title="Choose calendars">
       <Example first="a" />
     </BottomSheet>
   ),
