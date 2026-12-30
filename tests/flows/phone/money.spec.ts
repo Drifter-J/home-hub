@@ -3,16 +3,17 @@ import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, test, writ
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
   const main = page.getByRole('main')
-  const balance = main.locator('p', { hasText: 'Meldee owes you' })
+  const balance = main.getByRole('region', { name: 'Balance' })
   const rows = main.getByRole('listitem')
-  const addExpense = page.getByRole('button', { name: '+ Add expense' })
+  const addExpense = page.getByRole('button', { name: 'Add expense' })
   const what = page.getByLabel('What for')
   const cost = page.getByLabel('Cost in pounds')
   const save = page.getByRole('button', { name: 'Save' })
 
   await step('Money', 'Money keeps track of who owes whom. It starts level.', async () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Money' }).click()
-    await expect(page.getByText('You are all settled up')).toBeVisible()
+    await expect(balance).toContainText('You are all settled up')
+    await expect(page.getByRole('button', { name: 'Settle up' })).toBeDisabled()
   })
 
   await step('Add an expense', 'Say what it was for and what it cost. It is split equally.', async () => {
@@ -21,7 +22,10 @@ test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) =
     await write(cost, '38.40')
     await expect(page.getByText('Meldee owes you £19.20')).toBeVisible()
     await save.click()
+    await expect(balance).toContainText('Meldee owes you')
     await expect(balance).toContainText('£19.20')
+    await expect(rows).toContainText(['Jaye paid'])
+    await expect(rows).toContainText(['Meldee owes £19.20'])
   })
 
   await step('Someone else paid', 'Choose who paid. Here Meldee did, so you owe half.', async () => {
@@ -31,6 +35,8 @@ test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) =
     await page.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
     await save.click()
     await expect(rows).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('Meldee paid')
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('You owe £26.00')
   })
 
   await step('An uneven split', 'Choose Amounts to say exactly what the other person’s share is.', async () => {
@@ -59,7 +65,7 @@ test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) =
     await page.getByRole('button', { name: 'Settle up' }).click()
     await expect(page.getByLabel('Amount in pounds')).toHaveValue('35.20')
     await page.getByRole('button', { name: 'Record payment' }).click()
-    await expect(page.getByText('You are all settled up')).toBeVisible()
+    await expect(balance).toContainText('You are all settled up')
     await expectFitsPhone(page)
   })
 })
@@ -98,7 +104,7 @@ test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) =>
   const save = page.getByRole('button', { name: 'Save' })
 
   await step('Owed in full', 'You paid, but it was all for them.', async () => {
-    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await page.getByRole('button', { name: 'Add expense' }).click()
     await write(page.getByLabel('What for'), 'Train ticket')
     await write(page.getByLabel('Cost in pounds'), '40')
     await split.getByRole('button', { name: 'Owed in full' }).click()
@@ -119,7 +125,9 @@ test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) =>
       await write(page.getByLabel('Your share in pounds'), '15')
       await expect(page.getByText('You owe Meldee £15.00')).toBeVisible()
       await save.click()
-      await expect(page.getByRole('main').locator('p', { hasText: 'You owe Meldee' })).toContainText('£15.00')
+      const balance = page.getByRole('main').getByRole('region', { name: 'Balance' })
+      await expect(balance).toContainText('You owe Meldee')
+      await expect(balance).toContainText('£15.00')
     },
   )
 })
@@ -133,7 +141,7 @@ test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step
   const save = page.getByRole('button', { name: 'Save' })
 
   await step('Choose the day', 'The date starts as today. Change it to any day, past or future.', async () => {
-    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await page.getByRole('button', { name: 'Add expense' }).click()
     await expect(date).toContainText('Today')
     await write(page.getByLabel('What for'), 'Boiler repair')
     await write(page.getByLabel('Cost in pounds'), '90')
@@ -146,13 +154,15 @@ test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step
 
   await step('Find it by its date', 'It is listed under the month it belongs to.', async () => {
     await expect(main.getByRole('heading', { name: 'November 2026' })).toBeVisible()
+    /* The month is the heading, so the row gives the day. */
+    await expect(main.getByRole('listitem').filter({ hasText: 'Boiler repair' })).toContainText('Jaye paid · Sun 8')
     await main.getByRole('listitem').filter({ hasText: 'Boiler repair' }).getByRole('button').click()
     await expect(page.getByRole('dialog')).toContainText('Sunday 8 November')
   })
 
   await step('A day still to come', 'A cost you already know about can go in early.', async () => {
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await page.getByRole('button', { name: 'Add expense' }).click()
     await write(page.getByLabel('What for'), 'Concert tickets')
     await write(page.getByLabel('Cost in pounds'), '60')
     await pickDate(date, '2027-03-20')
@@ -186,6 +196,7 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
   })
 
   await step('Delete it', 'A payment recorded by mistake can go. Undo brings it back.', async () => {
+    await expect(rows.filter({ hasText: 'Meldee paid Jaye' })).toContainText('Payment · Thu 14')
     await rows.filter({ hasText: 'Meldee paid Jaye' }).getByRole('button').click()
     await expect(sheet).toContainText('£2.00')
     await sheet.getByRole('button', { name: 'Delete' }).click()
@@ -216,6 +227,8 @@ test('pay back part of what is owed', async ({ page, step }) => {
     await expect(record).toBeDisabled()
     await write(amount, '10')
     await record.click()
-    await expect(page.getByRole('main').locator('p', { hasText: 'You owe Meldee' })).toContainText('£20.00')
+    const balance = page.getByRole('main').getByRole('region', { name: 'Balance' })
+    await expect(balance).toContainText('You owe Meldee')
+    await expect(balance).toContainText('£20.00')
   })
 })

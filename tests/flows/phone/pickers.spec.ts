@@ -178,7 +178,7 @@ test('pick a time and a date with the keyboard', async ({ page, step }) => {
 
   await step('A date', 'The arrow keys move a day or a week, into the next month if need be.', async () => {
     await page.goto('/#/money')
-    await page.getByRole('button', { name: '+ Add expense' }).click()
+    await page.getByRole('button', { name: 'Add expense' }).click()
     const date = page.getByRole('button', { name: /^Date, / })
     const sheet = page.getByRole('dialog', { name: 'Date' })
     await date.press('Enter')

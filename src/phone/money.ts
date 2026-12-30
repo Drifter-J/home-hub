@@ -1,0 +1,71 @@
+import { effectFor, formatPence, owedInFull, splitEqually } from '@/shared/data/money'
+import type { Expense, MoneyEntry } from '@/shared/data/types'
+import { format, fromIso } from '@/shared/dates'
+import { otherPerson, ownerName, type Person } from '@/shared/people'
+
+/** The words Money puts on screen. All sums stay in whole pence; nothing here does arithmetic of its own. */
+
+export type Split = 'equal' | 'full' | 'amounts'
+
+/** "Meldee owes you £19.20", from the point of view of the person holding the phone. */
+export function owes(pence: number, me: Person): string {
+  const other = ownerName[otherPerson(me)]
+  if (pence === 0) return 'Nothing owed'
+  return pence > 0 ? `${other} owes you ${formatPence(pence)}` : `You owe ${other} ${formatPence(pence)}`
+}
+
+/** The small line over the balance. The figure under it says how much. */
+export function balanceLabel(balance: number, me: Person): string {
+  const other = ownerName[otherPerson(me)]
+  if (balance === 0) return 'You are all settled up'
+  return balance > 0 ? `${other} owes you` : `You owe ${other}`
+}
+
+/**
+ * What each person owes for an expense that is being typed in, or null while it can't be worked out.
+ * With `amounts`, `typedShare` is the share of the person who didn't pay.
+ */
+export function sharesFor(
+  pence: number | null,
+  paidBy: Person,
+  split: Split,
+  typedShare: number | null,
+): Expense['shares'] | null {
+  if (pence === null) return null
+  if (split === 'equal') return splitEqually(pence, paidBy)
+  if (split === 'full') return owedInFull(pence, paidBy)
+  if (typedShare === null || typedShare > pence) return null
+  const shares = { meldee: 0, jaye: 0 }
+  shares[otherPerson(paidBy)] = typedShare
+  shares[paidBy] = pence - typedShare
+  return shares
+}
+
+export interface EntryWords {
+  /** Whose money it was: their colour and initial go in the row's circle. */
+  payer: Person
+  title: string
+  /** "Jaye paid · Mon 28". The month is the heading the row sits under. */
+  detail: string
+  amount: string
+  /** Who owes what for it, under the amount. A payment has none: its amount is the whole story. */
+  share?: string
+}
+
+/** One row of the list, in words. */
+export function entryWords(entry: MoneyEntry, me: Person): EntryWords {
+  const day = format(fromIso(entry.date), { weekday: 'short', day: 'numeric' })
+  const amount = formatPence(entry.pence)
+  if (entry.kind === 'payment') {
+    const title = `${ownerName[entry.from]} paid ${ownerName[otherPerson(entry.from)]}`
+    return { payer: entry.from, title, detail: `Payment · ${day}`, amount }
+  }
+  const effect = effectFor(entry, me)
+  const share =
+    effect === 0
+      ? 'Nothing owed'
+      : effect > 0
+        ? `${ownerName[otherPerson(me)]} owes ${formatPence(effect)}`
+        : `You owe ${formatPence(effect)}`
+  return { payer: entry.paidBy, title: entry.title, detail: `${ownerName[entry.paidBy]} paid · ${day}`, amount, share }
+}

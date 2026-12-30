@@ -1,38 +1,20 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import {
-  balanceFor,
-  byMonth,
-  categoryIcon,
-  effectFor,
-  formatPence,
-  owedInFull,
-  parseAmount,
-  parseShare,
-  splitEqually,
-} from '@/shared/data/money'
+import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare } from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
 import type { MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
-import { BottomSheet, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { balanceLabel, entryWords, owes, sharesFor, type Split } from '../money'
+import { AvatarLink, BottomSheet, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
-import { inputClass, ownerBg, ownerText } from '../styles'
+import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
 
 /** Months drawn at first, and added by each tap on "Show older", so years of entries don't slow the screen. */
 const MONTHS_AT_A_TIME = 6
-
-type Split = 'equal' | 'full' | 'amounts'
-
-/** "Meldee owes you £19.20", from the point of view of the person holding the phone. */
-function owes(pence: number, me: Person): string {
-  const other = ownerName[otherPerson(me)]
-  if (pence === 0) return 'Nothing owed'
-  return pence > 0 ? `${other} owes you ${formatPence(pence)}` : `You owe ${other} ${formatPence(pence)}`
-}
 
 function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
   const say = useSay()
@@ -46,17 +28,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
 
   const pence = parseAmount(amount)
   const nonPayer = otherPerson(paidBy)
-  const typedShare = parseShare(otherShare)
-  const shares =
-    pence === null
-      ? null
-      : split === 'equal'
-        ? splitEqually(pence, paidBy)
-        : split === 'full'
-          ? owedInFull(pence, paidBy)
-          : typedShare !== null && typedShare <= pence
-            ? ({ [nonPayer]: typedShare, [paidBy]: pence - typedShare } as Record<Person, number>)
-            : null
+  const shares = sharesFor(pence, paidBy, split, parseShare(otherShare))
   const ready = title.trim() !== '' && pence !== null && shares !== null
   const preview: MoneyEntry | null = ready
     ? { kind: 'expense', id: '', createdAt: 0, date, title: title.trim(), pence, paidBy, shares }
@@ -87,7 +59,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
       </Field>
       <Field label="Cost in pounds">
         <input
-          className={cn(inputClass, 'text-2xl font-bold')}
+          className={cn(inputClass, 'font-semibold tabular-nums')}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           inputMode="decimal"
@@ -117,7 +89,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
       {split === 'amounts' && (
         <Field label={`${nonPayer === me ? 'Your' : `${ownerName[nonPayer]}’s`} share in pounds`}>
           <input
-            className={inputClass}
+            className={cn(inputClass, 'font-semibold tabular-nums')}
             value={otherShare}
             onChange={(e) => setOtherShare(e.target.value)}
             inputMode="decimal"
@@ -129,7 +101,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
       <Field label="Date">
         <DateField label="Date" value={date} onChange={setDate} />
       </Field>
-      <p className="min-h-6 text-sm text-muted-foreground" aria-live="polite">
+      <p className="min-h-5 text-label text-muted-foreground" aria-live="polite">
         {preview
           ? owes(effectFor(preview, me), me)
           : amount !== '' && pence === null
@@ -161,19 +133,19 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
         onClose()
       }}
     >
-      <p className="text-center">
+      <p>
         {ownerName[from]} paid {ownerName[otherPerson(from)]}
       </p>
       <Field label="Amount in pounds">
         <input
-          className={cn(inputClass, 'text-center text-3xl font-bold')}
+          className={cn(inputClass, 'font-semibold tabular-nums')}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           inputMode="decimal"
           aria-invalid={pence === null || tooMuch}
         />
       </Field>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         {tooMuch
           ? `That’s more than the ${formatPence(balance)} owed.`
           : 'This records the payment. It doesn’t move any money.'}
@@ -185,44 +157,70 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
   )
 }
 
+/** The rows of the detail sheet's well: a name on the left, its value on the right. */
+const factClass = 'flex h-13 items-center justify-between gap-3 border-b border-border last:border-b-0'
+
 function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen: () => void }) {
-  const date = fromIso(entry.date)
-  const effect = effectFor(entry, me)
-  /* The amount takes the colour of the person who is owed. */
-  const owed = effect >= 0 ? me : otherPerson(me)
-  const payer = entry.kind === 'expense' ? entry.paidBy : entry.from
+  const { payer, title, detail, amount, share } = entryWords(entry, me)
   return (
-    <li className="border-b border-border">
+    <li className="border-b border-border last:border-b-0">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-14 w-full items-center gap-2.5 py-1.5 text-left active:opacity-60"
+        className="flex h-16 w-full items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60"
       >
-        <span className="w-7 shrink-0 text-center text-xs text-muted-foreground">
-          {format(date, { month: 'short' })}
-          <b className="block text-base font-medium text-foreground">{date.getDate()}</b>
+        {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-primary-foreground',
+            ownerBg[payer],
+          )}
+        >
+          {ownerName[payer].charAt(0)}
         </span>
-        <span className="grid size-9 shrink-0 place-content-center rounded-lg bg-secondary text-lg">
-          {entry.kind === 'expense' ? categoryIcon(entry.title) : '💷'}
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="truncate font-semibold">{title}</span>
+          <span className="truncate text-label text-muted-foreground">{detail}</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">
-            {entry.kind === 'expense'
-              ? entry.title
-              : `${ownerName[entry.from]} paid ${ownerName[otherPerson(entry.from)]}`}
-          </span>
-          <span className="block truncate text-sm text-muted-foreground">
-            {entry.kind === 'expense'
-              ? `${payer === me ? 'You' : ownerName[payer]} paid ${formatPence(entry.pence)}`
-              : 'Payment'}
-          </span>
-        </span>
-        <span className={cn('shrink-0 text-right text-xs', ownerText[owed])}>
-          {entry.kind === 'payment' ? 'paid' : effect >= 0 ? 'you lent' : 'you borrowed'}
-          <b className="block text-base">{formatPence(entry.kind === 'payment' ? entry.pence : effect)}</b>
+        <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
+          <span className="font-semibold">{amount}</span>
+          {share && <span className="text-label text-muted-foreground">{share}</span>}
         </span>
       </button>
     </li>
+  )
+}
+
+function EntryDetail({ entry, me, onDelete }: { entry: MoneyEntry; me: Person; onDelete: () => void }) {
+  return (
+    <>
+      <p className="text-figure font-bold tabular-nums">{formatPence(entry.pence)}</p>
+      {entry.kind === 'expense' ? (
+        <dl className={wellClass}>
+          <div className={factClass}>
+            <dt className="text-muted-foreground">Paid by</dt>
+            <dd className="font-semibold">{ownerName[entry.paidBy]}</dd>
+          </div>
+          <div className={factClass}>
+            <dt className="text-muted-foreground">Meldee’s share</dt>
+            <dd className="font-semibold tabular-nums">{formatPence(entry.shares.meldee)}</dd>
+          </div>
+          <div className={factClass}>
+            <dt className="text-muted-foreground">Jaye’s share</dt>
+            <dd className="font-semibold tabular-nums">{formatPence(entry.shares.jaye)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p>
+          {ownerName[entry.from]} paid {ownerName[otherPerson(entry.from)]}
+        </p>
+      )}
+      <p className="text-summary text-muted-foreground">{owes(effectFor(entry, me), me)}</p>
+      <Button variant="secondary" onClick={onDelete}>
+        Delete
+      </Button>
+    </>
   )
 }
 
@@ -232,71 +230,49 @@ export function MoneyScreen({ me }: { me: Person }) {
   const [sheet, setSheet] = useState<'add' | 'settle' | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const balance = balanceFor(money, me)
-  const other = otherPerson(me)
   const [shown, setShown] = useState(MONTHS_AT_A_TIME)
   const months = byMonth(money)
   const open = money.find((e) => e.id === openId)
 
   return (
     <>
-      <ScreenTitle summary="Shared costs, split between you">Money</ScreenTitle>
-      <div className="flex items-center gap-3 pb-3">
-        <span
-          className={cn(
-            'grid size-12 shrink-0 place-content-center rounded-full text-xl font-bold text-primary-foreground',
-            ownerBg[other],
-          )}
-        >
-          {ownerName[other].charAt(0)}
-        </span>
-        <p>
-          {balance === 0 ? (
-            <b className="text-xl">You are all settled up</b>
-          ) : balance > 0 ? (
-            `${ownerName[other]} owes you`
-          ) : (
-            `You owe ${ownerName[other]}`
-          )}
-          {balance !== 0 && (
-            <b className={cn('block text-4xl tracking-tight', ownerText[balance > 0 ? me : other])}>
-              {formatPence(balance)}
-            </b>
-          )}
-        </p>
+      <ScreenTitle summary="Shared costs, split between you" action={<AvatarLink me={me} />}>
+        Money
+      </ScreenTitle>
+      <div className="flex flex-col gap-3.5">
+        <Card aria-label="Balance" className="grid gap-4">
+          <p className="grid gap-0.5">
+            <span className="text-label text-muted-foreground">{balanceLabel(balance, me)}</span>
+            <b className="text-figure tabular-nums">{formatPence(balance)}</b>
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button onClick={() => setSheet('add')}>Add expense</Button>
+            <Button variant="secondary" disabled={balance === 0} onClick={() => setSheet('settle')}>
+              Settle up
+            </Button>
+          </div>
+        </Card>
+        {money.length === 0 && (
+          <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
+        )}
+        {months.slice(0, shown).map(([month, entries]) => (
+          <section key={month} className="grid gap-2 pt-1">
+            <h2 className="px-1 text-label font-semibold text-muted-foreground">
+              {format(fromIso(`${month}-01`), { month: 'long', year: 'numeric' })}
+            </h2>
+            <ul className={cn(cardClass, 'py-1')}>
+              {entries.map((entry) => (
+                <EntryRow key={entry.id} entry={entry} me={me} onOpen={() => setOpenId(entry.id)} />
+              ))}
+            </ul>
+          </section>
+        ))}
+        {months.length > shown && (
+          <Button variant="secondary" onClick={() => setShown((now) => now + MONTHS_AT_A_TIME)}>
+            Show older
+          </Button>
+        )}
       </div>
-      <div className="flex gap-2 pb-2">
-        <Button className="flex-1" onClick={() => setSheet('add')}>
-          + Add expense
-        </Button>
-        <Button variant="secondary" className="flex-1" disabled={balance === 0} onClick={() => setSheet('settle')}>
-          Settle up
-        </Button>
-      </div>
-      {money.length === 0 && (
-        <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
-      )}
-      {months.slice(0, shown).map(([month, entries]) => (
-        <section key={month}>
-          <h2 className="pt-4 pb-1 text-sm text-muted-foreground">
-            {format(fromIso(`${month}-01`), { month: 'long', year: 'numeric' })}
-          </h2>
-          <ul>
-            {entries.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} me={me} onOpen={() => setOpenId(entry.id)} />
-            ))}
-          </ul>
-        </section>
-      ))}
-      {months.length > shown && (
-        <Button
-          variant="secondary"
-
-          className="mt-4 w-full"
-          onClick={() => setShown((now) => now + MONTHS_AT_A_TIME)}
-        >
-          Show older
-        </Button>
-      )}
 
       <BottomSheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add expense">
         <AddExpense me={me} onClose={() => setSheet(null)} />
@@ -311,36 +287,14 @@ export function MoneyScreen({ me }: { me: Person }) {
         note={open && format(fromIso(open.date), { weekday: 'long', day: 'numeric', month: 'long' })}
       >
         {open && (
-          <>
-            <p className="text-4xl font-bold tracking-tight">{formatPence(open.pence)}</p>
-            {open.kind === 'expense' ? (
-              <dl className="grid grid-cols-2 gap-y-1">
-                <dt className="text-muted-foreground">Paid by</dt>
-                <dd className="text-right">{ownerName[open.paidBy]}</dd>
-                <dt className="text-muted-foreground">Meldee’s share</dt>
-                <dd className="text-right">{formatPence(open.shares.meldee)}</dd>
-                <dt className="text-muted-foreground">Jaye’s share</dt>
-                <dd className="text-right">{formatPence(open.shares.jaye)}</dd>
-              </dl>
-            ) : (
-              <p>
-                {ownerName[open.from]} paid {ownerName[otherPerson(open.from)]}
-              </p>
-            )}
-            <p className={cn('font-semibold', ownerText[effectFor(open, me) >= 0 ? me : other])}>
-              {owes(effectFor(open, me), me)}
-            </p>
-            <Button
-              variant="secondary"
-
-              onClick={() => {
-                deleteMoney(open.id, say, 'Deleted')
-                setOpenId(null)
-              }}
-            >
-              Delete
-            </Button>
-          </>
+          <EntryDetail
+            entry={open}
+            me={me}
+            onDelete={() => {
+              deleteMoney(open.id, say, 'Deleted')
+              setOpenId(null)
+            }}
+          />
         )}
       </BottomSheet>
     </>

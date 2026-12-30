@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  balanceFor,
-  byMonth,
-  categoryIcon,
-  formatPence,
-  owedInFull,
-  parseAmount,
-  parseShare,
-  splitEqually,
-} from './data/money'
+import { balanceFor, byMonth, formatPence, owedInFull, parseAmount, parseShare, splitEqually } from './data/money'
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
@@ -71,11 +62,6 @@ describe('money', () => {
     expect(formatPence(3840)).toBe('£38.40')
     expect(formatPence(5)).toBe('£0.05')
     expect(formatPence(-125005)).toBe('£1,250.05')
-  })
-  it('picks an icon from the name', () => {
-    expect(categoryIcon('Dinner at Dishoom')).toBe('🍜')
-    expect(categoryIcon('Council tax')).toBe('🏠')
-    expect(categoryIcon('Mystery')).toBe('🧾')
   })
 })
 
