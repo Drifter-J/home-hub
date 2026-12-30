@@ -133,6 +133,8 @@ One value per job, the same in every section.
 
 ## Stories
 - Every part has a `*.stories.tsx` file beside it, with a story for each state: empty, filled, focused, disabled and open, where it has them.
-- A new part, or a new state of one, gets its story in the same commit.
+- A new part, or a new state of one, gets its story in the same commit, and its picture before merging.
+- A failed Looks check is never merged. Fix the part, or accept the new pictures with `npm run accept:looks` if the change was meant. Delete the picture of a story that is gone.
+- Pictures have to come out the same every time: set dates and text, and nothing random.
 - Use only classes the app already uses, or they are added to the app's own CSS.
 - Colours, corners and shadows are read from `index.css`, so they need no story. A new text size is added to `src/shared/type.stories.tsx`.
