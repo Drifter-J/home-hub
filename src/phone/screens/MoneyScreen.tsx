@@ -14,7 +14,7 @@ import {
 } from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
 import type { MoneyEntry } from '@/shared/data/types'
-import { format, fromIso, isoDate } from '@/shared/dates'
+import { format, fromIso, isIsoDate, isoDate } from '@/shared/dates'
 import { otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
 import { BottomSheet, Empty, Field, ScreenTitle, Segmented } from '../parts'
@@ -41,7 +41,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
   const [paidBy, setPaidBy] = useState<Person>(me)
   const [split, setSplit] = useState<Split>('equal')
   const [otherShare, setOtherShare] = useState('')
-  const [today] = useState(() => isoDate(new Date()))
+  const [date, setDate] = useState(() => isoDate(new Date()))
 
   const pence = parseAmount(amount)
   const nonPayer = otherPerson(paidBy)
@@ -56,9 +56,9 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
           : typedShare !== null && typedShare <= pence
             ? ({ [nonPayer]: typedShare, [paidBy]: pence - typedShare } as Record<Person, number>)
             : null
-  const ready = title.trim() !== '' && pence !== null && shares !== null
+  const ready = title.trim() !== '' && pence !== null && shares !== null && isIsoDate(date)
   const preview: MoneyEntry | null = ready
-    ? { kind: 'expense', id: '', createdAt: 0, date: today, title: title.trim(), pence, paidBy, shares }
+    ? { kind: 'expense', id: '', createdAt: 0, date, title: title.trim(), pence, paidBy, shares }
     : null
 
   const save = () => {
@@ -125,6 +125,9 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
           />
         </Field>
       )}
+      <Field label="Date">
+        <input className={inputClass} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </Field>
       <p className="min-h-6 text-sm text-muted-foreground" aria-live="polite">
         {preview
           ? owes(effectFor(preview, me), me)
