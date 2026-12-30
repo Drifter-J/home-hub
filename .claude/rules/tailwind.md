@@ -121,6 +121,7 @@ One value per job, the same in every section.
 - Under the date line come the calendar and the to-dos (300px wide), then one 200px row for each card below them: weather, trains and the quote. The top row takes the height that is left, so a card that is missing gives its space to the calendar's hour grid.
 - Spacing: 48px screen edge, 28px between cards, 32px between the groups in a card, 14px between the things in a group.
 - The quote card holds two lines at 38px beside its mark, or three at 26px. The quote's size follows its length, by `quoteLength` in `src/shared/live/quote.ts`, so that the longest the server sends, 110 characters, still fits. The credit sits in the bottom corner, and the card is left out when there is no quote.
+- Through 2027 a 160px strip of dotted scenes sits at the top of the calendar card: Meldee, Jaye and the goat, drawn on a canvas by `src/wall/scenes/`. `design/dotted-scenes.html` is the approved look. `pick.ts` there says when each plays: the quiet night when the forecast says the sun is down, the rain when it says rain this hour, each in turn with one of the other six.
 - A plan is tinted with its owner's colour by `color-mix` with `--card`: 16% for the fill, 45% for the edge, and the owner's colour itself for the time. Never a solid block of a person's colour.
 - Type, and no other sizes:
   - 132px: the temperature now.

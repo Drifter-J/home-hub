@@ -222,17 +222,21 @@ export async function pickDate(field: Locator, date: string) {
   await expect(sheet).toBeHidden()
 }
 
-/** Swipes a row left with a finger, far enough to uncover what is behind it. */
+/**
+ * Swipes a row left with a finger, far enough to uncover what is behind it. The finger is moved a touch at a time,
+ * as the browser's own ready-made swipe does nothing on Linux, where CI runs.
+ */
 export async function swipeLeft(row: Locator) {
   const box = await row.boundingBox()
   if (!box) throw new Error('The row is not on the page')
   const browser = await row.page().context().newCDPSession(row.page())
-  await browser.send('Input.synthesizeScrollGesture', {
-    x: Math.round(box.x + box.width * 0.7),
-    y: Math.round(box.y + box.height / 2),
-    xDistance: -120,
-    gestureSourceType: 'touch',
-  })
+  const from = Math.round(box.x + box.width * 0.7)
+  const y = Math.round(box.y + box.height / 2)
+  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+    browser.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+  await finger('touchStart', from)
+  for (let moved = 10; moved <= 120; moved += 10) await finger('touchMove', from - moved)
+  await finger('touchEnd')
   await browser.detach()
 }
 
