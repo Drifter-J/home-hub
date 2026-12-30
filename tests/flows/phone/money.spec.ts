@@ -206,6 +206,59 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
   })
 })
 
+test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, paidBy: 'jaye' }
+  const money = [
+    { ...expense, id: 'a', title: 'Dinner', pence: 125000, shares: { meldee: 62500, jaye: 62500 } },
+    { ...expense, id: 'b', title: 'Trainers', pence: 6200, shares: { meldee: 4200, jaye: 2000 } },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const sheet = page.getByRole('dialog', { name: 'Edit expense' })
+  const cost = sheet.getByLabel('Cost in pounds')
+  const date = sheet.getByRole('button', { name: /^Date, / })
+  const save = sheet.getByRole('button', { name: 'Save' })
+
+  await step('Open it and tap Edit', 'The form opens with everything as it was saved.', async () => {
+    await rows.getByRole('button', { name: /^Dinner/ }).click()
+    await page.getByRole('dialog', { name: 'Dinner' }).getByRole('button', { name: 'Edit' }).click()
+    await expect(sheet.getByLabel('What for')).toHaveValue('Dinner')
+    await expect(cost).toHaveValue('1250.00')
+    await expect(sheet.getByRole('button', { name: 'Equally' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  await step('Put it right', 'Change anything: the name, the cost, who paid, the split or the date.', async () => {
+    await write(sheet.getByLabel('What for'), 'Dinner at Dishoom')
+    await write(cost, '56')
+    await sheet.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+    await pickDate(date, '2027-01-09')
+    await expectFitsPhone(page)
+    await save.click()
+    await expect(sheet).toBeHidden()
+    await expect(rows).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('Meldee paid · Sat 9')
+    await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('You owe £28.00')
+  })
+
+  await step('Undo', 'Undo puts the expense back as it was.', async () => {
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows.filter({ hasText: 'Dinner' })).toContainText('£1,250.00')
+    await expect(rows.filter({ hasText: 'Dinner' })).toContainText('Jaye paid · Thu 14')
+  })
+
+  await step('An uneven split', 'The other person’s share is filled in too.', async () => {
+    await rows.getByRole('button', { name: /^Trainers/ }).click()
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await expect(sheet.getByLabel('Meldee’s share in pounds')).toHaveValue('42.00')
+    /* The keyboard is still in the sheet, though the button it was on has gone. */
+    await page.keyboard.press('Tab')
+    expect(await sheet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  })
+})
+
 test('pay back part of what is owed', async ({ page, step }) => {
   const shares = { meldee: 0, jaye: 3000 }
   const owed = { kind: 'expense', id: 'a', title: 'Gift', date: '2027-01-14', pence: 3000, paidBy: 'meldee', shares }

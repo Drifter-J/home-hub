@@ -41,6 +41,13 @@ export function sharesFor(
   return shares
 }
 
+/** How a saved expense was split, so it can be changed. Only the shares are saved, not the choice that made them. */
+export function splitOf({ pence, paidBy, shares }: Expense): Split {
+  const owed = shares[otherPerson(paidBy)]
+  if (owed === splitEqually(pence, paidBy)[otherPerson(paidBy)]) return 'equal'
+  return owed === pence ? 'full' : 'amounts'
+}
+
 export interface EntryWords {
   /** Whose money it was: their colour and initial go in the row's circle. */
   payer: Person
