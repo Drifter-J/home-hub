@@ -63,6 +63,9 @@ describe('signing in', () => {
 
   it('opens the app', async () => {
     await open('/', null)
+    /* The name is there in words, so the mark beside it is not read out as well. */
+    expect(heading()).toBe('Home hub')
+    expect(screen.queryByRole('img')).toBeNull()
     server.rows.members = { role: 'jaye' }
     fill()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -96,6 +99,7 @@ describe('the first time an account is used', () => {
   it('asks once who it is, then opens', async () => {
     await open('/', { allowed: 'jaye' })
     expect(heading()).toBe('Who are you?')
+    expect(screen.getByRole('img', { name: 'Home hub' })).toBeTruthy()
     expect(screen.getByText(EMAIL)).toBeTruthy()
     server.rows.members = { role: 'jaye' }
     await press('Yes, I’m Jaye')
@@ -130,7 +134,7 @@ describe('the first time an account is used', () => {
   it('lets someone else’s account be signed out', async () => {
     await open('/', { allowed: 'meldee' })
     await press('Not you? Sign out')
-    expect(heading()).toBe('Sign in')
+    expect(heading()).toBe('Home hub')
   })
 })
 
@@ -143,7 +147,7 @@ describe('an account that can’t be used here', () => {
     await open(path, { allowed })
     expect(heading()).toBe(title)
     await press('Sign out')
-    expect(heading()).toBe('Sign in')
+    expect(heading()).toBe('Home hub')
   })
 
   it('has no address to show if the account has none', async () => {
@@ -162,7 +166,7 @@ describe('an account that can’t be used here', () => {
     expect(heading()).toBe('This is the wall’s account')
     expect(screen.getByRole('link', { name: 'Open the wall' }).getAttribute('href')).toBe('/wall')
     await press('Sign out')
-    expect(heading()).toBe('Sign in')
+    expect(heading()).toBe('Home hub')
   })
 })
 
@@ -174,7 +178,7 @@ describe('Settings with an account', () => {
     expect(screen.getByRole('region', { name: 'Account' }).textContent).toContain('JayeSigned in on this phone')
     expect(screen.getByText('Shared with Meldee’s phone and the wall.')).toBeTruthy()
     await press('Sign out')
-    expect(heading()).toBe('Sign in')
+    expect(heading()).toBe('Home hub')
   })
 
   it('counts what is waiting, and warns before losing it', async () => {

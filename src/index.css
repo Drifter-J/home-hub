@@ -46,6 +46,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   /* The phone's type scale, named by job: `text-title`, `text-summary` and so on.
      Everything else in primary text is `text-base` (16px). New names also go in src/lib/utils.ts. */
+  /* The app's name on the sign-in page, and nowhere else. */
+  --text-wordmark: 2.75rem;
+  --text-wordmark--line-height: 2.875rem;
+  --text-wordmark--letter-spacing: -0.04em;
   --text-figure: 2.5rem;
   --text-figure--line-height: 2.75rem;
   --text-figure--letter-spacing: -0.03em;

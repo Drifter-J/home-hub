@@ -1,17 +1,22 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { claimRole, signIn, signOut, useEmail, type AuthState, type Role } from '@/shared/data/store'
 import { ownerName } from '@/shared/people'
+import { APP_NAME, FrontPage } from './FrontPage'
 
+/* A field drawn on the page itself, so it takes the card's colour to stand out from it. */
 const field =
-  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring'
+  'h-13 w-full rounded-xl border border-border-strong bg-card px-4 text-base font-normal text-foreground outline-none focus-visible:border-ring'
+const labelClass = 'grid gap-1.5 text-label font-semibold text-muted-foreground'
+/* Takes no room until there is something to say. */
+const problemClass = 'text-summary text-foreground empty:hidden'
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+function SignedInAs() {
+  const email = useEmail()
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      {children}
-    </main>
+    <p>
+      Signed in as <b className="font-semibold text-foreground">{email ?? 'this account'}</b>.
+    </p>
   )
 }
 
@@ -21,9 +26,9 @@ function SignInForm() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   return (
-    <Page title="Sign in">
+    <FrontPage wordmark title={APP_NAME} intro={<p>Plans, to-dos and money for the two of you.</p>}>
       <form
-        className="grid gap-4"
+        className="grid gap-3.5"
         onSubmit={(e) => {
           e.preventDefault()
           setBusy(true)
@@ -36,7 +41,7 @@ function SignInForm() {
             })
         }}
       >
-        <label className="grid gap-1.5 text-sm text-muted-foreground">
+        <label className={labelClass}>
           Email
           <input
             className={field}
@@ -47,7 +52,7 @@ function SignInForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label className="grid gap-1.5 text-sm text-muted-foreground">
+        <label className={labelClass}>
           Password
           <input
             className={field}
@@ -58,20 +63,19 @@ function SignInForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <p className="min-h-6 text-sm" role="alert">
+        <p className={problemClass} role="alert">
           {problem}
         </p>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" className="mt-1.5" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-    </Page>
+    </FrontPage>
   )
 }
 
 /** Says, once, which person or the wall this account is. Only the role the household allowed it is offered. */
 function ConfirmRole({ role, as }: { role: Role; as: 'phone' | 'wall' }) {
-  const email = useEmail()
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const isWall = role === 'wall'
@@ -87,42 +91,47 @@ function ConfirmRole({ role, as }: { role: Role; as: 'phone' | 'wall' }) {
   }
 
   return (
-    <Page title={as === 'wall' ? 'Wall screen' : 'Who are you?'}>
-      <p className="text-muted-foreground">
-        Signed in as <b className="text-foreground">{email ?? 'this account'}</b>.
-      </p>
-      <p>
-        {isWall
-          ? 'This account is set up to be the wall. It will only be able to look, and can never see Money.'
-          : `This account is set up to be ${ownerName[role]}.`}{' '}
-        It can’t be changed in the app.
-      </p>
+    <FrontPage
+      title={as === 'wall' ? 'Wall screen' : 'Who are you?'}
+      intro={
+        <>
+          <SignedInAs />
+          <p>
+            {isWall
+              ? 'This account is set up to be the wall. It will only be able to look, and can never see Money.'
+              : `This account is set up to be ${ownerName[role]}.`}{' '}
+            It can’t be changed in the app.
+          </p>
+        </>
+      }
+    >
       <Button disabled={busy} onClick={claim}>
         {isWall ? 'Set up the wall' : `Yes, I’m ${ownerName[role]}`}
       </Button>
-      <p className="min-h-6 text-sm" role="alert">
+      <p className={problemClass} role="alert">
         {problem}
       </p>
       <Button variant="secondary" disabled={busy} onClick={() => void signOut()}>
         Not you? Sign out
       </Button>
-    </Page>
+    </FrontPage>
   )
 }
 
 /** Signed in with an account that can't be used here: not allowed a role yet, or meant for the other screen. */
 function WrongAccount({ title, message }: { title: string; message: string }) {
-  const email = useEmail()
   return (
-    <Page title={title}>
-      <p className="text-muted-foreground">
-        Signed in as <b className="text-foreground">{email ?? 'this account'}</b>.
-      </p>
-      <p>{message}</p>
-      <Button variant="secondary" onClick={() => void signOut()}>
-        Sign out
-      </Button>
-    </Page>
+    <FrontPage
+      title={title}
+      intro={
+        <>
+          <SignedInAs />
+          <p>{message}</p>
+        </>
+      }
+    >
+      <Button onClick={() => void signOut()}>Sign out</Button>
+    </FrontPage>
   )
 }
 
