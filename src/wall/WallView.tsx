@@ -9,11 +9,9 @@ import { TodosBlock } from './blocks/TodosBlock'
 import { TrainsBlock } from './blocks/TrainsBlock'
 import { WeatherBlock } from './blocks/WeatherBlock'
 import { clock } from '@/shared/lanes'
-import { WalkingGoat } from './WalkingGoat'
+import { DottedScenes } from './scenes/DottedScenes'
+import { outside, scenesAreOn } from './scenes/pick'
 import './wall.css'
-
-/** As wide as the inside of the calendar's card. */
-const GOAT_WIDTH = 590
 
 /** Shown in place of a block that broke. The style sheet draws it as a card of its own where it isn't already inside one. */
 const Broken = ({ what }: { what: string }) => (
@@ -23,8 +21,7 @@ const Broken = ({ what }: { what: string }) => (
   </p>
 )
 
-/** `showGoat` is for the wall test only, until themes are built. */
-export function WallView({ now, showGoat }: { now: Date; showGoat: boolean }) {
+export function WallView({ now }: { now: Date }) {
   const plans = useHub((d) => d.plans)
   const todos = useHub((d) => d.todos)
   const weather = useWeather()
@@ -45,7 +42,7 @@ export function WallView({ now, showGoat }: { now: Date; showGoat: boolean }) {
       </header>
       <div className="wall-top">
         <section className="card calendar" aria-label="Calendar">
-          {showGoat && <WalkingGoat width={GOAT_WIDTH} height={116} dot={5.2} />}
+          {scenesAreOn(thisMinute) ? <DottedScenes {...outside(weather, thisMinute)} /> : null}
           <ErrorBoundary fallback={<Broken what="The calendar" />}>
             <CalendarBlock now={thisMinute} plans={plans} />
           </ErrorBoundary>

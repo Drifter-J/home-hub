@@ -150,26 +150,35 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
   await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')
 })
 
-test('the goat walks, or stands still for someone who asked for less movement', async ({ page, context }) => {
+test('the dotted scenes play through 2027, or stand still for someone who asked for less movement', async ({
+  page,
+  context,
+}) => {
   await context.clock.install({ time: NOW })
   await serveLive(context, 'working', NOW)
-  const goat = page.getByRole('img', { name: /goat/ })
-  const picture = () => goat.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())
+  const scenes = page.getByRole('img', { name: 'Meldee, Jaye and a goat, made of dots' })
+  const picture = () => scenes.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())
 
   await page.goto('/wall?on=always&rotate=0')
-  await expect(goat).toBeVisible()
+  await expect(scenes).toBeVisible()
   await page.clock.runFor(1000)
   const early = await picture()
-  /* Long enough to walk in, cross both ways, leave and start again. */
+  /* Long enough for several scenes, one after another. */
   await page.clock.runFor(60_000)
   expect(await picture()).not.toBe(early)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
-  await expect(goat).toBeVisible()
+  await expect(scenes).toBeVisible()
   const still = await picture()
   await page.clock.runFor(5000)
   expect(await picture()).toBe(still)
+
+  /* The Year of the Goat ends, and the calendar has its room back. */
+  await page.clock.setSystemTime(new Date('2028-01-01T10:20:00Z'))
+  await page.reload()
+  await expect(page.getByText('Saturday 1 January')).toBeVisible()
+  await expect(scenes).toBeHidden()
 })
 
 test('the wall marks a plan nobody has accepted yet', async ({ page, context, step }) => {

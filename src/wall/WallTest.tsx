@@ -225,7 +225,7 @@ export default function WallTest() {
             transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`,
           }}
         >
-          <WallView now={health.now} showGoat={alwaysOn} />
+          <WallView now={health.now} />
           {panel && (
             <div className="pointer-events-auto absolute inset-x-10 bottom-[400px] rounded-3xl border-2 border-edge-strong bg-card p-10 text-[28px] shadow-2xl">
               <h2 className="mb-5 text-[40px] font-bold tracking-tight">Wall test</h2>
