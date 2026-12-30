@@ -4,6 +4,7 @@ import { format, minuteOfDay } from '@/shared/dates'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
 import { useTrains, useWeather } from '@/shared/live/hooks'
 import { CalendarBlock } from './blocks/CalendarBlock'
+import { QuoteBlock } from './blocks/QuoteBlock'
 import { TodosBlock } from './blocks/TodosBlock'
 import { TrainsBlock } from './blocks/TrainsBlock'
 import { WeatherBlock } from './blocks/WeatherBlock'
@@ -59,6 +60,9 @@ export function WallView({ now, showGoat }: { now: Date; showGoat: boolean }) {
       <ErrorBoundary fallback={<Broken what="Trains" />}>
         {/* Trains keep the exact time: theirs go out of date in two minutes, and the block is cheap. */}
         <TrainsBlock now={now} board={trains} />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={<Broken what="The quote" />}>
+        <QuoteBlock now={thisMinute} />
       </ErrorBoundary>
     </div>
   )

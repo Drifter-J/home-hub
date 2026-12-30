@@ -34,6 +34,10 @@ const fresh = () => ({
   google: (_action: string): unknown => ({ ok: true }),
   /** Everything the app asked that function to do, in order. */
   askedGoogle: [] as object[],
+  /** What the server function for the quote of the day answers. `null` is a failure. */
+  quote: (): unknown => null,
+  /** How many times the app asked that function. */
+  askedQuote: 0,
   /** Everything that was asked, in order. */
   asked: [] as Asked[],
   /** Resolves once the household's list of who may be what has answered. */
@@ -98,9 +102,10 @@ export const createClient = () => ({
   removeChannel: () => Promise.resolve(),
   rpc: () => server.claim(),
   functions: {
-    invoke: (_name: string, { body }: { body: { action: string } }) => {
-      server.askedGoogle.push(body)
-      const data = server.google(body.action)
+    invoke: (name: string, { body }: { body?: { action: string } }) => {
+      if (name === 'quote') server.askedQuote += 1
+      else if (body) server.askedGoogle.push(body)
+      const data = body ? server.google(body.action) : server.quote()
       return Promise.resolve(data === null ? { data, error: { message: 'failed' } } : { data, error: null })
     },
   },

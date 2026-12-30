@@ -425,6 +425,18 @@ export async function disconnectGoogle(): Promise<boolean> {
   return answer !== null
 }
 
+const QUOTE_WAIT_MS = 15_000 // 15 sec
+
+/**
+ * What the server function for the quote of the day answers, not yet checked. Null if it failed or took too
+ * long, and with no account to ask as. Every call may spend some of a small allowance: see `live/quote.ts`.
+ */
+export async function askQuote(): Promise<unknown> {
+  if (!cloud || auth.status !== 'ready') return null
+  const { data: answer, error } = await cloud.functions.invoke<unknown>('quote', { timeout: QUOTE_WAIT_MS })
+  return error ? null : answer
+}
+
 /** Who is holding this phone: their account's role, or the choice made on this device when offline-only. */
 export function useMe(): Person | null {
   const state = useAuth()

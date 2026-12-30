@@ -683,3 +683,63 @@
 .trains .stopped p em {
   font-weight: 600;
 }
+
+/* Quote: the mark, then the quote over its author in the middle of the card, with the credit in the bottom corner. */
+.quote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+/* Drawn as a closing mark, so it is turned round to open the quote. */
+.quote svg {
+  flex: none;
+  color: var(--input);
+  transform: rotate(180deg);
+}
+.quote figure {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Two lines at full size. A longer quote steps down by its length, to three lines at the smallest: see `quoteLength`. */
+.quote blockquote {
+  font-size: 38px;
+  line-height: 46px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.quote blockquote.medium {
+  font-size: 30px;
+  line-height: 40px;
+}
+.quote blockquote.long {
+  font-size: 26px;
+  line-height: 31px;
+  -webkit-line-clamp: 3;
+}
+/* Under a quote that fills the card, the author and the credit share a line, so the author stops short of it. */
+.quote figcaption {
+  margin-right: 204px;
+  font-size: 24px;
+  line-height: 30px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quote small {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
