@@ -1,4 +1,4 @@
-import { CloudAlert, CloudCheck, CloudUpload, Smartphone, X } from 'lucide-react'
+import { CloudAlert, CloudCheck, CloudUpload, Smartphone, Trash2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
@@ -6,7 +6,7 @@ import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
 import type { OnPeriod } from '@/shared/data/types'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { saveSettings } from '../actions'
-import { Card, CardHeader, CardStack, ScreenTitle, Segmented } from '../parts'
+import { ButtonRow, Card, CardHeader, CardStack, ScreenTitle, Segmented } from '../parts'
 import { TimeField } from '../pickers/TimeField'
 import { useSay } from '../route'
 import { NEW_WALL_TIME, WAKE_CHOICES, savingWords, signOutWords, type Saving } from '../settings'
@@ -69,7 +69,7 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
                 className="ml-auto text-ink-quiet"
                 onClick={() => onChange(times.filter((_, i) => i !== index))}
               >
-                <X aria-hidden="true" />
+                <Trash2 aria-hidden="true" />
               </Button>
             </li>
           ))}
@@ -78,14 +78,14 @@ function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: O
       {times.some((period) => period.to <= period.from) && (
         <p className={detailClass}>An end needs to be after its start, or that time is ignored.</p>
       )}
-      <div className="grid gap-1">
+      <ButtonRow chips>
+        <Button variant="secondary" onClick={() => onChange(USUAL_WALL_TIMES)}>
+          Reset
+        </Button>
         <Button variant="tertiary" onClick={() => onChange([...times, NEW_WALL_TIME])}>
-          Add a time
+          Add time
         </Button>
-        <Button variant="quiet" onClick={() => onChange(USUAL_WALL_TIMES)}>
-          Usual times
-        </Button>
-      </div>
+      </ButtonRow>
     </Card>
   )
 }

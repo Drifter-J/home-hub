@@ -20,14 +20,14 @@ test('one wall time after another can be set without stopping', async ({ page, s
   })
 
   await step('Two times that are the same', 'Changing one leaves the other as it was.', async () => {
-    await page.getByRole('button', { name: 'Add a time' }).click()
-    await page.getByRole('button', { name: 'Add a time' }).click()
+    await page.getByRole('button', { name: 'Add time' }).click()
+    await page.getByRole('button', { name: 'Add time' }).click()
     await pickTime(from.nth(2), '11:30')
     await expect(from.nth(2)).toHaveText('11:30')
     await expect(from.nth(3)).toHaveText('12:00')
   })
 
-  await step('Change one, then remove it', 'One tap on the cross is enough.', async () => {
+  await step('Change one, then remove it', 'One tap on the bin is enough.', async () => {
     await pickTime(until.nth(2), '12:30')
     await page.getByRole('button', { name: 'Remove this time' }).nth(2).click()
     await expect(from).toHaveCount(3)
@@ -40,8 +40,8 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
   await openPhone(page)
   const from = fromTimes(page)
   const until = untilTimes(page)
-  const usualTimes = page.getByRole('button', { name: 'Usual times' })
-  const addTime = page.getByRole('button', { name: 'Add a time' })
+  const reset = page.getByRole('button', { name: 'Reset' })
+  const addTime = page.getByRole('button', { name: 'Add time' })
   const expectUsualTimes = async () => {
     await expect(from).toHaveCount(2)
     await expect(from.nth(0)).toHaveText('07:30')
@@ -56,7 +56,7 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
     await expectUsualTimes()
   })
 
-  await step('Remove a time', 'Tap the cross beside a time to remove it.', async () => {
+  await step('Remove a time', 'Tap the bin beside a time to remove it.', async () => {
     await page.getByRole('button', { name: 'Remove this time' }).first().click()
     await expect(from).toHaveCount(1)
     await expect(from).toHaveText('17:30')
@@ -71,8 +71,8 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
     await expect(from.nth(2)).toHaveText('12:00')
   })
 
-  await step('Usual times', 'Usual times puts the morning and evening back.', async () => {
-    await usualTimes.click()
+  await step('Reset', 'Reset puts the morning and evening back.', async () => {
+    await reset.click()
     /* Nothing is left over on screen from the times that were removed. */
     await expectUsualTimes()
   })

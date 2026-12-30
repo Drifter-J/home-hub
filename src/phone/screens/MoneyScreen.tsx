@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -7,22 +8,13 @@ import type { Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
+import { moneyCsv } from '../moneyCsv'
 import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
-import {
-  AvatarLink,
-  BottomSheet,
-  ButtonRow,
-  Card,
-  CardStack,
-  Empty,
-  Field,
-  ScreenTitle,
-  Segmented,
-  SwipeRow,
-} from '../parts'
+import { BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented, SwipeRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
+import { shareFile } from '../shareFile'
 
 /** Months drawn at first, and added by each tap on "Show older", so years of entries don't slow the screen. */
 const MONTHS_AT_A_TIME = 6
@@ -281,10 +273,23 @@ export function MoneyScreen({ me }: { me: Person }) {
   const open = money.find((e) => e.id === opened?.id)
   const editing = opened?.editing && open?.kind === 'expense' ? open : null
   const close = () => setOpened(null)
+  /* Everything, whatever is being searched for, as the balance is. The mark in front tells Excel it holds accents. */
+  const exportAll = () => {
+    const today = isoDate(new Date())
+    const file = new File(['\uFEFF', moneyCsv(money, today)], `home-${today}.csv`, { type: 'text/csv' })
+    shareFile(file).catch(() => say('Couldn’t export. Try again.'))
+  }
 
   return (
     <>
-      <ScreenTitle summary="Shared costs, split between you" action={<AvatarLink me={me} />}>
+      <ScreenTitle
+        summary="Shared costs, split between you"
+        action={
+          <Button size="icon" aria-label="Add expense" onClick={() => setSheet('add')}>
+            <Plus aria-hidden="true" />
+          </Button>
+        }
+      >
         Money
       </ScreenTitle>
       <CardStack>
@@ -294,14 +299,16 @@ export function MoneyScreen({ me }: { me: Person }) {
             <b className="text-figure tabular-nums">{formatPence(balance)}</b>
           </p>
           <ButtonRow>
-            <Button onClick={() => setSheet('add')}>Add expense</Button>
+            <Button variant="secondary" disabled={money.length === 0} onClick={exportAll}>
+              Export CSV
+            </Button>
             <Button variant="secondary" disabled={balance === 0} onClick={() => setSheet('settle')}>
               Settle up
             </Button>
           </ButtonRow>
         </Card>
         {money.length === 0 && (
-          <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>
+          <Empty>No expenses yet. Tap + to add the first one, or record your opening balance as an expense.</Empty>
         )}
         {money.length > 0 && (
           <Card aria-label="Find an expense">

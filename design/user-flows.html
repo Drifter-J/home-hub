@@ -355,7 +355,7 @@ ph('<b>1.</b> Copy the balance from Splitwise.',bar('','Opening balance','')+`<d
 ph('<b>2.</b> Meldee’s phone: check it and agree.',`<div style="margin-top:50px"><h4>Is this right?</h4>${note('Jaye says you owe')}<div class="big">£24.60</div>${note('This becomes your starting balance. You can stop using Splitwise after this.')}${bt('Agree',1,1)}${bt('Suggest a different amount')}</div>`),
 ph('<b>3.</b> Money looks like your Splitwise page with Meldee: the balance on top, then every expense by date.',money({rows:er(14,'⚖️','Opening balance','Agreed by both','','£24.60',J)}),'Money')]],
 ['Add an expense','The same three steps as Splitwise: what, how much, and who paid.',[
-ph('<b>1.</b> Tap Add expense.',money({fab:1}),'Money'),
+ph('<b>1.</b> Tap the + at the top.',money({fab:1}),'Money'),
 ph('<b>2.</b> Type what it was and the cost. “Paid by you and split equally” is already set. The category picks itself from the name.',expf({tapSave:1})),
 ph('<b>3.</b> Each row shows who paid and what you lent or borrowed. The colour is the person who is owed.',money({bal:'£43.80',nofab:1,first:er(14,'🛒','Groceries','You paid £38.40','you lent','£19.20',J)})+toast('Expense added','Undo'),'Money')]],
 ['Split it differently','',[
@@ -372,6 +372,8 @@ ph('<b>4.</b> The change is listed with the comments.',det('£56.00','£28.00',1
 ph('<b>1.</b> Tap Settle up.',money({chip:'Settle up'}),'Money'),
 ph('<b>2.</b> Confirm the amount, or type a smaller one.',bar('Cancel','Record a payment','Save',1)+`<div class="pay"><span class="av" ${c(M)}>M</span>→<span class="av" ${c(J)}>J</span></div><p style="text-align:center">Meldee paid Jaye</p><div class="in amt">£24.60</div>${fl('Date','Today')}${note('This records the payment. It doesn’t move any money.')}`),
 ph('<b>3.</b> All settled. The payment sits in the list, and Meldee gets a notification.',money({none:1,first:er(14,'💷','Meldee paid Jaye £24.60','Payment')}),'Money')]],
+['Export your expenses','A spreadsheet of every expense and payment, laid out as Splitwise exports a group.',[
+ph('<b>1.</b> Tap Export CSV. The share sheet opens, to save the file or send it.',money({nofab:1}),'Money')]],
 ['Set up a repeating bill','As in Splitwise, repeating is set from the date.',[
 ph('<b>1.</b> In a new expense, tap the date.',expf({ic:'🏠',what:'Broadband',amt:'32.00',per:'£16.00 each',tapDate:1})),
 ph('<b>2.</b> Choose when it starts and how often.',expf({ic:'🏠',what:'Broadband',amt:'32.00',per:'£16.00 each'})+sheet(`<h6>Date</h6>${fl('Starts','1 February')}<h5>Repeat</h5>${sg(['Never','Weekly','Monthly','Yearly'],'Monthly')}${bt('Done',1,1)}`)),

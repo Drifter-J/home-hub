@@ -171,7 +171,7 @@ describe('an account that can’t be used here', () => {
 })
 
 describe('Settings with an account', () => {
-  const addTime = () => press('Add a time')
+  const addTime = () => press('Add time')
 
   it('says everything is shared, and signs out', async () => {
     await open('/#/more', { role: 'jaye' })
