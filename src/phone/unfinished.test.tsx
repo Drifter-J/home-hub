@@ -26,7 +26,7 @@ it.each([
   ['a plan with no name', 'calendar', 'Add a plan', 'Plan', ''],
   ['an expense with no cost', 'money', 'Add expense', 'What for', 'Groceries'],
   ['a payment of more than is owed', 'money', 'Settle up', 'Amount in pounds', '900'],
-  ['a to-do with no name', 'todos/jaye', null, 'New to-do', ' '],
+  ['a to-do with no name', 'todos', 'Add to a list', 'To-do', ' '],
 ])('%s is not saved', async (_name, screenPath, open, label, typed) => {
   history.replaceState(null, '', `/#/${screenPath}`)
   const { default: PhoneApp } = await import('./PhoneApp')

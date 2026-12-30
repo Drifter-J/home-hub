@@ -1,7 +1,8 @@
 import type { IsoDate } from '@/shared/dates'
 import type { Owner, Person } from '@/shared/people'
 
-export type TodoList = Owner | 'shopping'
+/** A to-do is one person's, or an item on the shared shopping list. */
+export type TodoList = Person | 'shopping'
 
 export interface Todo {
   id: string

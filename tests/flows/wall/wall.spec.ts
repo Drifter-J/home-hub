@@ -1,4 +1,4 @@
-import { expect, openPhone, spillingCards, test, write } from '../flow.ts'
+import { expect, openPhone, pickDate, spillingCards, test, write } from '../flow.ts'
 import { serveLive } from '../live.ts'
 
 /** A Thursday morning, so the day's plans and to-dos are the same on every run. */
@@ -15,16 +15,18 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   await phone.setViewportSize({ width: 390, height: 844 })
   const tabs = phone.getByRole('navigation', { name: 'Main' })
   const save = phone.getByRole('button', { name: 'Save' })
-  const addTodo = async (list: RegExp, title: string, when?: string) => {
+  const addTodo = async (list: 'Shopping' | 'Meldee' | 'Jaye', title: string, due?: string) => {
     await tabs.getByRole('link', { name: 'To-dos' }).click()
-    /* To-dos opens on your own list, so wait for the chosen one before typing. */
-    const link = phone.getByRole('navigation', { name: 'Lists' }).getByRole('link', { name: list })
-    await link.click()
-    await expect(link).toHaveAttribute('aria-current', 'page')
-    const field = phone.getByRole('textbox', { name: /New to-do|Add an item/ })
+    await phone.getByRole('button', { name: 'Add to a list' }).click()
+    const sheet = phone.getByRole('dialog', { name: 'Add' })
+    await sheet.getByRole('group', { name: 'List' }).getByRole('button', { name: list }).click()
+    const field = sheet.getByLabel(list === 'Shopping' ? 'Item' : 'To-do', { exact: true })
     await write(field, title)
-    if (when) await phone.getByRole('button', { name: when }).click()
+    if (due) await pickDate(sheet.getByRole('button', { name: /^Due, / }), due)
     await field.press('Enter')
+    /* The sheet stays open after a shopping item, ready for the next one. */
+    if (list === 'Shopping') await sheet.getByRole('button', { name: 'Close' }).click()
+    await expect(sheet).toBeHidden()
   }
 
   await step('The wall', 'The wall shows the day at a glance. Nobody types on it.', async () => {
@@ -32,7 +34,8 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     await expect(wall.getByText('Thursday 14 January')).toBeVisible()
     await expect(page.getByRole('time')).toHaveText('10:20')
     await expect(calendar.getByRole('img', { name: 'Now, 10:20' })).toBeVisible()
-    await expect(todos.getByText('Nothing to do')).toHaveCount(3)
+    await expect(todos.getByText('Nothing to do')).toHaveCount(2)
+    await expect(todos.getByText('Nothing to buy')).toBeVisible()
   })
 
   await step('Weather and trains', 'What to wear, and the next trains from each station.', async () => {
@@ -50,14 +53,12 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
 
   await step('To-dos arrive', 'A to-do added on a phone shows on the wall by itself.', async () => {
     await openPhone(phone)
-    await addTodo(/^Jaye/, 'Clean the bathroom', 'Today')
-    await addTodo(/^Meldee/, 'Fix shelf')
-    for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo(/^Shopping/, item)
+    await addTodo('Jaye', 'Clean the bathroom', '2027-01-14')
+    await addTodo('Meldee', 'Fix shelf')
+    for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo('Shopping', item)
     await expect(todos).toContainText('Clean the bathroom')
     await expect(todos).toContainText('Fix shelf')
-    /* Shopping is counted, not listed. */
-    await expect(todos).toContainText('3 items')
-    await expect(todos).not.toContainText('Oat milk')
+    await expect(todos).toContainText('Oat milk')
   })
 
   await step('Plans arrive', 'So do plans, timed or all day.', async () => {
@@ -87,7 +88,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     }
     await expect(phone.getByRole('main')).toContainText('£45.20')
     /* One more to-do, so the wall is known to have heard from the phone after the money went in. */
-    await addTodo(/^Both/, 'Water the plants')
+    await addTodo('Meldee', 'Water the plants')
     await expect(todos).toContainText('Water the plants')
     await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
   })
@@ -144,7 +145,7 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
   await expect(todos.getByText('2 days late')).toBeVisible()
   /* Five for Jaye: three are listed. */
   await expect(todos.getByText('+2 more')).toBeVisible()
-  await expect(todos.getByText('1 item', { exact: true })).toBeVisible()
+  await expect(todos.getByText('Eggs', { exact: true })).toBeVisible()
   /* Finished today, so it stays, crossed out. */
   await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')
 })

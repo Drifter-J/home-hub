@@ -1,10 +1,12 @@
 import { memo } from 'react'
-import { dueLabel, forList, isOpen } from '@/shared/data/todos'
-import type { Todo } from '@/shared/data/types'
+import { dueLabel, forList, isOpen, listColour, listName } from '@/shared/data/todos'
+import type { Todo, TodoList } from '@/shared/data/types'
 import { isoDate } from '@/shared/dates'
-import { OWNERS, ownerColour, ownerName } from '@/shared/people'
 
-/** Each person's list shows this many, then "+2 more", so three full lists and Shopping fit the card. */
+/** The wall's order, as `design/refresh.html` draws it: a list each, then the shopping. */
+const WALL_LISTS: TodoList[] = ['meldee', 'jaye', 'shopping']
+
+/** Each list shows this many, then "+2 more", so three full lists fit the card. */
 const MAX_TODOS = 3
 
 const colour = (value: string) => ({ '--c': value }) as React.CSSProperties
@@ -13,20 +15,19 @@ const colour = (value: string) => ({ '--c': value }) as React.CSSProperties
 export const TodosBlock = memo(function TodosBlock({ now, todos }: { now: Date; todos: Todo[] }) {
   const today = isoDate(now)
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const shopping = todos.filter((t) => t.list === 'shopping' && isOpen(t)).length
 
   return (
     <section className="card todos" aria-label="To-dos">
-      {OWNERS.map((owner) => {
-        const list = forList(todos, owner, startOfToday)
+      {WALL_LISTS.map((name) => {
+        const list = forList(todos, name, startOfToday)
         return (
-          <div key={owner} style={colour(ownerColour[owner])}>
+          <div key={name} style={colour(listColour[name])}>
             <header>
-              <h2>{ownerName[owner]}</h2>
+              <h2>{listName[name]}</h2>
               {list.length > MAX_TODOS && <i>+{list.length - MAX_TODOS} more</i>}
             </header>
             {list.length === 0 ? (
-              <i>Nothing to do</i>
+              <i>{name === 'shopping' ? 'Nothing to buy' : 'Nothing to do'}</i>
             ) : (
               <ul>
                 {list.slice(0, MAX_TODOS).map((todo) => {
@@ -43,19 +44,6 @@ export const TodosBlock = memo(function TodosBlock({ now, todos }: { now: Date; 
           </div>
         )
       })}
-      {/* Shopping is counted, not listed: the list itself is for the phone in the shop. */}
-      {shopping > 0 && (
-        <div style={colour(ownerColour.both)}>
-          <header>
-            <h2>Shopping</h2>
-          </header>
-          <ul>
-            <li>
-              <span>{shopping === 1 ? '1 item' : `${shopping} items`}</span>
-            </li>
-          </ul>
-        </div>
-      )}
     </section>
   )
 })

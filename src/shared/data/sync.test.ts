@@ -12,8 +12,8 @@ const { server, ok, offline, refused } = pretend
 
 /** Sharing changes with the other phone and the wall, against a pretend Supabase. */
 const JAYE = { user: { id: 'u1', email: 'someone@example.com' } }
-const todo = (id: string, title = id): Todo => ({ id, list: 'both', title, createdAt: 1000 })
-const row = (id: string, title = id) => ({ id, list: 'both', title, created_at: new Date(1000).toISOString() })
+const todo = (id: string, title = id): Todo => ({ id, list: 'shopping', title, createdAt: 1000 })
+const row = (id: string, title = id) => ({ id, list: 'shopping', title, created_at: new Date(1000).toISOString() })
 const retried = 15_000
 
 const settle = (ms = 1) => act(() => vi.advanceTimersByTimeAsync(ms))
@@ -369,7 +369,7 @@ describe('without online accounts', () => {
     await load()
     const { saveTodo } = await import('@/phone/actions')
     const say = vi.fn<(text: string) => void>()
-    act(() => saveTodo({ list: 'both', title: 'Water the plants' }, say, 'Added'))
+    act(() => saveTodo({ list: 'shopping', title: 'Water the plants' }, say, 'Added'))
     expect(say.mock.calls).toEqual([['Couldn’t save on this phone']])
   })
 })
