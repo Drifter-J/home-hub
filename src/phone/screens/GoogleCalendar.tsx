@@ -4,7 +4,7 @@ import { canUse, type CalendarList } from '@/shared/data/google'
 import { chooseCalendars, disconnectGoogle, googleCalendars, googleConnectUrl, useGoogle } from '@/shared/data/store'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { Badge, BottomSheet, Card, CardHeading, Dropdown } from '../parts'
+import { Badge, BottomSheet, ButtonRow, Card, CardHeading, Dropdown } from '../parts'
 import { useSay } from '../route'
 import { googleWords } from '../settings'
 
@@ -85,14 +85,14 @@ function Disconnect({ onClose }: { onClose: () => void }) {
     if (done) onClose()
   }
   return (
-    <div className="flex gap-3">
-      <Button variant="secondary" className="flex-1" onClick={onClose}>
+    <ButtonRow>
+      <Button variant="secondary" onClick={onClose}>
         Keep it
       </Button>
-      <Button className="flex-1" disabled={working} onClick={() => void disconnect()}>
+      <Button disabled={working} onClick={() => void disconnect()}>
         Disconnect
       </Button>
-    </div>
+    </ButtonRow>
   )
 }
 

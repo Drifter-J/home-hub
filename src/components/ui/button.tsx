@@ -4,26 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 /* Ours: shadcn's variants and sizes are replaced by the component tiers in
-   .claude/rules/tailwind.md and design/refresh.html. A button is always one of these. */
+   .claude/rules/tailwind.md and design/refresh.html. A button is always one of these, and every one is 44px high
+   with 12px corners. How wide it is comes from where it sits: see ButtonRow in src/phone/parts.tsx. */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 border border-transparent whitespace-nowrap transition-[scale,opacity] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80 disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-97 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent whitespace-nowrap transition-[scale,opacity] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80 disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-97 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         /* The one main action of a screen or sheet, in the signed-in person's colour. */
         primary:
-          "h-13 rounded-xl bg-accent px-5 text-base font-bold text-page",
+          "bg-accent px-5 text-base font-bold text-page",
         /* The alternative beside a primary: Settle up, Delete, Reset. */
         secondary:
-          "h-13 rounded-xl border-edge-strong px-5 text-base font-bold text-ink",
+          "border-edge-strong px-5 text-base font-bold text-ink",
         /* Small choices: segment options, time chips, "Add a time". */
         tertiary:
-          "h-11 rounded-lg bg-fill px-4 text-summary font-semibold text-ink",
+          "bg-fill px-4 text-summary font-semibold text-ink",
         /* A text-only action inside a card or toast. */
-        quiet: "h-11 rounded-lg px-3 text-summary font-semibold text-accent",
+        quiet: "px-3 text-summary font-semibold text-accent",
       },
       size: {
-        /* The height and corners its tier gives it. */
+        /* As wide as its words, or as the place it sits in. */
         tier: "",
         /* A 44px circle: `primary` when it is the screen's main action, otherwise `tertiary`. */
         icon: "size-11 rounded-full p-0",

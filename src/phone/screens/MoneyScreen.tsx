@@ -8,7 +8,7 @@ import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { addMoney, deleteMoney } from '../actions'
 import { balanceLabel, entryWords, owes, sharesFor, type Split } from '../money'
-import { AvatarLink, BottomSheet, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { AvatarLink, BottomSheet, ButtonRow, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -158,7 +158,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
 }
 
 /** The rows of the detail sheet's well: a name on the left, its value on the right. */
-const factClass = 'flex h-13 items-center justify-between gap-3 border-b border-edge last:border-b-0'
+const factClass = 'flex h-11 items-center justify-between gap-3 border-b border-edge last:border-b-0'
 
 function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen: () => void }) {
   const { payer, title, detail, amount, share } = entryWords(entry, me)
@@ -243,12 +243,12 @@ export function MoneyScreen({ me }: { me: Person }) {
             <span className="text-label text-ink-quiet">{balanceLabel(balance, me)}</span>
             <b className="text-figure tabular-nums">{formatPence(balance)}</b>
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <ButtonRow>
             <Button onClick={() => setSheet('add')}>Add expense</Button>
             <Button variant="secondary" disabled={balance === 0} onClick={() => setSheet('settle')}>
               Settle up
             </Button>
-          </div>
+          </ButtonRow>
         </Card>
         {money.length === 0 && (
           <Empty>No expenses yet. Add the first one, or record your opening balance as an expense.</Empty>

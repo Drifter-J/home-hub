@@ -29,12 +29,12 @@ export const ownerDashed: Record<Owner, string> = {
 }
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
 
-/** A level-2 field: the page colour inside a card or sheet, 52px high. */
+/** A level-2 field: the page colour inside a card or sheet, as high as a button. */
 export const inputClass =
-  'h-13 w-full rounded-xl border border-edge bg-page px-4 text-base text-ink outline-none focus-visible:border-ink'
+  'h-11 w-full rounded-lg border border-edge bg-page px-4 text-base text-ink outline-none focus-visible:border-ink'
 
 /** A level-1 surface. Use the `Card` part, or this on a link that is a whole card. */
 export const cardClass = 'rounded-3xl border border-edge bg-card p-4'
 
-/** A level-2 well: the page colour inside a card or sheet, holding rows that are each 52px high. */
-export const wellClass = 'rounded-xl border border-edge bg-page px-4'
+/** A level-2 well: the page colour inside a card or sheet, holding rows that are each 44px high. */
+export const wellClass = 'rounded-lg border border-edge bg-page px-4'

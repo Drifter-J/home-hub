@@ -23,7 +23,7 @@ function Account({ me, waiting }: { me: Person; waiting: number }) {
       <span
         aria-hidden="true"
         className={cn(
-          'grid size-12 shrink-0 place-content-center rounded-full text-base font-bold text-page',
+          'grid size-11 shrink-0 place-content-center rounded-full text-base font-bold text-page',
           ownerBg[me],
         )}
       >
@@ -34,9 +34,11 @@ function Account({ me, waiting }: { me: Person; waiting: number }) {
         <p className={detailClass}>Signed in on this phone</p>
       </div>
       {/* The long wording takes a row of its own. */}
-      <Button variant="secondary" className={cn(waiting > 0 && 'w-full')} onClick={() => void signOut()}>
-        {signOutWords(waiting)}
-      </Button>
+      <div className={cn('grid', waiting > 0 && 'w-full')}>
+        <Button variant="secondary" onClick={() => void signOut()}>
+          {signOutWords(waiting)}
+        </Button>
+      </div>
     </Card>
   )
 }

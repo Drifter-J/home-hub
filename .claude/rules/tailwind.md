@@ -21,16 +21,18 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 
 Rules marked (types) are enforced by `npm run check`: `Button` in `src/components/ui/button.tsx` has no other variants or sizes.
 
-Buttons are `<Button variant="…">`. The tier sets the height, corners and text, so don't override them with classes.
+Buttons are `<Button variant="…">`. The tier sets the height, corners and text, so don't override them with classes. (test)
 - `variant="primary"` (the default), `"secondary"`, `"tertiary"` or `"quiet"`. There are no others. (types)
 - `size="icon"` makes any of them the 44px circle: with `primary` for the screen's main action, otherwise with `tertiary`.
 - A link that looks like a button takes its classes from `buttonVariants({ variant })`.
 
 Buttons:
-- Primary: the one main action. 52px high, 16px corners, accent fill, dark text, 16px bold.
+- Every control is 44px high with 12px corners: every button, text field, dropdown, time chip and segment frame. They always line up, and nothing smaller is comfortable to tap.
+- Width comes from the place, never from a class. Side by side, buttons go in a `ButtonRow`, which makes them equal (`chips` for small choices, 8px apart instead of 12px). Alone in a card or sheet, a button fills it. Beside a title or in a list row, it is as wide as its words. (test)
+- Primary: the one main action. Accent fill, dark text, 16px bold.
 - Secondary: the alternative beside a primary, such as Settle up, Delete or Reset. Same size and text, 1px outline, no fill.
-- Tertiary: small choices, such as segment options, time chips and "Add a time". 44px high, 12px corners, grey fill, 15px semibold.
-- Quiet: a text-only action inside a card, such as "Add a plan". 44px tap area, no fill or outline, accent text, 15px semibold.
+- Tertiary: small choices, such as segment options, time chips and "Add a time". Grey fill, 15px semibold.
+- Quiet: a text-only action inside a card, such as "Add a plan". No fill or outline, accent text, 15px semibold.
 - Icon: a 44px circle. Accent fill only when it is the screen's primary, such as the + on Calendar. Otherwise grey.
 - One primary per screen or sheet. A second important action is secondary, never a second primary.
 - The accent is the signed-in person's colour. Before anyone signs in, it is off-white.
@@ -39,11 +41,11 @@ Buttons:
 Surfaces:
 - Level 0, page: the background.
 - Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
-- Level 2, field or well: back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.
+- Level 2, field or well: back to the page colour inside a card or sheet. 44px high, 12px corners, 16px text. A well's rows are 44px each.
 - A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
 - No glass, blur or gradients. Surfaces are solid. (test)
-- Corners: `rounded-md` is 10px, `rounded-lg` 12px, `rounded-xl` 16px and `rounded-3xl` 24px.
+- Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list) and `rounded-3xl` 24px.
 - Edges: `border-edge` for a card, field, sheet or the tab bar, `border-edge-strong` for a secondary button's outline.
 - Grey fill is `bg-fill`.
 - Only the tab bar, toast and sheets cast a shadow: `shadow-float` and `shadow-sheet`.
