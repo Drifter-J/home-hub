@@ -16,15 +16,34 @@ export interface Todo {
 /** Whose phone an entry was added on, which need not be who paid. Missing when it isn't known. */
 type AddedBy = Person
 
+/** Yen and won have no smaller unit. How each is written and read is in `money.ts`. */
+export type Currency = 'GBP' | 'EUR' | 'USD' | 'JPY' | 'KRW'
+
+/** Costs kept apart from the ones at home, such as a trip. Home itself isn't saved: it is what has no group. */
+export interface Group {
+  id: string
+  name: string
+  /** What a new expense starts in. Any one can be in another. */
+  currency: Currency
+  createdAt: number
+}
+
+/** What an expense and a payment both have. */
+interface InGroup {
+  /** The id of its group. Missing for Home. */
+  group?: string
+  currency: Currency
+}
+
 /** What kind of cost an expense is. Anything that fits nowhere else is Etc. */
 export type Category = 'Groceries' | 'Dining out' | 'Entertainment' | 'Bills' | 'Cleaning' | 'Etc'
 
-export interface Expense {
+export interface Expense extends InGroup {
   kind: 'expense'
   id: string
   date: IsoDate
   title: string
-  /** All money is whole pence. */
+  /** All money is whole pence, or the smallest unit its currency has. */
   pence: number
   paidBy: Person
   /** What each person owes for this. Always adds up to `pence`. */
@@ -35,7 +54,7 @@ export interface Expense {
   addedBy?: AddedBy
 }
 
-export interface Payment {
+export interface Payment extends InGroup {
   kind: 'payment'
   id: string
   date: IsoDate
@@ -79,6 +98,7 @@ export interface Settings {
 
 export interface HubData {
   todos: Todo[]
+  groups: Group[]
   money: MoneyEntry[]
   plans: Plan[]
   settings: Settings

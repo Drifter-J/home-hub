@@ -32,7 +32,9 @@ const ME_KEY = 'hub-me'
 const ROLE_KEY = 'hub-role'
 const PENDING_KEY = 'hub-pending-v1'
 const RETRY_MS = 15_000
-const TABLES: Table[] = ['todos', 'plans', 'money']
+const TABLES: Table[] = ['todos', 'plans', 'groups', 'money']
+/** The wall never asks for these, and they are never sent live. */
+const PRIVATE: Table[] = ['groups', 'money']
 
 export type Role = Person | 'wall'
 const isRole = (value: unknown): value is Role => isPerson(value) || value === 'wall'
@@ -85,7 +87,15 @@ function readPending(): Change[] {
   }
 }
 
-let data = parseHub(read(DATA_KEY))
+const copy = read(DATA_KEY)
+let data = parseHub(copy)
+/*
+ * Whether Money here is the household's, and not just empty for want of a first fetch. A copy from before there
+ * were groups says nothing about which currency an amount is in, and changing one of those could save yen as
+ * pounds, so it isn't used. The copy leaves `groups` out until Money has been fetched, so a restart still knows.
+ */
+let moneyKnown = !cloud || !!copy?.includes('"groups":')
+if (!moneyKnown) data = { ...data, money: [] }
 let me = read(ME_KEY)
 let auth: AuthState = cloud ? { status: 'loading' } : { status: 'local' }
 let pending: Change[] = cloud ? readPending() : []
@@ -103,7 +113,7 @@ const subscribe = (listener: () => void) => {
 
 function setData(next: HubData) {
   data = next
-  const saved = write(DATA_KEY, JSON.stringify(data))
+  const saved = write(DATA_KEY, JSON.stringify(moneyKnown ? data : { ...data, groups: undefined }))
   tell()
   return saved
 }
@@ -173,12 +183,18 @@ async function loadAll() {
   landing.add(meanwhile)
   try {
     const seesMoney = auth.role !== 'wall'
-    const tables = TABLES.filter((table) => table !== 'money' || seesMoney)
+    const money = seesMoney ? everyRow(client, 'money') : null
+    const tables = TABLES.filter((table) => seesMoney || !PRIVATE.includes(table))
     const [settings, members, ...lists] = await Promise.all([
       cloud.from('settings').select('*').maybeSingle(),
       /* Who is who, to say which of you added a money entry. */
       seesMoney ? cloud.from('members').select('user_id, role') : { data: [], error: null },
-      ...tables.map(async (table) => ({ table, rows: await everyRow(client, table) })),
+      ...tables.map(async (table) => {
+        if (table === 'money') return { table, rows: await money }
+        /* After the entries, so none can arrive without the group it is in. */
+        if (table === 'groups') await money
+        return { table, rows: await everyRow(client, table) }
+      }),
     ])
     if (settings.error || members.error) return
     /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
@@ -189,6 +205,7 @@ async function loadAll() {
       const known = table === 'money' ? withAddedBy(rows, members.data) : rows
       next = { ...next, [table]: known.flatMap((row) => fromRow[table](row) ?? []) }
     }
+    moneyKnown = true
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
     setData(withChanges(next, [...meanwhile, ...pending]))
   } finally {
@@ -202,8 +219,8 @@ function listen() {
   if (!cloud || channel) return
   let joinedBefore = false
   const live = cloud.channel('hub')
-  /* Money is not sent live at all, because deletes would reach the wall too. It arrives with loadAll. */
-  for (const table of TABLES.filter((t) => t !== 'money')) {
+  /* Money and its groups are not sent live at all, because deletes would reach the wall too. They arrive with loadAll. */
+  for (const table of TABLES.filter((t) => !PRIVATE.includes(t))) {
     live.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
       const row: Record<string, unknown> = payload.eventType === 'DELETE' ? payload.old : payload.new
       const id = row.id
@@ -265,6 +282,8 @@ async function syncGoogle() {
 let sending = false
 let retry: ReturnType<typeof setTimeout> | undefined
 
+/** The database's code for a row that points at one that isn't there. */
+const NO_SUCH_GROUP = '23503'
 const NO_ANSWER: Answer = { status: 0, error: { code: '' } }
 
 async function send(client: NonNullable<typeof cloud>, change: Change): Promise<Answer> {
@@ -297,7 +316,18 @@ async function flush() {
   let plansSent = false
   try {
     for (let next = pending[0]; next; next = pending[0]) {
-      const outcome = outcomeOf(await send(cloud, next))
+      const answer = await send(cloud, next)
+      /* The other phone deleted the group before this reached the database. The entry is kept, in Home. */
+      if (answer.error?.code === NO_SUCH_GROUP && next.table === 'money' && next.kind === 'save') {
+        const home: Change = { ...next, row: { ...next.row, group_id: null } }
+        setPending(
+          pending.map((change) => (change === next ? home : change)),
+          'A group was deleted on the other phone, so what you added to it is now in Home.',
+        )
+        refused = true
+        continue
+      }
+      const outcome = outcomeOf(answer)
       if (outcome === 'retry') {
         retry = setTimeout(() => void flush(), RETRY_MS)
         break
@@ -365,6 +395,7 @@ function onSession(next: string | null, address: string | null) {
     google = null
     write(ROLE_KEY, null)
     setPending([], null)
+    moneyKnown = false
     setData(EMPTY)
     return setAuth({ status: 'signedOut' })
   }
@@ -404,6 +435,9 @@ export function updateHub(change: (old: HubData) => HubData): boolean {
 export function useHub<T>(select: (data: HubData) => T): T {
   return useSyncExternalStore(subscribe, () => select(data))
 }
+
+/** False until Money has been fetched for the first time. What is in it before then says nothing. */
+export const useMoneyKnown = () => useSyncExternalStore(subscribe, () => moneyKnown)
 
 export const useAuth = () => useSyncExternalStore(subscribe, () => auth)
 /** The address of the account signed in on this device, to show before a choice that can't be undone. */

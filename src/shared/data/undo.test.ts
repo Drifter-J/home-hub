@@ -6,6 +6,7 @@ import { undoChange } from './undo'
 const todo = (id: string, title = id): Todo => ({ id, list: 'jaye', title, createdAt: 1 })
 const expense = (id: string): MoneyEntry => ({
   kind: 'expense',
+  currency: 'GBP',
   id,
   date: '2027-01-14',
   title: id,

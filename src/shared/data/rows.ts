@@ -1,8 +1,8 @@
-import { isFields, parseMoney, parsePlan, parseSettings, parseTodo, type Fields } from './parse'
-import type { HubData, MoneyEntry, Plan, Settings, Todo } from './types'
+import { isFields, parseGroup, parseMoney, parsePlan, parseSettings, parseTodo, type Fields } from './parse'
+import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from './types'
 
 /** Translates between the app's items and database rows, and works out what changed. */
-export type Table = 'todos' | 'plans' | 'money'
+export type Table = 'todos' | 'plans' | 'groups' | 'money'
 
 const time = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : undefined)
 const iso = (ms: number) => new Date(ms).toISOString()
@@ -35,6 +35,15 @@ export const planToRow = (p: Plan) => ({
 export const planFromRow = (row: unknown): Plan | null =>
   isFields(row) ? parsePlan({ ...row, start: orUndefined(row.start_min), end: orUndefined(row.end_min) }) : null
 
+export const groupToRow = (g: Group) => ({
+  id: g.id,
+  name: g.name,
+  currency: g.currency,
+  created_at: iso(g.createdAt),
+})
+export const groupFromRow = (row: unknown): Group | null =>
+  isFields(row) ? parseGroup({ ...row, createdAt: time(row.created_at) }) : null
+
 export const moneyToRow = (m: MoneyEntry) => ({
   id: m.id,
   kind: m.kind,
@@ -46,6 +55,8 @@ export const moneyToRow = (m: MoneyEntry) => ({
   share_meldee: m.kind === 'expense' ? m.shares.meldee : null,
   share_jaye: m.kind === 'expense' ? m.shares.jaye : null,
   from_person: m.kind === 'payment' ? m.from : null,
+  group_id: m.group ?? null,
+  currency: m.currency,
   category: m.kind === 'expense' ? (m.category ?? null) : null,
   /* Not a column: see `rowToSend`. It is here so an entry still waiting to be sent keeps it. */
   added_by: m.addedBy ?? null,
@@ -58,6 +69,7 @@ export const moneyFromRow = (row: unknown): MoneyEntry | null =>
         paidBy: row.paid_by,
         from: row.from_person,
         addedBy: row.added_by,
+        group: row.group_id,
         shares: { meldee: row.share_meldee, jaye: row.share_jaye },
       })
     : null
@@ -69,6 +81,7 @@ export const settingsFromRow = (row: unknown): Settings | null =>
 export const fromRow: { [T in Table]: (row: unknown) => HubData[T][number] | null } = {
   todos: todoFromRow,
   plans: planFromRow,
+  groups: groupFromRow,
   money: moneyFromRow,
 }
 
@@ -128,8 +141,8 @@ function changesIn<T extends { id: string }>(
 }
 
 /**
- * Money changes, without a category this phone never knew of. Its copy may come from before the app had them,
- * and sending an empty one would wipe what the other phone chose. Undoing a choice still sends the empty one.
+ * Money changes, without a category this phone never knew of: the other phone may have chosen one since, and
+ * sending an empty one would wipe it. Undoing a choice still sends the empty one.
  */
 function moneyChanges(before: MoneyEntry[], after: MoneyEntry[]): Change[] {
   const had = new Set(before.flatMap((m) => (m.kind === 'expense' && m.category ? [m.id] : [])))
@@ -143,22 +156,37 @@ function moneyChanges(before: MoneyEntry[], after: MoneyEntry[]): Change[] {
 /** What to send after a screen changed the data: only items whose saved values differ. */
 export function changesBetween(before: HubData, after: HubData): Change[] {
   const settings = settingsToRow(after.settings)
+  const groups = changesIn('groups', before.groups, after.groups, groupToRow)
   const settingsChanged = before.settings !== after.settings && !sameRow(settingsToRow(before.settings), settings)
   return [
     ...changesIn('todos', before.todos, after.todos, todoToRow),
     ...changesIn('plans', before.plans, after.plans, planToRow),
+    /* The database wants a group before anything in it, and nothing in it before it goes. */
+    ...groups.filter((change) => change.kind === 'save'),
     ...moneyChanges(before.money, after.money),
+    ...groups.filter((change) => change.kind === 'delete'),
     ...(settingsChanged ? [{ table: 'settings', kind: 'save', id: 'settings', row: settings } as const] : []),
   ]
 }
 
 const sameItem = (a: Change, b: Change) => a.table === b.table && a.id === b.id
 
-/** Adds new changes to the waiting queue. A newer change to an item replaces an older one still waiting. */
-export const queueWith = (queue: Change[], changes: Change[]): Change[] => [
-  ...queue.filter((old) => !changes.some((change) => sameItem(change, old))),
-  ...changes,
-]
+/**
+ * Adds new changes to the waiting queue. A newer change to an item replaces an older one still waiting.
+ * A save takes the older one's place, so a new group renamed offline is still sent before its expenses.
+ * It also keeps any column only the older one had, such as a category taken away, which the newer one leaves out.
+ * A delete goes last, after the deletes of what was in it.
+ */
+export const queueWith = (queue: Change[], changes: Change[]): Change[] =>
+  changes.reduce((waiting, change) => {
+    const place = waiting.findIndex((old) => sameItem(change, old))
+    const old = waiting[place]
+    if (old && change.kind === 'save') {
+      const row = old.kind === 'save' ? { ...old.row, ...change.row } : change.row
+      return waiting.with(place, { ...change, row })
+    }
+    return [...waiting.filter((one) => !sameItem(change, one)), change]
+  }, queue)
 
 /**
  * Takes one change off the queue after it was sent. It removes that exact change and nothing else:
@@ -181,5 +209,9 @@ export function withRow<T extends Table>(
 export const withChanges = (data: HubData, changes: Change[]): HubData =>
   changes.reduce((to, change) => {
     if (change.table === 'settings') return { ...to, settings: settingsFromRow(change.row) ?? to.settings }
-    return withRow(to, change.table, change.id, change.kind === 'save' ? fromRow[change.table](change.row) : null)
+    if (change.kind === 'delete') return withRow(to, change.table, change.id, null)
+    /* A waiting money change can leave out its category. That stays as the database has it. */
+    const has = change.table === 'money' ? to.money.find((entry) => entry.id === change.id) : undefined
+    const row = has ? { ...moneyToRow(has), ...change.row } : change.row
+    return withRow(to, change.table, change.id, fromRow[change.table](row))
   }, data)

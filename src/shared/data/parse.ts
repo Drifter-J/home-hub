@@ -1,7 +1,7 @@
 import { isIsoDate } from '@/shared/dates'
 import { isOwner, isPerson } from '@/shared/people'
-import { isCategory } from './money'
-import type { GoogleLink, HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
+import { isCategory, isCurrency } from './money'
+import type { Group, GoogleLink, HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
 
 /** Saved data is checked on the way in, so one damaged item can't break the app. */
 export type Fields = Record<string, unknown>
@@ -27,6 +27,11 @@ export function parseTodo(f: Fields): Todo | null {
   }
 }
 
+export function parseGroup(f: Fields): Group | null {
+  if (!isText(f.id) || !isText(f.name) || !isCurrency(f.currency) || !isCount(f.createdAt)) return null
+  return { id: f.id, name: f.name, currency: f.currency, createdAt: f.createdAt }
+}
+
 export function parseMoney(f: Fields): MoneyEntry | null {
   if (!isText(f.id) || !isIsoDate(f.date) || !isCount(f.pence) || f.pence === 0 || !isCount(f.createdAt)) return null
   const base = {
@@ -35,6 +40,9 @@ export function parseMoney(f: Fields): MoneyEntry | null {
     pence: f.pence,
     createdAt: f.createdAt,
     ...(isPerson(f.addedBy) && { addedBy: f.addedBy }),
+    ...(isText(f.group) && { group: f.group }),
+    /* The database leaves it empty on entries from before there were others. */
+    currency: isCurrency(f.currency) ? f.currency : 'GBP',
   }
   if (f.kind === 'payment') return isPerson(f.from) ? { kind: 'payment', ...base, from: f.from } : null
   if (f.kind !== 'expense' || !isText(f.title) || !isPerson(f.paidBy) || !isFields(f.shares)) return null
@@ -75,7 +83,7 @@ export const USUAL_WALL_TIMES: OnPeriod[] = [
   { from: 17 * 60 + 30, to: 19 * 60 },
 ]
 export const DEFAULT_SETTINGS: Settings = { wallTimes: USUAL_WALL_TIMES, wakeMinutes: 10 }
-export const EMPTY: HubData = { todos: [], money: [], plans: [], settings: DEFAULT_SETTINGS }
+export const EMPTY: HubData = { todos: [], groups: [], money: [], plans: [], settings: DEFAULT_SETTINGS }
 
 export function parseSettings(value: unknown): Settings {
   if (!isFields(value)) return DEFAULT_SETTINGS
@@ -97,6 +105,7 @@ export function parseHub(raw: string | null): HubData {
   if (!isFields(value)) return EMPTY
   return {
     todos: list(value.todos, parseTodo),
+    groups: list(value.groups, parseGroup),
     money: list(value.money, parseMoney),
     plans: list(value.plans, parsePlan),
     settings: parseSettings(value.settings),

@@ -43,6 +43,8 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - Every change to tables or rules is a new file in `supabase/migrations/`. CI applies it when it reaches `main`, before publishing the app, so the app that is already open must still work with it. By hand, only if CI can't: `npx supabase db push --remote --yes`. Never edit one that has been applied.
 - New tables are closed until a migration grants access and adds row rules. Then add checks for them to `tests/security/locks.mjs`.
 - Money is not in live updates: Supabase can't apply row rules to deleted rows, so their ids would reach the wall. Phones get Money when they load or come to the front. Keep it out.
+- An entry with no `group_id` belongs to Home, and one with no `currency` is in pounds. Home has no row in `groups`. `groups` follows Money's rules: never on the wall, never in live updates.
+- Amounts are whole numbers of the currency's smallest unit, so yen and won have no pence. Currencies are never added together or converted.
 - An account can only take the role set as `home_role` in its app metadata, and each role is held by one account. Test accounts are added as members with `test: true`, which is how they can share a role with the real household.
 - `supabase/config.jsonc` lists only the settings we manage. Preview with `npx supabase config diff` before `config push`.
 - Supabase commands that take typed input hang here. Add `</dev/null`, and write migration files directly.

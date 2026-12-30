@@ -479,3 +479,126 @@ test('put an expense in a category', { tag: '@tutorial' }, async ({ page, step }
     await expect(sheet).toContainText('CategoryEntertainment')
   })
 })
+
+test('keep a trip apart from home', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
+  const lidl = { kind: 'expense', id: 'a', title: 'Lidl', date: '2027-01-12', createdAt: 1, pence: 3840 }
+  const money = [{ ...lidl, paidBy: 'jaye', shares: { meldee: 1920, jaye: 1920 } }]
+  await openPhoneWith(page, { money }, '/#/money')
+  const main = page.getByRole('main')
+  const balance = main.getByRole('region', { name: 'Balance' })
+  const rows = main.getByRole('listitem')
+  const sheet = page.getByRole('dialog')
+  const group = main.getByRole('button', { name: /^Group, / })
+  const save = sheet.getByRole('button', { name: 'Save' })
+  const choose = async (field: string, option: string) => {
+    await sheet.getByRole('combobox', { name: field }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
+
+  await step('Start a group', 'Give the trip a name and the currency you will mostly pay in.', async () => {
+    await group.click()
+    await expect(sheet.getByRole('button', { name: /^Home/ })).toContainText('Meldee owes you £19.20')
+    await expect(sheet.getByRole('button', { name: 'Edit this group' })).toBeHidden()
+    await sheet.getByRole('button', { name: 'New group' }).click()
+    await expect(save).toBeDisabled()
+    await write(sheet.getByLabel('Name'), 'Japan')
+    await choose('Usual currency', 'Japanese yen')
+    await expectFitsPhone(page)
+    await save.click()
+    await expect(group).toHaveText('Japan')
+    await expect(balance).toContainText('¥0')
+    await expect(main).toContainText('No expenses yet. Tap + to add the first one.')
+  })
+
+  await step('Pay in yen', 'New expenses start in the trip’s currency. Yen have no pence.', async () => {
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await write(sheet.getByLabel('What for'), 'Ryokan')
+    await write(sheet.getByLabel('Cost in yen'), '480.50')
+    await expect(sheet).toContainText('Enter an amount such as 3840')
+    await write(sheet.getByLabel('Cost in yen'), '48000')
+    await sheet.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+    await expect(sheet).toContainText('You owe Meldee ¥24,000')
+    await save.click()
+    await expect(balance).toContainText('¥24,000')
+  })
+
+  await step('Or in pounds', 'Change the currency for anything else. Each one keeps its own balance.', async () => {
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await write(sheet.getByLabel('What for'), 'Flights')
+    await choose('Currency', 'GBP')
+    await write(sheet.getByLabel('Cost in pounds'), '1240')
+    await expectFitsPhone(page)
+    await save.click()
+    await expect(balance).toContainText('Meldee owes you£620.00')
+    await expect(balance).toContainText('You owe Meldee¥24,000')
+    await rows.getByRole('button', { name: /^Ryokan/ }).click()
+    await expect(sheet).toContainText('Meldee’s share¥24,000')
+    await sheet.getByRole('button', { name: 'Edit' }).click()
+    await expect(sheet.getByLabel('Cost in yen')).toHaveValue('48000')
+    await page.keyboard.press('Escape')
+  })
+
+  await step('Settle one at a time', 'Choose which currency has been paid back.', async () => {
+    await main.getByRole('button', { name: 'Settle up' }).click()
+    await expect(sheet.getByLabel('Amount in pounds')).toHaveValue('620.00')
+    await choose('What to settle', 'You owe Meldee ¥24,000')
+    await expect(sheet.getByLabel('Amount in yen')).toHaveValue('24000')
+    await sheet.getByRole('button', { name: 'Record payment' }).click()
+    await expect(balance).not.toContainText('¥')
+    await expect(balance).toContainText('£620.00')
+  })
+
+  await step('Back to Home', 'Money stays on the trip until you switch. Home is just as you left it.', async () => {
+    const tabs = page.getByRole('navigation', { name: 'Main' })
+    await tabs.getByRole('link', { name: 'Calendar' }).click()
+    await tabs.getByRole('link', { name: 'Money' }).click()
+    await expect(group).toHaveText('Japan')
+    await group.click()
+    await expectFitsPhone(page)
+    await sheet.getByRole('button', { name: /^Home/ }).click()
+    await expect(balance).toContainText('£19.20')
+    await expect(rows).toHaveCount(1)
+  })
+})
+
+test('rename or delete a group', async ({ page, step }) => {
+  const groups = [
+    { id: 'f', name: 'Older one', currency: 'USD', createdAt: 1 },
+    { id: 'g', name: 'Trip', currency: 'EUR', createdAt: 2 },
+  ]
+  const taxi = { kind: 'expense', id: 'a', title: 'Taxi', date: '2027-01-14', createdAt: 1, pence: 1000, group: 'g' }
+  const money = [{ ...taxi, currency: 'EUR', paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }]
+  await openPhoneWith(page, { groups, money }, '/#/money')
+  const main = page.getByRole('main')
+  const sheet = page.getByRole('dialog')
+  const group = main.getByRole('button', { name: /^Group, / })
+  const edit = async () => {
+    await group.click()
+    await sheet.getByRole('button', { name: 'Edit this group' }).click()
+  }
+
+  await step('Rename it', 'What is in it stays.', async () => {
+    await group.click()
+    /* Home is always first, then the newest. */
+    await expect(sheet.getByRole('listitem')).toContainText(['Home', 'Trip', 'Older one'])
+    await sheet.getByRole('button', { name: /^Trip/ }).click()
+    await edit()
+    await write(sheet.getByLabel('Name'), 'Lisbon')
+    await expect(sheet.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(group).toHaveText('Lisbon')
+    await expect(main.getByRole('listitem')).toContainText('€10.00')
+  })
+
+  await step('Delete it', 'Once nothing is in it, it can go. Undo brings it back.', async () => {
+    await main.getByRole('listitem').getByRole('button', { name: /^Taxi/ }).click()
+    await sheet.getByRole('button', { name: 'Delete' }).click()
+    await edit()
+    await sheet.getByRole('button', { name: 'Delete' }).click()
+    await expect(group).toHaveText('Home')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await group.click()
+    await expect(sheet.getByRole('button', { name: /^Lisbon/ })).toBeVisible()
+  })
+})

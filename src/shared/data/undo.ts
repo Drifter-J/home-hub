@@ -21,6 +21,7 @@ function restoreList<T extends { id: string }>(now: T[], before: T[], after: T[]
 export function undoChange(now: HubData, before: HubData, after: HubData): HubData {
   return {
     todos: restoreList(now.todos, before.todos, after.todos),
+    groups: restoreList(now.groups, before.groups, after.groups),
     money: restoreList(now.money, before.money, after.money),
     plans: restoreList(now.plans, before.plans, after.plans),
     settings: before.settings === after.settings ? now.settings : before.settings,

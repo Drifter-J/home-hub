@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { balanceFor, byMonth, formatPence, owedInFull, parseAmount, parseShare, splitEqually } from './data/money'
+import {
+  balanceFor,
+  balancesFor,
+  byMonth,
+  formatPence,
+  owedInFull,
+  parseAmount,
+  parseShare,
+  splitEqually,
+} from './data/money'
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
@@ -11,6 +20,7 @@ import { advise, parseWeather, pickSlots, sky, type Hour } from './live/weather'
 
 const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
   kind: 'expense',
+  currency: 'GBP',
   id: `${pence}`,
   date: '2027-01-14',
   title: 'x',
@@ -43,7 +53,15 @@ describe('money', () => {
   it('settles to exactly nothing after a payment', () => {
     const entries: MoneyEntry[] = [expense(3841, 'jaye')]
     const owed = balanceFor(entries, 'jaye')
-    const paid: MoneyEntry = { kind: 'payment', id: 'p', date: '2027-01-14', from: 'meldee', pence: owed, createdAt: 2 }
+    const paid: MoneyEntry = {
+      kind: 'payment',
+      id: 'p',
+      date: '2027-01-14',
+      from: 'meldee',
+      pence: owed,
+      currency: 'GBP',
+      createdAt: 2,
+    }
     expect(balanceFor([...entries, paid], 'jaye')).toBe(0)
   })
 
@@ -53,6 +71,10 @@ describe('money', () => {
     ['38', 3800],
     ['£1,250.05', 125005],
     [' 0.01 ', 1],
+    ['1,234,567.8', 123456780],
+    ['38,40', 3840],
+    ['€1.250', null],
+    ['1,2,3', null],
   ])('reads %s', (text, pence) => expect(parseAmount(text)).toBe(pence))
   it.each(['', '0', '0.00', '-5', '3.999', 'abc', '1e3', '12.', '.5'])('refuses %j', (text) =>
     expect(parseAmount(text)).toBeNull(),
@@ -62,12 +84,34 @@ describe('money', () => {
     expect(formatPence(3840)).toBe('£38.40')
     expect(formatPence(5)).toBe('£0.05')
     expect(formatPence(-125005)).toBe('£1,250.05')
+    expect(formatPence(-125005, 'EUR')).toBe('€1,250.05')
+    expect(formatPence(48000, 'JPY')).toBe('¥48,000')
+  })
+  it('reads yen and won as whole numbers only', () => {
+    expect(parseAmount('¥48,000', 'JPY')).toBe(48000)
+    expect(parseAmount('2500000', 'KRW')).toBe(2_500_000)
+    for (const text of ['0', '38.40', '38,40', '1234567890']) expect(parseAmount(text, 'JPY')).toBeNull()
+    expect(parseShare('0', 'JPY')).toBe(0)
+  })
+  it('never adds two currencies together, and leaves out what is settled', () => {
+    const yen = { currency: 'JPY' } as const
+    const entries: MoneyEntry[] = [
+      { ...expense(48000, 'meldee'), ...yen },
+      expense(3840, 'jaye'),
+      { ...expense(1000, 'jaye'), currency: 'EUR' },
+      { ...expense(1000, 'meldee'), currency: 'EUR' },
+    ]
+    expect(balancesFor(entries, 'jaye')).toEqual([
+      ['GBP', 1920],
+      ['JPY', -24000],
+    ])
   })
 })
 
 describe('money by month', () => {
   const paid = (id: string, date: string, createdAt: number): MoneyEntry => ({
     kind: 'payment',
+    currency: 'GBP',
     id,
     date,
     createdAt,
@@ -150,6 +194,7 @@ describe('saved data', () => {
       money: [
         {
           kind: 'expense',
+          currency: 'GBP',
           id: 'e',
           date: '2027-01-14',
           title: 't',
@@ -160,6 +205,7 @@ describe('saved data', () => {
         },
         {
           kind: 'expense',
+          currency: 'GBP',
           id: 'f',
           date: '2027-01-14',
           title: 't',
@@ -168,8 +214,8 @@ describe('saved data', () => {
           shares: { meldee: 50, jaye: 49 },
           createdAt: 1,
         },
-        { kind: 'payment', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jaye', createdAt: 1 },
-        { kind: 'payment', id: 'q', date: '2027-01-14', pence: 12, from: 'nobody', createdAt: 1 },
+        { kind: 'payment', currency: 'GBP', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jaye', createdAt: 1 },
+        { kind: 'payment', currency: 'GBP', id: 'q', date: '2027-01-14', pence: 12, from: 'nobody', createdAt: 1 },
         { kind: 'gift', id: 'g', date: '2027-01-14', pence: 12, createdAt: 1 },
       ],
       plans: [

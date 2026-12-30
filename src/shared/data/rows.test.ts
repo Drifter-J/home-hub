@@ -6,6 +6,8 @@ import {
   queueWithout,
   sameRow,
   type Change,
+  groupFromRow,
+  groupToRow,
   moneyFromRow,
   moneyToRow,
   rowToSend,
@@ -41,6 +43,7 @@ const expense: MoneyEntry = {
   pence: 3841,
   paidBy: 'jaye',
   shares: { meldee: 1920, jaye: 1921 },
+  currency: 'GBP',
   createdAt: 1_799_999_000_000,
 }
 const payment: MoneyEntry = {
@@ -49,6 +52,7 @@ const payment: MoneyEntry = {
   date: '2027-01-14',
   from: 'meldee',
   pence: 1920,
+  currency: 'GBP',
   createdAt: 1_799_999_000_000,
 }
 
@@ -75,8 +79,33 @@ describe('the category of an expense', () => {
     /* Undo of the choice. */
     expect(sent([chosen], [expense])).toHaveProperty('category', null)
   })
+  it('is still taken away when the expense is edited again before that was sent', () => {
+    const chosen: MoneyEntry = { ...expense, category: 'Bills' }
+    const undone = { ...EMPTY, money: [expense] }
+    const renamed = { ...EMPTY, money: [{ ...expense, title: 'Lidl' }] }
+    const waiting = queueWith([], changesBetween({ ...EMPTY, money: [chosen] }, undone))
+    expect(queueWith(waiting, changesBetween(undone, renamed))).toMatchObject([
+      { row: { title: 'Lidl', category: null } },
+    ])
+  })
+  it('stays as the database has it when a waiting change says nothing of it', () => {
+    const chosen: HubData = { ...EMPTY, money: [{ ...expense, category: 'Bills' }] }
+    const { category: _unknown, ...row } = moneyToRow({ ...expense, title: 'Lidl' })
+    const change: Change = { table: 'money', kind: 'save', id: expense.id, row }
+    expect(withChanges(chosen, [change]).money).toEqual([{ ...expense, title: 'Lidl', category: 'Bills' }])
+  })
   it('is dropped when it isn’t one we know, and the expense still shows', () =>
     expect(moneyFromRow({ ...moneyToRow(expense), category: 'Travel' })).toEqual(expense))
+})
+
+describe('the currency of an entry', () => {
+  it('always goes with the amount, so the two can’t come from different phones', () => {
+    const renamed = { ...EMPTY, money: [{ ...expense, title: 'Lidl' }] }
+    const changes = changesBetween({ ...EMPTY, money: [expense] }, renamed)
+    expect(changes).toMatchObject([{ row: { pence: 3841, currency: 'GBP' } }])
+  })
+  it('is pounds when the database has none, as for every entry before there were others', () =>
+    expect(moneyFromRow({ ...moneyToRow(expense), currency: null })).toEqual(expense))
 })
 
 describe('who added a money entry', () => {
@@ -114,6 +143,13 @@ describe('database rows', () => {
     expect(planFromRow(planToRow(invited))).toEqual(invited)
     expect(moneyFromRow(moneyToRow(expense))).toEqual(expense)
     expect(moneyFromRow(moneyToRow(payment))).toEqual(payment)
+    const trip = { id: '2'.repeat(24), name: 'Japan trip', currency: 'JPY', createdAt: 1_799_999_000_000 } as const
+    expect(groupFromRow(groupToRow(trip))).toEqual(trip)
+    expect(groupFromRow({ ...groupToRow(trip), currency: 'XYZ' })).toBeNull()
+    for (const entry of [expense, payment]) {
+      const abroad: MoneyEntry = { ...entry, group: trip.id, currency: 'JPY' }
+      expect(moneyFromRow(moneyToRow(abroad))).toEqual(abroad)
+    }
     expect(settingsFromRow(settingsToRow(EMPTY.settings))).toEqual(EMPTY.settings)
   })
   it('reads the time format the database sends back', () =>
@@ -123,7 +159,8 @@ describe('database rows', () => {
   it('refuses a damaged row', () => {
     expect(todoFromRow({ id: 'x', list: 'nobody' })).toBeNull()
     expect(moneyFromRow({ ...moneyToRow(expense), share_jaye: 5 })).toBeNull()
-    for (const read of [todoFromRow, planFromRow, moneyFromRow, settingsFromRow]) expect(read(null)).toBeNull()
+    for (const read of [todoFromRow, planFromRow, moneyFromRow, groupFromRow, settingsFromRow])
+      expect(read(null)).toBeNull()
   })
 })
 
@@ -183,7 +220,7 @@ describe('the queue of changes waiting to send', () => {
     const first = save('a', 'one')
     const other = save('b', 'other')
     const second = save('a', 'two')
-    expect(queueWith([first, other], [second])).toEqual([other, second])
+    expect(queueWith([first, other], [second])).toEqual([second, other])
   })
 
   it('does not drop a newer edit made while the first was being sent', () => {
@@ -192,7 +229,40 @@ describe('the queue of changes waiting to send', () => {
     /* While `sending` is on its way, the same item is edited again and replaces it in the queue. */
     const queue = queueWith([sending, other], [save('a', 'two')])
     const after = queueWithout(queue, sending)
-    expect(after.map((c) => (c.kind === 'save' ? c.row.title : ''))).toEqual(['other', 'two'])
+    expect(after.map((c) => (c.kind === 'save' ? c.row.title : ''))).toEqual(['two', 'other'])
+  })
+
+  it('sends only the save when a delete still waiting is undone', () => {
+    const gone: Change = { table: 'todos', kind: 'delete', id: 'a' }
+    expect(queueWith([gone], [save('a', 'back')])).toEqual([save('a', 'back')])
+  })
+
+  it('sends a group before what is in it, and deletes it after, whatever was changed offline', () => {
+    const group = { id: 'g', name: 'Trip', currency: 'JPY', createdAt: 1 } as const
+    const inside: MoneyEntry = { ...expense, group: 'g', currency: 'JPY' }
+    const steps: HubData[] = [
+      EMPTY,
+      { ...EMPTY, groups: [group] },
+      { ...EMPTY, groups: [group], money: [inside] },
+      { ...EMPTY, groups: [{ ...group, name: 'Japan' }], money: [inside] },
+    ]
+    const queued = steps
+      .slice(1)
+      .reduce<Change[]>((queue, after, i) => queueWith(queue, changesBetween(steps[i] ?? EMPTY, after)), [])
+    expect(queued.map((change) => change.table)).toEqual(['groups', 'money'])
+    expect(queued[0]).toHaveProperty('row.name', 'Japan')
+    const full: HubData = { ...EMPTY, groups: [group], money: [inside] }
+    const emptied = { ...full, money: [] }
+    const renamed = { ...full, groups: [{ ...group, name: 'Japan' }] }
+    const gone = [
+      [full, renamed],
+      [renamed, { ...renamed, money: [] }],
+      [emptied, EMPTY],
+    ].reduce<Change[]>((queue, [was, is]) => queueWith(queue, changesBetween(was ?? EMPTY, is ?? EMPTY)), [])
+    expect(gone.map((change) => [change.table, change.kind])).toEqual([
+      ['money', 'delete'],
+      ['groups', 'delete'],
+    ])
   })
 
   it('removes exactly the change that was sent', () => {
