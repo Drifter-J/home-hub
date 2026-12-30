@@ -372,6 +372,8 @@ ph('<b>4.</b> The change is listed with the comments.',det('£56.00','£28.00',1
 ph('<b>1.</b> Tap Settle up.',money({chip:'Settle up'}),'Money'),
 ph('<b>2.</b> Confirm the amount, or type a smaller one.',bar('Cancel','Record a payment','Save',1)+`<div class="pay"><span class="av" ${c(M)}>M</span>→<span class="av" ${c(J)}>J</span></div><p style="text-align:center">Meldee paid Jaye</p><div class="in amt">£24.60</div>${fl('Date','Today')}${note('This records the payment. It doesn’t move any money.')}`),
 ph('<b>3.</b> All settled. The payment sits in the list, and Meldee gets a notification.',money({none:1,first:er(14,'💷','Meldee paid Jaye £24.60','Payment')}),'Money')]],
+['Export your expenses','A spreadsheet of every expense and payment, laid out as Splitwise exports a group.',[
+ph('<b>1.</b> Tap Export CSV. The share sheet opens, to save the file or send it.',money({nofab:1}),'Money')]],
 ['Set up a repeating bill','As in Splitwise, repeating is set from the date.',[
 ph('<b>1.</b> In a new expense, tap the date.',expf({ic:'🏠',what:'Broadband',amt:'32.00',per:'£16.00 each',tapDate:1})),
 ph('<b>2.</b> Choose when it starts and how often.',expf({ic:'🏠',what:'Broadband',amt:'32.00',per:'£16.00 each'})+sheet(`<h6>Date</h6>${fl('Starts','1 February')}<h5>Repeat</h5>${sg(['Never','Weekly','Monthly','Yearly'],'Monthly')}${bt('Done',1,1)}`)),
