@@ -24,10 +24,14 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
     await page.getByRole('link', { name: 'Today’s plans, open the calendar' }).click()
   })
 
-  await step('Waiting for an answer', 'A dashed outline means someone hasn’t accepted yet.', async () => {
-    await page.getByRole('button', { name: 'Ramen night 12:00 tentative' }).click()
-    await expect(page.getByText('Not accepted by everyone yet.')).toBeVisible()
-  })
+  await step(
+    'Waiting for an answer',
+    'A dashed outline and the word tentative mean someone hasn’t accepted yet.',
+    async () => {
+      await page.getByRole('button', { name: /^Ramen night\s*12:00 to 14:00 · Both · tentative$/ }).click()
+      await expect(page.getByText('Not accepted by everyone yet.')).toBeVisible()
+    },
+  )
   await page.keyboard.press('Escape')
 
   await step('One day of a repeating plan', 'Change its name or time for that day only.', async () => {
@@ -45,7 +49,7 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
       await page.getByRole('button', { name: /^Late film/ }).click()
       await expect(page.getByRole('button', { name: 'Time, 22:00 to 00:00' })).toContainText('2 hr')
       await write(page.getByLabel('Plan', { exact: true }), 'Late film, screen 2')
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Save plan' }).click()
       await expect(page.getByRole('button', { name: /^Late film, screen 2/ })).toBeVisible()
     },
   )
@@ -53,7 +57,7 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
   await step('Private and shared events', 'Private ones just say Busy. Change these in Google Calendar.', async () => {
     await page.getByRole('button', { name: 'Busy' }).click()
     await expect(page.getByText(/only be changed in Google Calendar/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Save plan' })).toBeHidden()
     await expect(page.getByRole('button', { name: 'Delete' })).toBeHidden()
   })
 })
@@ -68,12 +72,12 @@ test('a tentative plan stays tentative when it is renamed, and someone else’s 
   })
   await expect(page.getByText('Tentative, All day')).toBeVisible()
   await page.getByRole('link', { name: 'Today’s plans, open the calendar' }).click()
-  await page.getByRole('button', { name: 'Trip (tentative)' }).click()
+  await page.getByRole('button', { name: /^Trip\s*All day, tentative$/ }).click()
   await write(page.getByLabel('Plan', { exact: true }), 'Weekend away')
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('button', { name: 'Weekend away (tentative)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Save plan' }).click()
+  await expect(page.getByRole('button', { name: /^Weekend away\s*All day, tentative$/ })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Party 12:00 tentative' }).click()
+  await page.getByRole('button', { name: /^Party\s*12:00 to 14:00 · Jaye · tentative$/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Party' })
   await expect(sheet.getByText(/, 12:00 to 14:00$/)).toBeVisible()
   await expect(sheet.getByText('Not accepted by everyone yet.')).toBeVisible()

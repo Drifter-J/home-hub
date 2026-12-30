@@ -4,7 +4,7 @@ test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) =
   await openPhone(page)
   const addPlan = page.getByRole('button', { name: 'Add a plan', exact: true })
   const allDay = page.getByRole('switch', { name: 'All day' })
-  const save = page.getByRole('button', { name: 'Save' })
+  const save = page.getByRole('button', { name: 'Save plan' })
 
   await step('Add a plan', 'Name it and say whose it is. A new plan today starts at the next hour.', async () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' }).click()
@@ -12,8 +12,8 @@ test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) =
     await write(page.getByLabel('Plan', { exact: true }), 'Ramen night')
     await page.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Both' }).click()
     await save.click()
-    /* It is drawn on the day, with its start time. */
-    await expect(page.getByRole('button', { name: /^Ramen night\s*\d\d:00$/ })).toBeVisible()
+    /* It is drawn on the day, with its times and whose it is, and the line under the title counts it. */
+    await expect(page.getByRole('button', { name: /^Ramen night\s*\d\d:00 to \d\d:\d\d · Both$/ })).toBeVisible()
   })
 
   await step('An all-day plan', 'Turn on All day for a plan with no time.', async () => {
@@ -24,6 +24,7 @@ test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) =
     await save.click()
     await expect(page.getByRole('main').getByText('All day')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
+    await expect(page.getByRole('main').getByText(/ · 2 plans$/)).toBeVisible()
     await expectFitsPhone(page)
   })
 })
@@ -42,7 +43,7 @@ const plan = (id: string, title: string, start?: number, end?: number, date = '2
 test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(NOW)
   await openPhoneWith(page, { plans: [plan('a', 'Dentist', 600, 660), plan('b', 'Recycling')] }, '/#/calendar')
-  const save = page.getByRole('button', { name: 'Save' })
+  const save = page.getByRole('button', { name: 'Save plan' })
   const sheet = page.getByRole('dialog', { name: 'Edit plan' })
   const time = page.getByRole('button', { name: /^Time, / })
 
@@ -54,17 +55,25 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
     await pickTime(time, '15:45', 'Ends')
     await save.click()
     await expect(page.getByText('Plan saved')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Dentist\s*15:00$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Dentist\s*15:00 to 15:45 · Jaye$/ })).toBeVisible()
   })
 
-  await step('Another day', 'Change the date and it moves to that day.', async () => {
-    await page.getByRole('button', { name: 'Recycling' }).click()
-    await pickDate(page.getByRole('button', { name: /^Date, / }), '2027-01-15')
-    await save.click()
-    await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
-    await page.getByRole('button', { name: 'Friday 15 January' }).click()
-    await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
-  })
+  await step(
+    'Another day',
+    'Change the date and it moves to that day. The dots under each day show whose plans it has.',
+    async () => {
+      await page.getByRole('button', { name: 'Recycling' }).click()
+      await pickDate(page.getByRole('button', { name: /^Date, / }), '2027-01-15')
+      await save.click()
+      await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Thursday 14 January' })).toHaveAccessibleDescription(
+        '1 plan: Jaye',
+      )
+      await expect(page.getByRole('button', { name: 'Friday 15 January' })).toHaveAccessibleDescription('1 plan: Jaye')
+      await page.getByRole('button', { name: 'Friday 15 January' }).click()
+      await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
+    },
+  )
 
   await step('Changed your mind', 'Close the sheet and nothing changes.', async () => {
     await page.getByRole('button', { name: 'Recycling' }).click()
@@ -95,13 +104,19 @@ test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
     await expect(day('Thursday 14 January')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  await step('A day', 'Tap a day to open it. A plan added there starts at 9 unless you say otherwise.', async () => {
-    await day('Saturday 16 January').click()
-    await page.getByRole('button', { name: 'Add a plan', exact: true }).click()
-    await expect(time).toHaveAccessibleName('Time, 09:00 to 10:00')
-    await page.keyboard.press('Escape')
-    await expect(time).toBeHidden()
-  })
+  await step(
+    'A day',
+    'Tap a day to open it. Only today has the line for now. A plan added on another day starts at 9.',
+    async () => {
+      await expect(page.getByText('Now, 10:20')).toBeVisible()
+      await day('Saturday 16 January').click()
+      await expect(page.getByText('Now, 10:20')).toBeHidden()
+      await page.getByRole('button', { name: 'Add a plan', exact: true }).click()
+      await expect(time).toHaveAccessibleName('Time, 09:00 to 10:00')
+      await page.keyboard.press('Escape')
+      await expect(time).toBeHidden()
+    },
+  )
 
   await step('An hour', 'Tap an empty hour to add a plan at that time.', async () => {
     await page.getByRole('button', { name: 'Add a plan at 14:00' }).click()
