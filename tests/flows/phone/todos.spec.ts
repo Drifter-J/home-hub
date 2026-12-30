@@ -123,9 +123,9 @@ test('change or delete a to-do', async ({ page, step }) => {
     await expect(rows).toHaveText(['Fix both shelves'])
   })
 
-  await step('Changed your mind', 'Close the sheet and nothing changes.', async () => {
+  await step('Changed your mind', 'Tap the cross to close the sheet. Nothing changes.', async () => {
     await page.getByRole('button', { name: /^Fix both/ }).click()
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Close' }).click()
     await expect(title).toBeHidden()
     await expect(rows).toHaveCount(1)
   })

@@ -13,5 +13,6 @@ export const ownerTentative: Record<Owner, string> = {
 }
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
 
+/** A level-2 field: the page colour inside a card or sheet, 52px high. */
 export const inputClass =
-  'min-h-11 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring'
+  'h-13 w-full rounded-xl border border-border-strong bg-background px-4 text-base text-foreground outline-none focus-visible:border-ring'

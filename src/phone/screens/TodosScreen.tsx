@@ -91,8 +91,8 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
       />
       <div className="flex gap-2">
         <Button
-          variant="outline"
-          size="touch"
+          variant="secondary"
+
           className="flex-1"
           onClick={() => {
             deleteTodo(todo.id, say, 'Deleted')
@@ -101,7 +101,7 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
         >
           Delete
         </Button>
-        <Button size="touch" className="flex-1" onClick={save}>
+        <Button className="flex-1" onClick={save}>
           Save
         </Button>
       </div>
@@ -136,7 +136,7 @@ function AddTodo({ list, now }: { list: TodoList; now: Date }) {
   }
   return (
     <form
-      className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] grid gap-2 bg-background pt-3 pb-2"
+      className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] grid gap-2 bg-background pt-3 pb-2"
       onSubmit={(e) => {
         e.preventDefault()
         add()
@@ -151,7 +151,7 @@ function AddTodo({ list, now }: { list: TodoList; now: Date }) {
           aria-label={list === 'shopping' ? 'Add an item' : 'New to-do'}
           enterKeyHint="done"
         />
-        <Button type="submit" size="touch" disabled={!title.trim()} className={cn(ownerBg[owner])}>
+        <Button type="submit" disabled={!title.trim()} className={cn(ownerBg[owner])}>
           Add
         </Button>
       </div>

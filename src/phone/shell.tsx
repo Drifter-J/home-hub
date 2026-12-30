@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 import { ToastContext, type Say } from './route'
 
 interface Message {
@@ -28,22 +29,24 @@ export function Toasts({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md px-4"
       >
         {message && (
-          <div className="pointer-events-auto flex min-h-12 items-center justify-between gap-3 rounded-xl bg-primary py-1 pr-1 pl-4 text-primary-foreground shadow-lg">
+          <div
+            key={message.id}
+            className="pointer-events-auto flex min-h-13 animate-in items-center justify-between gap-3 rounded-3xl border border-border-strong bg-card py-1 pr-1 pl-4 shadow-float duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+          >
             <span>{message.text}</span>
             {message.undo && (
-              <button
-                type="button"
-                className="min-h-11 px-3 font-bold active:opacity-60"
+              <Button
+                variant="quiet"
                 onClick={() => {
                   message.undo?.()
                   setMessage(null)
                 }}
               >
                 Undo
-              </button>
+              </Button>
             )}
           </div>
         )}

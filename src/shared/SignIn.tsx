@@ -61,7 +61,7 @@ function SignInForm() {
         <p className="min-h-6 text-sm" role="alert">
           {problem}
         </p>
-        <Button type="submit" size="touch" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
@@ -97,13 +97,13 @@ function ConfirmRole({ role, as }: { role: Role; as: 'phone' | 'wall' }) {
           : `This account is set up to be ${ownerName[role]}.`}{' '}
         It can’t be changed in the app.
       </p>
-      <Button size="touch" className="h-14 text-lg" disabled={busy} onClick={claim}>
+      <Button disabled={busy} onClick={claim}>
         {isWall ? 'Set up the wall' : `Yes, I’m ${ownerName[role]}`}
       </Button>
       <p className="min-h-6 text-sm" role="alert">
         {problem}
       </p>
-      <Button variant="outline" size="touch" disabled={busy} onClick={() => void signOut()}>
+      <Button variant="secondary" disabled={busy} onClick={() => void signOut()}>
         Not you? Sign out
       </Button>
     </Page>
@@ -119,7 +119,7 @@ function WrongAccount({ title, message }: { title: string; message: string }) {
         Signed in as <b className="text-foreground">{email ?? 'this account'}</b>.
       </p>
       <p>{message}</p>
-      <Button variant="outline" size="touch" onClick={() => void signOut()}>
+      <Button variant="secondary" onClick={() => void signOut()}>
         Sign out
       </Button>
     </Page>

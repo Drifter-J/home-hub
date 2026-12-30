@@ -29,7 +29,7 @@ export function MoreScreen({ me }: { me: Person }) {
 
   return (
     <>
-      <ScreenTitle>Settings</ScreenTitle>
+      <ScreenTitle summary="This phone and the wall">Settings</ScreenTitle>
       {shared ? (
         <p className="text-muted-foreground">Signed in as {ownerName[me]}</p>
       ) : (
@@ -88,14 +88,14 @@ export function MoreScreen({ me }: { me: Person }) {
       )}
       <div className="flex gap-2 pt-3">
         <Button
-          variant="outline"
-          size="touch"
+          variant="secondary"
+
           className="flex-1"
           onClick={() => setTimes([...settings.wallTimes, { from: 12 * 60, to: 13 * 60 }])}
         >
           + Add a time
         </Button>
-        <Button variant="outline" size="touch" className="flex-1" onClick={() => setTimes(USUAL_WALL_TIMES)}>
+        <Button variant="secondary" className="flex-1" onClick={() => setTimes(USUAL_WALL_TIMES)}>
           Usual times
         </Button>
       </div>
@@ -123,7 +123,7 @@ export function MoreScreen({ me }: { me: Person }) {
         Open the wall on this device
       </a>
       {shared && (
-        <Button variant="outline" size="touch" className="mt-4 w-full" onClick={() => void signOut()}>
+        <Button variant="secondary" className="mt-4 w-full" onClick={() => void signOut()}>
           {sync.waiting === 0
             ? 'Sign out'
             : `Sign out and lose ${sync.waiting} unsent ${sync.waiting === 1 ? 'change' : 'changes'}`}

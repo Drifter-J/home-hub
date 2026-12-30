@@ -12,10 +12,17 @@ Rules marked (test) are enforced by `src/shared/designRules.test.ts`.
 - Don't use Tailwind's own colours, such as `bg-red-500`. (test)
 - Need a new colour? Add it to `index.css` with a role name, not a colour name.
 - `delay` and `stop` are for trains only. `festive` is for themes only.
-- The app is always dark, so don't write `dark:` variants.
+- The app is always dark, so don't write `dark:` variants. (test)
 
 ## Component tiers
 `design/refresh.html` draws every tier. Nothing is styled outside them.
+
+Rules marked (types) are enforced by `npm run check`: `Button` in `src/components/ui/button.tsx` has no other variants or sizes.
+
+Buttons are `<Button variant="…">`. The tier sets the height, corners and text, so don't override them with classes.
+- `variant="primary"` (the default), `"secondary"`, `"tertiary"` or `"quiet"`. There are no others. (types)
+- `size="icon"` makes any of them the 44px circle: with `primary` for the screen's main action, otherwise with `tertiary`.
+- A link that looks like a button takes its classes from `buttonVariants({ variant })`.
 
 Buttons:
 - Primary: the one main action. 52px high, 16px corners, accent fill, dark text, 16px bold.
@@ -32,7 +39,11 @@ Surfaces:
 - Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
 - Level 2, field or well: back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
-- No glass, blur or gradients. Surfaces are solid.
+- No glass, blur or gradients. Surfaces are solid. (test)
+- Corners: `rounded-md` is 10px, `rounded-lg` 12px, `rounded-xl` 16px and `rounded-3xl` 24px.
+- Edges: `border-border` for a card, `border-border-strong` for a field, sheet or the tab bar, `border-input` for a secondary button's outline.
+- Grey fill is `bg-border`.
+- Only the tab bar, toast and sheets cast a shadow: `shadow-float` and `shadow-sheet`.
 
 Text:
 - Primary: off-white. Titles, sheet titles, figures and everything else at 16px.
@@ -50,6 +61,18 @@ Text:
 - Tab labels: 11px.
 - No other sizes on the phone.
 
+In classes these are `text-figure`, `text-title`, `text-sheet`, `text-base`, `text-summary`, `text-label`, `text-badge` and `text-tab`.
+- Don't write a size of your own, such as `text-[13px]`. (test)
+- A new size is added to `index.css` and to the list in `src/lib/utils.ts`, or `cn()` takes it for a colour and drops it.
+
+## The accent
+- `bg-me` and `text-me` are the signed-in person's colour, and off-white when nobody is signed in.
+- `PhoneApp` sets it once, on the page. Don't set `--me` anywhere else. The wall never uses it.
+
+## Motion
+- A press scales a button down a little, a sheet slides up with `ease-settle`, and a toast fades in.
+- Every animation is switched off for Reduce Motion with `motion-reduce:` or `motion-safe:`.
+
 ## Spacing
 One value per job, the same in every section.
 - Phone: 16px screen edge, 16px card padding, 14px between cards, 12px between items in a row.
@@ -61,7 +84,7 @@ One value per job, the same in every section.
 - Values only known while running, such as a plan's position, go in `style`.
 - Join and override classes with `cn()`, imported from `@/lib/utils`.
 - Use `cva` when a part has named variants.
-- Repeated markup becomes a component. Don't use `@apply` to invent new class names.
+- Repeated markup becomes a component. Don't use `@apply` to invent new class names. (test)
 - Prefer `gap` on the parent over margins on the children.
 - Use the standard spacing and text sizes. An exact value like `w-[37px]` needs a good reason.
 - Oxfmt sorts the classes. Don't order them by hand.
@@ -71,7 +94,7 @@ One value per job, the same in every section.
 - Things you tap are at least 44px (`min-h-11`), with space between them.
 - Text you type into is at least 16px (`text-base`), or the iPhone zooms in.
 - Keep clear of the notch and home bar with `env(safe-area-inset-*)`.
-- Use `min-h-dvh`, not `h-screen`.
+- Use `min-h-dvh`, not `h-screen`. (test)
 - Never rely on hover. Style `focus-visible` and `active` too.
 
 ## The wall
@@ -86,3 +109,4 @@ One value per job, the same in every section.
 - Restyle through the colours in `index.css` first, then with variants. Avoid one-off overrides where a part is used.
 - Files in `src/components/ui/` are ours to edit, but keep edits small and commented so updates stay easy.
 - Check here for an existing part before building one.
+- A part added by shadcn imports `cn` from `"cn"`. Change that to `@/lib/utils`, which knows our text sizes.

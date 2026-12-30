@@ -137,7 +137,7 @@ function AddExpense({ me, onClose }: { me: Person; onClose: () => void }) {
               ? 'The share can’t be more than the cost'
               : ''}
       </p>
-      <Button type="submit" size="touch" disabled={!ready}>
+      <Button type="submit" disabled={!ready}>
         Save
       </Button>
     </form>
@@ -177,7 +177,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
           ? `That’s more than the ${formatPence(balance)} owed.`
           : 'This records the payment. It doesn’t move any money.'}
       </p>
-      <Button type="submit" size="touch" disabled={pence === null || tooMuch}>
+      <Button type="submit" disabled={pence === null || tooMuch}>
         Record payment
       </Button>
     </form>
@@ -238,7 +238,7 @@ export function MoneyScreen({ me }: { me: Person }) {
 
   return (
     <>
-      <ScreenTitle>Money</ScreenTitle>
+      <ScreenTitle summary="Shared costs, split between you">Money</ScreenTitle>
       <div className="flex items-center gap-3 pb-3">
         <span
           className={cn(
@@ -264,16 +264,10 @@ export function MoneyScreen({ me }: { me: Person }) {
         </p>
       </div>
       <div className="flex gap-2 pb-2">
-        <Button size="touch" className="flex-1" onClick={() => setSheet('add')}>
+        <Button className="flex-1" onClick={() => setSheet('add')}>
           + Add expense
         </Button>
-        <Button
-          size="touch"
-          variant="outline"
-          className="flex-1"
-          disabled={balance === 0}
-          onClick={() => setSheet('settle')}
-        >
+        <Button variant="secondary" className="flex-1" disabled={balance === 0} onClick={() => setSheet('settle')}>
           Settle up
         </Button>
       </div>
@@ -294,8 +288,8 @@ export function MoneyScreen({ me }: { me: Person }) {
       ))}
       {months.length > shown && (
         <Button
-          variant="outline"
-          size="touch"
+          variant="secondary"
+
           className="mt-4 w-full"
           onClick={() => setShown((now) => now + MONTHS_AT_A_TIME)}
         >
@@ -336,8 +330,8 @@ export function MoneyScreen({ me }: { me: Person }) {
               {owes(effectFor(open, me), me)}
             </p>
             <Button
-              variant="outline"
-              size="touch"
+              variant="secondary"
+
               onClick={() => {
                 deleteMoney(open.id, say, 'Deleted')
                 setOpenId(null)

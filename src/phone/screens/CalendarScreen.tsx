@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -147,8 +148,8 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
         {id && (
           <Button
             type="button"
-            variant="outline"
-            size="touch"
+            variant="secondary"
+
             className="flex-1"
             onClick={() => {
               deletePlan(id, say, 'Plan deleted')
@@ -158,7 +159,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
             Delete
           </Button>
         )}
-        <Button type="submit" size="touch" className="flex-1" disabled={!ready}>
+        <Button type="submit" className="flex-1" disabled={!ready}>
           Save
         </Button>
       </div>
@@ -206,8 +207,8 @@ export function CalendarScreen({ me }: { me: Person }) {
     <>
       <ScreenTitle
         action={
-          <Button size="icon-touch" aria-label="Add a plan" onClick={() => setDraft(fresh())}>
-            +
+          <Button size="icon" aria-label="Add a plan" onClick={() => setDraft(fresh())}>
+            <Plus aria-hidden="true" />
           </Button>
         }
       >
