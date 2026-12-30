@@ -31,7 +31,7 @@ Buttons:
 - Width comes from the place, never from a class. Side by side, buttons go in a `ButtonRow`, which makes them equal (`chips` for small choices, 8px apart instead of 12px). Alone in a card or sheet, a button fills it. Beside a title or in a list row, it is as wide as its words. (test)
 - Primary: the one main action. Accent fill, dark text, 16px bold.
 - Secondary: the alternative beside a primary, such as Settle up, Delete or Reset. Same size and text, 1px outline, no fill.
-- Tertiary: small choices, such as segment options, time chips and "Add a time". Grey fill, 15px semibold.
+- Tertiary: small choices, such as segment options, time chips and "Add time". Grey fill, 15px semibold.
 - Quiet: a text-only action inside a card, such as "Add a plan". No fill or outline, accent text, 15px semibold.
 - Icon: a 44px circle. Accent fill only when it is the screen's primary, such as the + on Calendar. Otherwise grey.
 - One primary per screen or sheet. A second important action is secondary, never a second primary.

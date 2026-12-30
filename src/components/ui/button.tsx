@@ -17,7 +17,7 @@ const buttonVariants = cva(
         /* The alternative beside a primary: Settle up, Delete, Reset. */
         secondary:
           "border-edge-strong px-4 text-base font-bold text-ink",
-        /* Small choices: segment options, time chips, "Add a time". */
+        /* Small choices: segment options, time chips, "Add time". */
         tertiary:
           "bg-fill px-4 text-summary font-semibold text-ink",
         /* A text-only action inside a card or toast. */

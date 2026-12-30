@@ -86,7 +86,7 @@ export const ButtonWidths: StoryObj = {
         <Button variant="secondary">Reset</Button>
         <Button>Done · 1 hr 15 min</Button>
       </ButtonRow>
-      <Button variant="tertiary">Add a time</Button>
+      <Button variant="tertiary">Add time</Button>
     </Card>
   ),
 }
