@@ -54,6 +54,7 @@ export function MoreScreen({ me }: { me: Person }) {
         {withKeys(settings.wallTimes).map(({ period, key }, index) => (
           <li key={key} className="flex items-center gap-2 text-muted-foreground">
             <input
+              key={`from-${period.from}`}
               className={inputClass}
               type="time"
               aria-label="From"
@@ -62,6 +63,7 @@ export function MoreScreen({ me }: { me: Person }) {
             />
             to
             <input
+              key={`to-${period.to}`}
               className={inputClass}
               type="time"
               aria-label="Until"

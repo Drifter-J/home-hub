@@ -1,5 +1,43 @@
 import { expect, expectFitsPhone, openPhone, openPhoneWith, test } from '../flow.ts'
 
+test('one wall time after another can be typed without stopping', async ({ page, step }) => {
+  await openPhone(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'More' }).click()
+  const from = page.getByLabel('From')
+  const until = page.getByLabel('Until')
+
+  await step('From, then Until', 'Set the start, tap the end and carry on typing.', async () => {
+    await from.first().click()
+    await from.first().fill('06:45')
+    await until.first().click()
+    await expect(until.first()).toBeFocused()
+    await until.first().fill('08:15')
+    await until.first().blur()
+    await expect(from.first()).toHaveValue('06:45')
+    await expect(until.first()).toHaveValue('08:15')
+  })
+
+  await step('Two times that are the same', 'Changing one leaves the other as it was.', async () => {
+    await page.getByRole('button', { name: '+ Add a time' }).click()
+    await page.getByRole('button', { name: '+ Add a time' }).click()
+    await from.nth(2).click()
+    await from.nth(2).fill('11:30')
+    await from.nth(3).click()
+    await expect(from.nth(3)).toBeFocused()
+    await expect(from.nth(2)).toHaveValue('11:30')
+    await expect(from.nth(3)).toHaveValue('12:00')
+  })
+
+  await step('Change one, then remove it', 'One tap on the cross is enough.', async () => {
+    await until.nth(2).click()
+    await until.nth(2).fill('12:30')
+    await page.getByRole('button', { name: 'Remove this time' }).nth(2).click()
+    await expect(from).toHaveCount(3)
+    await expect(from.nth(2)).toHaveValue('12:00')
+    await expect(until.nth(2)).toHaveValue('13:00')
+  })
+})
+
 test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
   const from = page.getByLabel('From')
