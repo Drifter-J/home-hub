@@ -27,7 +27,7 @@ test('one wall time after another can be set without stopping', async ({ page, s
     await expect(from.nth(3)).toHaveText('12:00')
   })
 
-  await step('Change one, then remove it', 'One tap on the cross is enough.', async () => {
+  await step('Change one, then remove it', 'One tap on the bin is enough.', async () => {
     await pickTime(until.nth(2), '12:30')
     await page.getByRole('button', { name: 'Remove this time' }).nth(2).click()
     await expect(from).toHaveCount(3)
@@ -56,7 +56,7 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
     await expectUsualTimes()
   })
 
-  await step('Remove a time', 'Tap the cross beside a time to remove it.', async () => {
+  await step('Remove a time', 'Tap the bin beside a time to remove it.', async () => {
     await page.getByRole('button', { name: 'Remove this time' }).first().click()
     await expect(from).toHaveCount(1)
     await expect(from).toHaveText('17:30')
