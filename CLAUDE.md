@@ -13,6 +13,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
 - `npm run format`: fix formatting
 - `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
+- `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 - `npm run deploy`: run the checks, then publish to Cloudflare. After publishing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
@@ -27,7 +28,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - `src/index.css`: every colour and shared design value.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
-- `supabase/functions/`: the Google Calendar sync, which runs on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save. Both are plain and tested; only `database.ts` and `google.ts` touch the network.
+- `supabase/functions/`: the Google Calendar sync and the quote of the day, which run on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save, `_shared/quote.ts` holds the quote's rules. All three are plain and tested; only `database.ts`, `google.ts` and each function's `index.ts` touch the network.
 - `design/`: approved mockups. Match them. `design/user-flows.html` is the main one. They are references, not code to copy.
 
 ## Database
@@ -45,6 +46,15 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Vitest, Ox
 - The `tentative` and `google` columns of `plans` belong to the sync. A database trigger ignores them from phones.
 - Private events are saved as "Busy". Never store or log their names.
 - The functions are published without Supabase's own sign-in check, so each request is checked in the function. Keep test accounts refused.
+
+## Quote of the day
+- The `quote` function gives the wall one quote a day from API Ninjas, kept in `daily_quote` by London date. Only the function can use that table.
+- Their free plan: one quote a call, 100 calls an hour, 3,000 a month, and no commercial use. A request asks them at most 5 times, and a failed call stops at once.
+- Ask for one category per request: with several, they only send quotes that are in all of them.
+- They can't filter by length, so the function asks again until a quote is 110 characters or fewer. If none is, it answers 502 and saves nothing.
+- The key is the function secret `API_NINJAS_KEY`. Never log it, or what they send back.
+- Wherever the quote is shown, show the credit "Quotes by API Ninjas" with it.
+- Published without Supabase's own sign-in check, like the Google functions, and checked in the function: any household role, the wall and test accounts included. Strangers and accounts with no role are refused.
 
 ## Always
 - The wall never shows Money, and never loads phone code.
