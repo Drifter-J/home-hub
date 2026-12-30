@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { FrontPage } from './FrontPage'
 
 /* Long enough to read, short enough that the wall, with nobody near it, is back within a minute. */
 const RELOAD_AFTER_MS = 30_000
@@ -14,23 +15,19 @@ export function ErrorFallback() {
   }, [])
 
   return (
-    <main
-      role="alert"
-      className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-[max(1.5rem,env(safe-area-inset-left))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-foreground"
+    <FrontPage
+      alert
+      title="Something went wrong"
+      intro={<p>Nothing you saved is lost. The app will load again by itself in 30 seconds.</p>}
     >
-      <div className="flex max-w-sm flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Something went wrong</h1>
-        <p className="text-lg text-muted-foreground">
-          Nothing you saved is lost. The app will load again by itself in 30 seconds.
-        </p>
-      </div>
+      {/* The primary tier, written out: the error page must not depend on a part that could be what broke. */}
       <button
         type="button"
         onClick={() => location.reload()}
-        className="min-h-11 rounded-lg bg-primary px-6 text-lg font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80"
+        className="h-13 rounded-xl bg-me px-5 text-base font-bold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80"
       >
         Load again now
       </button>
-    </main>
+    </FrontPage>
   )
 }

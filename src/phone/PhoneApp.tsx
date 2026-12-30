@@ -4,6 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { setMe, signOut, useAuth, useMe } from '@/shared/data/store'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
+import { FrontPage } from '@/shared/FrontPage'
 import { PEOPLE, ownerName } from '@/shared/people'
 import { ownerBg } from './styles'
 import { CalendarScreen } from './screens/CalendarScreen'
@@ -24,17 +25,17 @@ const TABS = [
 
 function WhoAreYou() {
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
-      <h1 className="text-3xl font-bold tracking-tight">Who is using this phone?</h1>
-      <p className="text-muted-foreground">
-        This decides whose to-dos and money you see first. You can change it in Settings.
-      </p>
+    <FrontPage
+      title="Who is using this phone?"
+      intro={<p>This decides whose to-dos and money you see first. You can change it in Settings.</p>}
+    >
+      {/* A choice between people, so each button is its person's colour. */}
       {PEOPLE.map((person) => (
         <Button key={person} className={ownerBg[person]} onClick={() => setMe(person)}>
           {ownerName[person]}
         </Button>
       ))}
-    </main>
+    </FrontPage>
   )
 }
 
@@ -53,18 +54,17 @@ export default function PhoneApp() {
   }, [me])
   if (!me && auth.status === 'ready')
     return (
-      <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
-        <h1 className="text-3xl font-bold tracking-tight">This is the wall’s account</h1>
-        <p className="text-muted-foreground">
-          It can only show the wall screen. Sign in with your own account to use the app.
-        </p>
+      <FrontPage
+        title="This is the wall’s account"
+        intro={<p>It can only show the wall screen. Sign in with your own account to use the app.</p>}
+      >
         <a href="/wall" className={buttonVariants()}>
           Open the wall
         </a>
         <Button variant="secondary" onClick={() => void signOut()}>
           Sign out
         </Button>
-      </main>
+      </FrontPage>
     )
   if (!me) return <WhoAreYou />
   const current = TABS.some((t) => t.path === tab) ? tab : ''

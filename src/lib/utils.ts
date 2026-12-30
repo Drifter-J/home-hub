@@ -6,7 +6,7 @@ import { createCn } from 'cn/config'
 export const cn = createCn({
   extend: {
     theme: {
-      text: ['figure', 'title', 'sheet', 'summary', 'label', 'badge', 'tab'],
+      text: ['wordmark', 'figure', 'title', 'sheet', 'summary', 'label', 'badge', 'tab'],
       shadow: ['float', 'sheet'],
     },
   },

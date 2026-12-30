@@ -59,7 +59,7 @@ Text:
 - Labels and details: 13px.
 - Badges and hour marks: 12px.
 - Tab labels: 11px.
-- No other sizes on the phone.
+- No other sizes on the phone, with one exception: the app's name on the sign-in page is 44px (`text-wordmark`). Nothing else uses it.
 
 In classes these are `text-figure`, `text-title`, `text-sheet`, `text-base`, `text-summary`, `text-label`, `text-badge` and `text-tab`.
 - Don't write a size of your own, such as `text-[13px]`. (test)
