@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { clockFromMinutes } from '@/shared/dates'
-import { BottomSheet } from '../parts'
+import { BottomSheet, ButtonRow } from '../parts'
 import { TimeColumns } from './TimeColumns'
 import { LENGTHS, lengthText } from './times'
 
@@ -16,14 +16,12 @@ export interface TimeRange {
 /** Reset puts back the time the sheet opened with. Done is the sheet's one main action. */
 function SheetActions({ done, onReset, onDone }: { done: string; onReset: () => void; onDone: () => void }) {
   return (
-    <div className="flex gap-3">
+    <ButtonRow>
       <Button variant="secondary" onClick={onReset}>
         Reset
       </Button>
-      <Button className="flex-1" onClick={onDone}>
-        {done}
-      </Button>
-    </div>
+      <Button onClick={onDone}>{done}</Button>
+    </ButtonRow>
   )
 }
 
@@ -98,7 +96,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
             aria-pressed={part === showing}
             onClick={() => setShowing(part)}
             className={cn(
-              'grid h-13 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
+              'grid h-11 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
               part === showing && 'bg-fill text-ink',
             )}
           >
@@ -116,7 +114,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
       />
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-label font-semibold text-ink-quiet">How long</legend>
-        <div className="flex gap-2">
+        <ButtonRow chips>
           {LENGTHS.map((minutes) => (
             <Button
               key={minutes}
@@ -125,12 +123,12 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
               /* A plan can't run past midnight. */
               disabled={range.start + minutes > 1440}
               onClick={() => setRange((now) => ({ ...now, end: now.start + minutes }))}
-              className={cn('flex-1 px-0', minutes === length && 'bg-ink font-bold text-page')}
+              className={cn(minutes === length && 'bg-ink font-bold text-page')}
             >
               {lengthText(minutes)}
             </Button>
           ))}
-        </div>
+        </ButtonRow>
       </fieldset>
       <SheetActions
         done={length > 0 ? `Done · ${lengthText(length)}` : 'Done'}
@@ -167,7 +165,7 @@ export function TimeRangeField({
         aria-haspopup="dialog"
         aria-label={`${label}, ${start} to ${end}`}
         onClick={() => setOpen(true)}
-        className="flex h-13 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
+        className="flex h-11 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
       >
         {start}
         <ArrowRight aria-hidden="true" className="size-5 text-ink-quiet" />

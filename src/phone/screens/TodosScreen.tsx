@@ -9,7 +9,7 @@ import type { Person } from '@/shared/people'
 import { addDays, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, saveTodo, tickTodo } from '../actions'
-import { AvatarLink, Badge, BottomSheet, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import { AvatarLink, Badge, BottomSheet, ButtonRow, Card, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { inputClass, listOwner, ownerBg, ownerBorder, ownerText } from '../styles'
 import { dueSummary, todosSummary } from '../summary'
@@ -109,10 +109,9 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
         onChange={setList}
         choices={LISTS.map((value) => ({ value, label: listName[value], owner: listOwner(value) }))}
       />
-      <div className="flex gap-3">
+      <ButtonRow>
         <Button
           variant="secondary"
-          className="flex-1"
           onClick={() => {
             deleteTodo(todo.id, say, 'Deleted')
             onClose()
@@ -120,10 +119,8 @@ function TodoDetails({ todo, onClose }: { todo: Todo; onClose: () => void }) {
         >
           Delete
         </Button>
-        <Button className="flex-1" onClick={save}>
-          Save
-        </Button>
-      </div>
+        <Button onClick={save}>Save</Button>
+      </ButtonRow>
     </>
   )
 }
@@ -171,24 +168,24 @@ function AddTodo({ list, now }: { list: TodoList; now: Date }) {
           aria-label={name}
           enterKeyHint="done"
         />
-        <Button type="submit" aria-label="Add" disabled={!title.trim()} className="w-13 px-0">
+        <Button type="submit" aria-label="Add" size="icon" disabled={!title.trim()}>
           <Plus aria-hidden="true" strokeWidth={2.6} />
         </Button>
       </div>
       {list !== 'shopping' && (
-        <div role="group" aria-label="When it is due" className="flex gap-2">
+        <ButtonRow chips role="group" aria-label="When it is due">
           {QUICK_DATES.map((choice) => (
             <Button
               key={choice}
               variant="tertiary"
               aria-pressed={when === choice}
               onClick={() => setWhen(choice)}
-              className={cn('flex-1 px-0', when === choice && 'bg-ink font-bold text-page')}
+              className={cn(when === choice && 'bg-ink font-bold text-page')}
             >
               {choice === 'None' ? 'No date' : choice}
             </Button>
           ))}
-        </div>
+        </ButtonRow>
       )}
     </form>
   )
@@ -218,7 +215,7 @@ function ListSwitcher({ view, counts }: { view: View; counts: Record<View, numbe
             href={`#/todos/${item}`}
             aria-current={chosen ? 'page' : undefined}
             className={cn(
-              'grid h-13 min-w-0 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
+              'grid h-11 min-w-0 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60',
               chosen && 'text-page',
               /* A person's list takes their colour. Today belongs to nobody, so it is off-white. */
               chosen && (item === 'today' ? 'bg-ink' : ownerBg[listOwner(item)]),

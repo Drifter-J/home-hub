@@ -23,8 +23,8 @@
   --color-festive: var(--festive);
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
-  /* Corners, one per tier: md is a chip or badge (10px), lg a tertiary button (12px),
-     xl a primary button or field (16px), 3xl a card or sheet (24px). */
+  /* Corners, one per tier: md is a badge (10px), lg every control (12px),
+     xl a dropdown's list (16px), 3xl a card or sheet (24px). */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: 0.625rem;
   --radius-lg: var(--radius);

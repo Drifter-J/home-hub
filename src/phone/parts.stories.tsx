@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { OWNERS, ownerName, PEOPLE, type Owner } from '@/shared/people'
@@ -6,6 +7,7 @@ import {
   AvatarLink,
   Badge,
   BottomSheet,
+  ButtonRow,
   Card,
   CardHeading,
   CardTitle,
@@ -58,6 +60,49 @@ export const Badges: StoryObj = {
           {tone}
         </Badge>
       ))}
+    </div>
+  ),
+}
+
+/** Side by side, buttons share the width equally. On its own, one fills its card. In a header, it is as wide as its words. */
+export const ButtonWidths: StoryObj = {
+  render: () => (
+    <Card className="grid gap-4">
+      <div className="flex items-center justify-between">
+        <CardHeading>Time</CardHeading>
+        <Button variant="tertiary">15:00</Button>
+      </div>
+      <ButtonRow chips>
+        {['30 min', '1 hr', '1.5 hr', '2 hr'].map((length) => (
+          <Button key={length} variant="tertiary">
+            {length}
+          </Button>
+        ))}
+      </ButtonRow>
+      <ButtonRow>
+        <Button variant="secondary">Reset</Button>
+        <Button>Done · 1 hr 15 min</Button>
+      </ButtonRow>
+      <Button variant="tertiary">Add a time</Button>
+    </Card>
+  ),
+}
+
+/** Every control is 44px high, so any of them line up side by side. */
+export const Heights: StoryObj = {
+  render: () => (
+    <div className="grid grid-cols-2 items-center gap-3">
+      <Button>Main</Button>
+      <Button variant="secondary">Second</Button>
+      <Button variant="tertiary">Small</Button>
+      <Button variant="quiet">Text only</Button>
+      <input className={inputClass} defaultValue="Text field" aria-label="Text field" />
+      <Button variant="tertiary" size="icon" aria-label="Close">
+        <X aria-hidden="true" />
+      </Button>
+      <div className="col-span-2">
+        <SplitChoice />
+      </div>
     </div>
   ),
 }
@@ -140,12 +185,10 @@ export const Loading: StoryObj = {
 export const Sheet: StoryObj = {
   render: () => (
     <BottomSheet open onClose={nothing} title="Delete this plan?" note="It also leaves Google Calendar.">
-      <div className="flex gap-3">
-        <Button variant="secondary" className="flex-1">
-          Keep it
-        </Button>
-        <Button className="flex-1">Delete</Button>
-      </div>
+      <ButtonRow>
+        <Button variant="secondary">Keep it</Button>
+        <Button>Delete</Button>
+      </ButtonRow>
     </BottomSheet>
   ),
 }

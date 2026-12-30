@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { format, fromIso, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
-import { BottomSheet } from '../parts'
+import { BottomSheet, ButtonRow } from '../parts'
 import { inputClass } from '../styles'
 import { dateText, monthDays, nearName, shiftDay, shiftMonth } from './months'
 
@@ -91,19 +91,19 @@ function DateSheet({
           </button>
         ))}
       </div>
-      <div className="flex gap-2">
-        <Button variant="tertiary" className="flex-1 px-0" onClick={() => onPick(today)}>
+      <ButtonRow chips>
+        <Button variant="tertiary" onClick={() => onPick(today)}>
           Today
         </Button>
-        <Button variant="tertiary" className="flex-1 px-0" onClick={() => onPick(shiftDay(today, 1))}>
+        <Button variant="tertiary" onClick={() => onPick(shiftDay(today, 1))}>
           Tomorrow
         </Button>
         {onClear ? (
-          <Button variant="tertiary" className="flex-1 px-0" onClick={onClear}>
+          <Button variant="tertiary" onClick={onClear}>
             No date
           </Button>
         ) : null}
-      </div>
+      </ButtonRow>
     </>
   )
 }

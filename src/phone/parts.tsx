@@ -70,7 +70,7 @@ export function Segmented<T extends string>({
       <legend className={heading ? 'mb-2.5 text-base font-semibold' : 'mb-1.5 text-label font-semibold text-ink-quiet'}>
         {label}
       </legend>
-      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-edge bg-page p-1">
+      <div className="grid h-11 auto-cols-fr grid-flow-col gap-1 rounded-lg border border-edge bg-page p-0.75">
         {choices.map((choice) => {
           const chosen = choice.value === value
           return (
@@ -80,8 +80,8 @@ export function Segmented<T extends string>({
               aria-pressed={chosen}
               onClick={() => onChange(choice.value)}
               className={cn(
-                buttonVariants({ variant: 'tertiary' }),
-                'min-w-0 bg-transparent px-1 text-ink-quiet',
+                /* Drawn 36px high to sit inside the frame, but the frame's whole 44px can be tapped. */
+                'relative min-w-0 rounded-md px-1 text-summary font-semibold whitespace-nowrap text-ink-quiet outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80',
                 chosen && 'font-bold text-page',
                 chosen && (choice.owner ? ownerBg[choice.owner] : 'bg-ink'),
               )}
@@ -94,6 +94,17 @@ export function Segmented<T extends string>({
     </fieldset>
   )
 }
+
+/**
+ * Buttons side by side, each the same width whatever its words, so no screen decides how wide one is.
+ * `chips` puts them closer together, for a row of small choices. A button on its own needs no row: it fills its card.
+ */
+export const ButtonRow = ({ chips = false, className, ...props }: ComponentProps<'div'> & { chips?: boolean }) => (
+  <div
+    className={cn('grid auto-cols-fr grid-flow-col *:min-w-0 *:px-1', chips ? 'gap-2' : 'gap-3', className)}
+    {...props}
+  />
+)
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

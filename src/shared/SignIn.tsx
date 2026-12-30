@@ -6,7 +6,7 @@ import { APP_NAME, FrontPage } from './FrontPage'
 
 /* A field drawn on the page itself, so it takes the card's colour to stand out from it. */
 const field =
-  'h-13 w-full rounded-xl border border-edge bg-card px-4 text-base font-normal text-ink outline-none focus-visible:border-ink'
+  'h-11 w-full rounded-lg border border-edge bg-card px-4 text-base font-normal text-ink outline-none focus-visible:border-ink'
 const labelClass = 'grid gap-1.5 text-label font-semibold text-ink-quiet'
 /* Takes no room until there is something to say. */
 const problemClass = 'text-summary text-ink empty:hidden'

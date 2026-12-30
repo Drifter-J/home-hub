@@ -24,7 +24,7 @@ export function ErrorFallback() {
       <button
         type="button"
         onClick={() => location.reload()}
-        className="h-13 rounded-xl bg-accent px-5 text-base font-bold text-page outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
+        className="h-11 rounded-lg bg-accent px-5 text-base font-bold text-page outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
       >
         Load again now
       </button>

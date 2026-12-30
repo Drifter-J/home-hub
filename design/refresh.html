@@ -67,10 +67,11 @@ body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 var(--font);
 <p class="note">The same rules are written for the code in <code>.claude/rules/tailwind.md</code>. Nothing is styled outside them.</p>
 <div class="rules">
 <div><h3>Buttons</h3><ul>
-<li><b>Primary:</b> the one main action. 52px high, 16px corners, accent fill, dark text, 16px bold. One per screen or sheet.</li>
+<li><b>Size:</b> every control is 44px high with 12px corners. Side by side, buttons are equal widths; alone in a card, one fills it. <b>The screens below were drawn before this rule:</b> where a size differs, this list is right.</li>
+<li><b>Primary:</b> the one main action. Accent fill, dark text, 16px bold. One per screen or sheet.</li>
 <li><b>Secondary:</b> the alternative beside a primary (Settle up, Delete, Reset). Same size and text, 1px outline, no fill.</li>
-<li><b>Tertiary:</b> small choices (segment options, time chips, “Add a time”). 44px high, 12px corners, grey fill, 15px semibold.</li>
-<li><b>Quiet:</b> a text-only action inside a card (“Add a plan”). 44px tap area, no fill or outline, accent text, 15px semibold.</li>
+<li><b>Tertiary:</b> small choices (segment options, time chips, “Add a time”). Grey fill, 15px semibold.</li>
+<li><b>Quiet:</b> a text-only action inside a card (“Add a plan”). No fill or outline, accent text, 15px semibold.</li>
 <li><b>Icon:</b> a 44px circle. Accent fill only when it is the screen’s primary (the + on Calendar); otherwise grey.</li>
 <li>A second important action is secondary, never a second primary.</li>
 <li>A selected choice is the person’s colour when it chooses a person, and off-white for everything else.</li>
@@ -78,7 +79,7 @@ body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 var(--font);
 <div><h3>Surfaces</h3><ul>
 <li><b>Level 0, page:</b> the background.</li>
 <li><b>Level 1, card or sheet:</b> one step lighter, 1px border, 24px corners, 16px padding.</li>
-<li><b>Level 2, field or well:</b> back to the page colour inside a card or sheet. 52px high, 16px corners, 16px text.</li>
+<li><b>Level 2, field or well:</b> back to the page colour inside a card or sheet. 44px high, 12px corners, 16px text.</li>
 <li><b>Level 3, chip or badge:</b> grey fill, 10px corners, 12px bold. Not tappable.</li>
 <li>Solid fills only. No glass, blur, glow or gradients.</li>
 </ul></div>

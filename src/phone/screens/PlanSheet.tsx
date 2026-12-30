@@ -8,7 +8,7 @@ import type { Plan } from '@/shared/data/types'
 import { clockFromMinutes, format, fromIso } from '@/shared/dates'
 import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/shared/people'
 import { deletePlan, savePlan } from '../actions'
-import { BottomSheet, Field, Segmented } from '../parts'
+import { BottomSheet, ButtonRow, Field, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { TimeRangeField } from '../pickers/TimeField'
 import { useSay } from '../route'
@@ -108,14 +108,14 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       <DateField label="Date" value={date} onChange={setDate} />
       {/* One well for when in the day: all day, or from one time to another. */}
       <div className={wellClass}>
-        <div className={cn('flex h-13 items-center justify-between', !allDay && 'border-b border-edge')}>
+        <div className={cn('flex h-11 items-center justify-between', !allDay && 'border-b border-edge')}>
           <span id="plan-all-day">All day</span>
           <Switch aria-labelledby="plan-all-day" checked={allDay} onCheckedChange={setAllDay} />
         </div>
         {!allDay && <TimeRangeField label="Time" value={times} onChange={setTimes} />}
       </div>
       {!allDay && !endsAfter && <p className={note}>The end needs to be after the start.</p>}
-      <div className="flex gap-3">
+      <ButtonRow>
         {id && (
           <Button
             type="button"
@@ -128,10 +128,10 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
             Delete
           </Button>
         )}
-        <Button type="submit" className="flex-1" disabled={!ready}>
+        <Button type="submit" disabled={!ready}>
           Save plan
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

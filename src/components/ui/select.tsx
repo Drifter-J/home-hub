@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 const Select = SelectPrimitive.Root
 const SelectValue = SelectPrimitive.Value
 
-/* Ours: drawn as a level-2 field, 52px high. See .claude/rules/tailwind.md. */
+/* Ours: drawn as a level-2 field, 44px high. See .claude/rules/tailwind.md. */
 function SelectTrigger({
   className,
   children,
@@ -17,7 +17,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-13 w-full items-center gap-3 rounded-xl border border-edge bg-page px-4 text-left text-base font-medium text-ink outline-none select-none focus-visible:border-ink active:opacity-80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-ink-quiet *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
+        "flex h-11 w-full items-center gap-3 rounded-lg border border-edge bg-page px-4 text-left text-base font-medium text-ink outline-none select-none focus-visible:border-ink active:opacity-80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-ink-quiet *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate",
         className
       )}
       {...props}

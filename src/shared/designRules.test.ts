@@ -67,6 +67,16 @@ describe('design rules', () => {
     expect(found).toEqual([])
   })
 
+  /* A button's size comes from its tier, and its width from where it sits: `ButtonRow` shares a row out equally. */
+  const SIZED_BUTTON =
+    /<(?:Button|SelectTrigger)\b(?:=>|[^>])*?className=(?:"|\{[^}]*?')(?:[^"']*\s)?(?:(?:min-|max-)?[hw]|size|p[xytrbl]?|rounded|flex)-/g
+  it('no screen gives a button a size of its own', () => {
+    expect(files.filter((f) => readFileSync(f, 'utf8').match(SIZED_BUTTON))).toEqual([])
+    const sized = ['<Button className="flex-1">', `<Button onClick={() => a()} className={cn(on && 'w-full')}>`]
+    expect(sized.filter((text) => text.match(SIZED_BUTTON))).toEqual(sized)
+    expect('<Button className="ml-auto">'.match(SIZED_BUTTON)).toBeNull()
+  })
+
   it('catches what it should, and leaves tokens alone', () => {
     const patterns = [...RULES, ...RULES_FOR_EVERY_FILE].map(([, pattern]) => pattern)
     const caught = (text: string) => patterns.some((pattern) => pattern.test(text))
