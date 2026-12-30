@@ -8,7 +8,7 @@ import { undoChange } from '@/shared/data/undo'
  * `say` shows a short message. Give `done` to confirm the change with an Undo beside it.
  * If the phone could not save, it says so instead, and never claims success.
  */
-type Say = (text: string, undo?: () => void) => void
+type Say = (text: string, how?: (() => void) | 'failed') => void
 const NOT_SAVED = 'Couldn’t save on this phone'
 
 function change(apply: (old: HubData) => HubData, say: Say, done?: string) {
@@ -19,7 +19,7 @@ function change(apply: (old: HubData) => HubData, say: Say, done?: string) {
     after = apply(old)
     return after
   })
-  if (!saved) return say(NOT_SAVED)
+  if (!saved) return say(NOT_SAVED, 'failed')
   const [was, became] = [before, after]
   /* Undo takes back only what this change touched, so anything added since is kept. */
   if (done && was && became) say(done, () => void updateHub((now) => undoChange(now, was, became)))

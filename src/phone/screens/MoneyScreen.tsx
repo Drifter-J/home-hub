@@ -312,7 +312,7 @@ export function MoneyScreen({ me }: { me: Person }) {
   const exportAll = () => {
     const today = isoDate(new Date())
     const file = new File(['\uFEFF', moneyCsv(money, today)], `home-${today}.csv`, { type: 'text/csv' })
-    shareFile(file).catch(() => say('Couldn’t export. Try again.'))
+    shareFile(file).catch(() => say('Couldn’t export. Try again.', 'failed'))
   }
 
   return (

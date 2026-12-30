@@ -71,7 +71,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 
 ## Always
 - The wall never shows Money, and never loads phone code.
-- Orange (`delay`) and red (`stop`) are for trains only. Pink is Meldee, cyan is Jaye, purple is both.
+- Orange (`delay`) and red (`stop`) are for trains only. The one other red is `failed`, the mark on a toast for something that didn't happen. Pink is Meldee, cyan is Jaye, purple is both.
 - `main` changes only by merging a pull request. Never push to it, and never bypass the pre-push hook (`--no-verify` included).
 - No secrets in the code or in git. Anything starting `VITE_` is public in the browser.
 - No real names of accounts, emails, addresses or bank data in samples, tests or logs.
