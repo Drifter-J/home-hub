@@ -40,7 +40,7 @@ function ExpenseForm({ expense, me, onClose }: { expense?: Expense; me: Person; 
   const save = () => {
     if (!preview) return
     const { id: _id, createdAt: _at, ...entry } = preview
-    saveMoney({ ...expense, ...entry }, say, expense ? 'Expense saved' : 'Expense added')
+    saveMoney({ ...(expense ?? { addedBy: me }), ...entry }, say, expense ? 'Expense saved' : 'Expense added')
     onClose()
   }
 
@@ -132,7 +132,7 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
       onSubmit={(e) => {
         e.preventDefault()
         if (pence === null || tooMuch) return
-        saveMoney({ kind: 'payment', date: isoDate(new Date()), from, pence }, say, 'Payment recorded')
+        saveMoney({ kind: 'payment', date: isoDate(new Date()), from, pence, addedBy: me }, say, 'Payment recorded')
         onClose()
       }}
     >
@@ -227,7 +227,10 @@ function EntryDetail({
           {ownerName[entry.from]} paid {ownerName[otherPerson(entry.from)]}
         </p>
       )}
-      <p className="text-summary text-ink-quiet">{owes(effectFor(entry, me), me)}</p>
+      <div className="grid gap-1 text-ink-quiet">
+        <p className="text-summary">{owes(effectFor(entry, me), me)}</p>
+        {entry.addedBy && <p className="text-label">Added by {ownerName[entry.addedBy]}</p>}
+      </div>
       <ButtonRow>
         <Button variant="secondary" onClick={onDelete}>
           Delete

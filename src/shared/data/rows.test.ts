@@ -8,12 +8,14 @@ import {
   type Change,
   moneyFromRow,
   moneyToRow,
+  rowToSend,
   planFromRow,
   planToRow,
   settingsFromRow,
   settingsToRow,
   todoFromRow,
   todoToRow,
+  withAddedBy,
   withChanges,
   withRow,
 } from './rows'
@@ -49,6 +51,32 @@ const payment: MoneyEntry = {
   pence: 1920,
   createdAt: 1_799_999_000_000,
 }
+
+describe('who added a money entry', () => {
+  const members = [
+    { user_id: 'u1', role: 'jaye' },
+    { user_id: 'u2', role: 'meldee' },
+  ]
+  const addedBy = (created_by: unknown) => {
+    const [row] = withAddedBy([{ ...moneyToRow(expense), created_by }], members)
+    return moneyFromRow(row)?.addedBy
+  }
+  it('comes from the account the database noted, whoever paid', () => {
+    expect(addedBy('u1')).toBe('jaye')
+    expect(addedBy('u2')).toBe('meldee')
+  })
+  it('is left out when the account is gone, and the entry still shows', () => {
+    expect(addedBy(null)).toBeUndefined()
+    expect(moneyFromRow(withAddedBy([moneyToRow(expense)], null)[0])).toEqual(expense)
+    expect(withAddedBy(['not a row'], members)).toEqual(['not a row'])
+  })
+  it('is kept while the entry waits to be sent, and never sent', () => {
+    const row = moneyToRow({ ...expense, addedBy: 'jaye' })
+    expect(moneyFromRow(row)?.addedBy).toBe('jaye')
+    expect(rowToSend({ table: 'money', kind: 'save', id: expense.id, row })).not.toHaveProperty('added_by')
+    expect(rowToSend({ table: 'todos', kind: 'save', id: todo.id, row: todoToRow(todo) })).toEqual(todoToRow(todo))
+  })
+})
 
 describe('database rows', () => {
   it('every kind of item survives the trip there and back', () => {

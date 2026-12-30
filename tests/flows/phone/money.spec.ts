@@ -176,14 +176,14 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
   const expense = { ...entry, kind: 'expense', pence: 1000, shares: { meldee: 500, jaye: 500 } }
   const money = [
     { ...expense, id: 'a', title: 'Pizza', paidBy: 'jaye' },
-    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee' },
+    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee', addedBy: 'jaye' },
     { ...entry, kind: 'payment', id: 'c', from: 'meldee', pence: 200 },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const rows = page.getByRole('main').getByRole('listitem')
   const sheet = page.getByRole('dialog')
 
-  await step('Open an expense', 'Tap an entry to see who paid and how it was shared.', async () => {
+  await step('Open an expense', 'Tap an entry to see who paid, how it was shared and who added it.', async () => {
     await rows.filter({ hasText: 'Pizza' }).getByRole('button').click()
     await expect(sheet).toContainText('Thursday 14 January')
     await expect(sheet).toContainText('Meldee owes you £5.00')
@@ -191,6 +191,8 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
     await expect(sheet).toBeHidden()
     await rows.filter({ hasText: 'Taxi' }).getByRole('button').click()
     await expect(sheet).toContainText('You owe Meldee £5.00')
+    /* Either of you can add what the other one paid. */
+    await expect(sheet).toContainText('Added by Jaye')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
   })
