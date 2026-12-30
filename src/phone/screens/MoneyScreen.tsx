@@ -7,7 +7,7 @@ import type { Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
-import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type Split } from '../money'
+import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
 import { AvatarLink, BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
@@ -250,8 +250,10 @@ export function MoneyScreen({ me }: { me: Person }) {
   const balance = balanceFor(money, me)
   const [shown, setShown] = useState(MONTHS_AT_A_TIME)
   const [search, setSearch] = useState('')
+  const [addedBy, setAddedBy] = useState<AddedBy>('anyone')
+  const other = otherPerson(me)
   /* The letters show at once, and a long list catches up. */
-  const found = matching(money, useDeferredValue(search))
+  const found = matching(money, useDeferredValue(search), addedBy)
   const months = byMonth(found)
   const open = money.find((e) => e.id === opened?.id)
   const editing = opened?.editing && open?.kind === 'expense' ? open : null
@@ -290,6 +292,16 @@ export function MoneyScreen({ me }: { me: Person }) {
                 placeholder="Groceries"
               />
             </Field>
+            <Segmented
+              label="Added by"
+              value={addedBy}
+              onChange={setAddedBy}
+              choices={[
+                { value: 'anyone', label: 'Anyone' },
+                { value: me, label: 'You', owner: me },
+                { value: other, label: ownerName[other], owner: other },
+              ]}
+            />
           </Card>
         )}
         {money.length > 0 && found.length === 0 && <Empty>Nothing matches.</Empty>}

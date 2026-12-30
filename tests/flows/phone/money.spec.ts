@@ -264,10 +264,10 @@ test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
 test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
   const expense = { kind: 'expense', createdAt: 1, pence: 1000, paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }
   const money = [
-    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14' },
-    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12' },
-    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08' },
-    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 200 },
+    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14', addedBy: 'jaye' },
+    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12', addedBy: 'jaye' },
+    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08', addedBy: 'meldee' },
+    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 200, addedBy: 'meldee' },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const main = page.getByRole('main')
@@ -290,6 +290,29 @@ test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
     await expect(main.getByText('Nothing matches.')).toBeVisible()
     await write(search, '')
     await expect(rows).toHaveCount(4)
+  })
+  await step('Who added it', 'Choose a person to see only what they added, whoever paid.', async () => {
+    const addedBy = main.getByRole('group', { name: 'Added by' })
+    await addedBy.getByRole('button', { name: 'Meldee' }).click()
+    await expect(rows).toContainText(['Meldee paid Jaye', 'Coach and train'])
+    await write(search, 'train')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('Coach and train')
+    await addedBy.getByRole('button', { name: 'You' }).click()
+    await expect(rows).toContainText(['Train tickets'])
+    await expect(rows).toHaveCount(1)
+    await expectFitsPhone(page)
+  })
+
+  await step('Your own entries', 'What you add from now on counts as yours.', async () => {
+    await write(search, '')
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await write(page.getByLabel('What for'), 'Cinema')
+    await write(page.getByLabel('Cost in pounds'), '20')
+    await page.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(rows).toHaveCount(3)
+    await expect(rows.filter({ hasText: 'Cinema' })).toContainText('Meldee paid')
   })
 })
 
