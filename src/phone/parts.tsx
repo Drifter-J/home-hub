@@ -55,15 +55,22 @@ export function Segmented<T extends string>({
   choices,
   value,
   onChange,
+  heading = false,
 }: {
   label: string
   choices: Choice<T>[]
   value: T
   onChange: (value: T) => void
+  /** Draws the label as its card's heading, for a card that holds this one choice. */
+  heading?: boolean
 }) {
   return (
     <fieldset className="grid min-w-0">
-      <legend className="mb-1.5 text-label font-semibold text-muted-foreground">{label}</legend>
+      <legend
+        className={heading ? 'mb-2.5 text-base font-semibold' : 'mb-1.5 text-label font-semibold text-muted-foreground'}
+      >
+        {label}
+      </legend>
       <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-border-strong bg-background p-1">
         {choices.map((choice) => {
           const chosen = choice.value === value
@@ -138,6 +145,11 @@ export function Card({ className, ...props }: ComponentProps<'section'>) {
 /** The small grey name at the top of a card. */
 export const CardTitle = ({ children }: { children: ReactNode }) => (
   <h2 className="text-label font-semibold text-muted-foreground">{children}</h2>
+)
+
+/** The name of a card of settings, in primary text. Its explanation goes under it at 13px. */
+export const CardHeading = ({ children }: { children: ReactNode }) => (
+  <h2 className="text-base font-semibold">{children}</h2>
 )
 
 export const Empty = ({ children }: { children: ReactNode }) => (

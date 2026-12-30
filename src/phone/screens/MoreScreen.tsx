@@ -1,16 +1,110 @@
-import { Button } from '@/components/ui/button'
+import { CloudAlert, CloudCheck, CloudUpload, Smartphone, X } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
 import type { OnPeriod } from '@/shared/data/types'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { saveSettings } from '../actions'
-import { ScreenTitle, Segmented } from '../parts'
+import { Card, CardHeading, ScreenTitle, Segmented } from '../parts'
 import { TimeField } from '../pickers/TimeField'
 import { useSay } from '../route'
+import { NEW_WALL_TIME, WAKE_CHOICES, savingWords, signOutWords, type Saving } from '../settings'
+import { ownerBg } from '../styles'
 import { withKeys } from '../wallTimes'
 import { GoogleCalendar } from './GoogleCalendar'
 
-const WAKE_CHOICES = [5, 10, 30]
+const detailClass = 'text-label text-muted-foreground'
+
+/** Whose phone this is. Signed in to one person's account, it says who and offers the way out. */
+function Account({ me, waiting }: { me: Person; waiting: number }) {
+  return (
+    <Card aria-label="Account" className="flex flex-wrap items-center gap-3">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'grid size-12 shrink-0 place-content-center rounded-full text-base font-bold text-primary-foreground',
+          ownerBg[me],
+        )}
+      >
+        {ownerName[me].charAt(0)}
+      </span>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <p className="font-semibold">{ownerName[me]}</p>
+        <p className={detailClass}>Signed in on this phone</p>
+      </div>
+      {/* The long wording takes a row of its own. */}
+      <Button variant="secondary" className={cn(waiting > 0 && 'w-full')} onClick={() => void signOut()}>
+        {signOutWords(waiting)}
+      </Button>
+    </Card>
+  )
+}
+
+function WallTimes({ times, onChange }: { times: OnPeriod[]; onChange: (times: OnPeriod[]) => void }) {
+  const edit = (index: number, change: Partial<OnPeriod>) =>
+    onChange(times.map((period, i) => (i === index ? { ...period, ...change } : period)))
+
+  return (
+    <Card aria-label="Wall screen" className="grid gap-3">
+      <div className="grid gap-1">
+        <CardHeading>Wall screen</CardHeading>
+        <p className={detailClass}>On at these times. Off the rest of the day, until someone touches the Samsung.</p>
+      </div>
+      {times.length === 0 ? (
+        <p className="text-summary text-muted-foreground">
+          No times set, so the wall stays off until someone wakes it.
+        </p>
+      ) : (
+        <ul>
+          {withKeys(times).map(({ period, key }, index) => (
+            <li key={key} className="flex h-14 items-center gap-2.5 border-b border-border last:border-b-0">
+              <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
+              <span className={detailClass}>to</span>
+              <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
+              <Button
+                variant="tertiary"
+                size="icon"
+                aria-label="Remove this time"
+                className="ml-auto text-muted-foreground"
+                onClick={() => onChange(times.filter((_, i) => i !== index))}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {times.some((period) => period.to <= period.from) && (
+        <p className={detailClass}>An end needs to be after its start, or that time is ignored.</p>
+      )}
+      <div className="grid gap-1">
+        <Button variant="tertiary" onClick={() => onChange([...times, NEW_WALL_TIME])}>
+          Add a time
+        </Button>
+        <Button variant="quiet" onClick={() => onChange(USUAL_WALL_TIMES)}>
+          Usual times
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+/** A picture for each state, so it is never told by colour alone. */
+const SAVING_ICON = { device: Smartphone, saved: CloudCheck, waiting: CloudUpload, undone: CloudAlert }
+
+function SavingCard({ kind, headline, detail }: Saving) {
+  const Icon = SAVING_ICON[kind]
+  return (
+    <Card aria-label="Saving" className="flex items-center gap-3">
+      <Icon aria-hidden="true" className="size-6 shrink-0 text-me" />
+      <div className="grid min-w-0 flex-1 gap-0.5" aria-live="polite">
+        <p className="font-semibold">{headline}</p>
+        <p className={detailClass}>{detail}</p>
+      </div>
+    </Card>
+  )
+}
 
 export function MoreScreen({ me }: { me: Person }) {
   const say = useSay()
@@ -18,98 +112,39 @@ export function MoreScreen({ me }: { me: Person }) {
   const auth = useAuth()
   const sync = useSync()
   const shared = auth.status !== 'local'
-  const setTimes = (wallTimes: OnPeriod[]) => saveSettings({ ...settings, wallTimes }, say)
-  const edit = (index: number, change: Partial<OnPeriod>) =>
-    setTimes(settings.wallTimes.map((p, i) => (i === index ? { ...p, ...change } : p)))
 
   return (
     <>
       <ScreenTitle summary="This phone and the wall">Settings</ScreenTitle>
-      {shared ? (
-        <p className="text-muted-foreground">Signed in as {ownerName[me]}</p>
-      ) : (
-        <Segmented
-          label="Who is using this phone"
-          value={me}
-          onChange={(person: Person) => setMe(person)}
-          choices={PEOPLE.map((value) => ({ value, label: ownerName[value], owner: value }))}
-        />
-      )}
-
-      {shared && <GoogleCalendar />}
-
-      <h2 className="pt-6 pb-1 text-lg font-bold">Wall screen</h2>
-      <p className="pb-2 text-sm text-muted-foreground">
-        On at these times. Off the rest of the day, until someone touches the Samsung.
-      </p>
-      {settings.wallTimes.length === 0 && (
-        <p className="py-2 text-muted-foreground">No times set, so the wall stays off until someone wakes it.</p>
-      )}
-      <ul className="grid gap-2">
-        {withKeys(settings.wallTimes).map(({ period, key }, index) => (
-          <li key={key} className="flex items-center gap-2 text-muted-foreground">
-            <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
-            to
-            <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
-            <button
-              type="button"
-              aria-label="Remove this time"
-              className="grid size-11 shrink-0 place-content-center active:opacity-60"
-              onClick={() => setTimes(settings.wallTimes.filter((_, i) => i !== index))}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-      </ul>
-      {settings.wallTimes.some((p) => p.to <= p.from) && (
-        <p className="pt-2 text-sm text-muted-foreground">
-          An end needs to be after its start, or that time is ignored.
-        </p>
-      )}
-      <div className="flex gap-2 pt-3">
-        <Button
-          variant="secondary"
-
-          className="flex-1"
-          onClick={() => setTimes([...settings.wallTimes, { from: 12 * 60, to: 13 * 60 }])}
-        >
-          + Add a time
-        </Button>
-        <Button variant="secondary" className="flex-1" onClick={() => setTimes(USUAL_WALL_TIMES)}>
-          Usual times
-        </Button>
+      <div className="flex flex-col gap-3.5">
+        {shared ? (
+          <Account me={me} waiting={sync.waiting} />
+        ) : (
+          <Card aria-label="Account">
+            <Segmented
+              label="Who is using this phone"
+              value={me}
+              onChange={(person: Person) => setMe(person)}
+              choices={PEOPLE.map((value) => ({ value, label: ownerName[value], owner: value }))}
+            />
+          </Card>
+        )}
+        <WallTimes times={settings.wallTimes} onChange={(wallTimes) => saveSettings({ ...settings, wallTimes }, say)} />
+        <Card aria-label="Waking the wall">
+          <Segmented
+            heading
+            label="When someone wakes it, stay on for"
+            value={String(settings.wakeMinutes)}
+            onChange={(value) => saveSettings({ ...settings, wakeMinutes: Number(value) }, say)}
+            choices={WAKE_CHOICES.map((minutes) => ({ value: String(minutes), label: `${minutes} min` }))}
+          />
+        </Card>
+        {shared && <GoogleCalendar />}
+        <SavingCard {...savingWords(shared, sync, me)} />
+        <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
+          Open the wall on this device
+        </a>
       </div>
-      <div className="pt-4">
-        <Segmented
-          label="When someone wakes it, stay on for"
-          value={String(settings.wakeMinutes)}
-          onChange={(value) => saveSettings({ ...settings, wakeMinutes: Number(value) }, say)}
-          choices={WAKE_CHOICES.map((m) => ({ value: String(m), label: `${m} min` }))}
-        />
-      </div>
-
-      <h2 className="pt-6 pb-1 text-lg font-bold">Saving</h2>
-      {shared ? (
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {sync.problem ??
-            (sync.waiting === 0
-              ? 'Everything is saved and shared with the other phone and the wall.'
-              : `${sync.waiting} ${sync.waiting === 1 ? 'change is' : 'changes are'} waiting to send. They go when the connection is back.`)}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">Everything is saved on this device only.</p>
-      )}
-      <a href="/wall?on=always" className="flex min-h-11 items-center underline">
-        Open the wall on this device
-      </a>
-      {shared && (
-        <Button variant="secondary" className="mt-4 w-full" onClick={() => void signOut()}>
-          {sync.waiting === 0
-            ? 'Sign out'
-            : `Sign out and lose ${sync.waiting} unsent ${sync.waiting === 1 ? 'change' : 'changes'}`}
-        </Button>
-      )}
     </>
   )
 }

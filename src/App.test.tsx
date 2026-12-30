@@ -167,12 +167,12 @@ describe('an account that can’t be used here', () => {
 })
 
 describe('Settings with an account', () => {
-  const addTime = () => press('+ Add a time')
+  const addTime = () => press('Add a time')
 
   it('says everything is shared, and signs out', async () => {
     await open('/#/more', { role: 'jaye' })
-    expect(screen.getByText('Signed in as Jaye')).toBeTruthy()
-    expect(screen.getByText(/^Everything is saved and shared/)).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Account' }).textContent).toContain('JayeSigned in on this phone')
+    expect(screen.getByText('Shared with Meldee’s phone and the wall.')).toBeTruthy()
     await press('Sign out')
     expect(heading()).toBe('Sign in')
   })
@@ -181,11 +181,12 @@ describe('Settings with an account', () => {
     await open('/#/more', { role: 'jaye' })
     server.answer = () => pretend.offline
     await addTime()
-    expect(screen.getByText('1 change is waiting to send. They go when the connection is back.')).toBeTruthy()
+    expect(screen.getByText('1 change is waiting to send')).toBeTruthy()
+    expect(screen.getByText('They go when the connection is back.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out and lose 1 unsent change' })).toBeTruthy()
     const { saveTodo } = await import('./phone/actions')
     act(() => saveTodo({ list: 'both', title: 'Water the plants' }, () => {}))
-    expect(screen.getByText('2 changes are waiting to send. They go when the connection is back.')).toBeTruthy()
+    expect(screen.getByText('2 changes are waiting to send')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out and lose 2 unsent changes' })).toBeTruthy()
   })
 
@@ -193,7 +194,9 @@ describe('Settings with an account', () => {
     await open('/#/more', { role: 'jaye' })
     server.answer = ({ verb }) => (verb === 'update' ? pretend.refused : undefined)
     await addTime()
-    expect(screen.getByText('A change couldn’t be saved, so it was undone.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Saving' }).textContent).toBe(
+      'Something wasn’t savedA change couldn’t be saved, so it was undone.',
+    )
   })
 })
 

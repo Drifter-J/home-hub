@@ -6,12 +6,14 @@ test.use({ baseURL: SHARED_URL })
 test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, step }) => {
   const meldee = await signInJaye(context)
   const tabs = page.getByRole('navigation', { name: 'Main' })
+  const google = page.getByRole('region', { name: 'Google Calendar' })
   await page.goto('/')
   await expect(page.getByText('No more plans today')).toBeVisible()
 
   await step('Before you start', 'Share both calendars with the hub’s Google account. Then open More.', async () => {
     await tabs.getByRole('link', { name: 'More' }).click()
-    await expect(page.getByText(/Not connected, so plans added here stay in the hub/)).toBeVisible()
+    await expect(google.getByText('Not connected', { exact: true })).toBeVisible()
+    await expect(google.getByText(/Not connected, so plans added here stay in the hub/)).toBeVisible()
   })
 
   await step('Connect', 'Google asks you to agree. Use the hub’s account, not your own.', async () => {
@@ -35,7 +37,8 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
     await page.getByLabel('Jaye’s calendar').selectOption('Jaye')
     await expectFitsPhone(page)
     await save.click()
-    await expect(page.getByText(/^Up to date at \d\d:\d\d\.$/)).toBeVisible()
+    await expect(google.getByText(/^Up to date at \d\d:\d\d\.$/)).toBeVisible()
+    await expect(google.getByText('Connected', { exact: true })).toBeVisible()
   })
 
   await step('An invitation', 'Until everyone accepts, a plan for both has a dashed outline.', async () => {

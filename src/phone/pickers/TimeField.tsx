@@ -1,10 +1,9 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { clockFromMinutes } from '@/shared/dates'
 import { BottomSheet } from '../parts'
-import { inputClass } from '../styles'
 import { TimeColumns } from './TimeColumns'
 import { LENGTHS, lengthText } from './times'
 
@@ -40,8 +39,8 @@ function TimeSheet({ opened, onDone }: { opened: number; onDone: (time: number) 
 }
 
 /**
- * A field that shows one time as `15:00` and opens a sheet to change it. The change is handed over on Done;
- * closing the sheet any other way leaves the time as it was.
+ * A chip that shows one time as `15:00` and opens a sheet to change it: as wide as its time, so a start and an
+ * end sit side by side. The change is handed over on Done; closing the sheet any other way leaves the time as it was.
  */
 export function TimeField({
   label,
@@ -63,7 +62,7 @@ export function TimeField({
         aria-haspopup="dialog"
         aria-label={`${label}, ${shown}`}
         onClick={() => setOpen(true)}
-        className={cn(inputClass, 'text-left font-semibold tabular-nums active:opacity-80')}
+        className={cn(buttonVariants({ variant: 'tertiary' }), 'tabular-nums')}
       >
         {shown}
       </button>
