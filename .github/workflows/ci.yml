@@ -247,7 +247,12 @@ jobs:
             exit 1
           fi
           supabase() { npx --yes supabase@3.8.0 "$@" --remote="$PROJECT" </dev/null; }
-          list=$(supabase migration list --output-format json)
+          # When it fails, the reason is in what it would have listed, so print that.
+          if ! list=$(supabase migration list --output-format json); then
+            echo "$list"
+            echo "::error::Couldn't read the database's migrations. The reason is in the line above."
+            exit 1
+          fi
           new=$(jq -r '.migrations | map(select((.local // "") != "" and (.remote // "") == "") | .local) | join(", ")' <<< "$list")
           if [ -z "$new" ]; then
             echo "No new migrations: the database already has all of these." >> "$GITHUB_STEP_SUMMARY"
