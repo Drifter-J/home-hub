@@ -69,6 +69,8 @@ describe('connecting', () => {
   it('says so when Google can’t be reached, and can be tried again', async () => {
     await open({ ...WORKING, problem: 'signed_out' })
     server.google = () => null
+    /* A badge says it needs doing, in words and not by colour. */
+    expect(says('Needs a look')).toBe(true)
     await press('Reconnect')
     expect(says('Couldn’t reach Google. Try again.')).toBe(true)
     expect(screen.getByRole('button', { name: 'Reconnect' })).toHaveProperty('disabled', false)

@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { canUse, googleNotice, type CalendarList } from '@/shared/data/google'
+import { canUse, type CalendarList } from '@/shared/data/google'
 import { chooseCalendars, disconnectGoogle, googleCalendars, googleConnectUrl, useGoogle } from '@/shared/data/store'
-import { format } from '@/shared/dates'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
-import { BottomSheet, Field } from '../parts'
+import { Badge, BottomSheet, Card, CardHeading, Field } from '../parts'
 import { useSay } from '../route'
+import { googleWords } from '../settings'
 import { inputClass } from '../styles'
 
 type Picked = Record<Person, string>
 const NONE: Picked = { meldee: '', jaye: '' }
+const noteClass = 'text-summary text-muted-foreground'
 
 function CalendarPicker({ onClose }: { onClose: () => void }) {
   const say = useSay()
@@ -30,9 +31,8 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
     }
   }, [])
 
-  if (list === 'loading') return <p className="text-muted-foreground">Asking Google…</p>
-  if (list === 'failed')
-    return <p className="text-muted-foreground">Couldn’t reach Google. Close this and try again.</p>
+  if (list === 'loading') return <p className={noteClass}>Asking Google…</p>
+  if (list === 'failed') return <p className={noteClass}>Couldn’t reach Google. Close this and try again.</p>
 
   const save = async () => {
     setSaving(true)
@@ -45,7 +45,7 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
   return (
     <>
       {list.calendars.length < 2 && (
-        <p className="text-muted-foreground">
+        <p className={noteClass}>
           The hub’s Google account needs both calendars. Share each one with it, then open the link in the email Google
           sends it.
         </p>
@@ -67,7 +67,7 @@ function CalendarPicker({ onClose }: { onClose: () => void }) {
         </Field>
       ))}
       {list.calendars.some((calendar) => !calendar.writable) && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           For a view-only one, change its sharing in Google Calendar to “Make changes to events”.
         </p>
       )}
@@ -89,7 +89,7 @@ function Disconnect({ onClose }: { onClose: () => void }) {
     if (done) onClose()
   }
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-3">
       <Button variant="secondary" className="flex-1" onClick={onClose}>
         Keep it
       </Button>
@@ -109,6 +109,7 @@ export function GoogleCalendar() {
   const [starting, setStarting] = useState(false)
   const needsSignIn = !status?.connected || status.problem === 'signed_out'
   const close = () => setOpen(null)
+  const words = googleWords(status, now.getTime())
 
   const connect = async () => {
     setStarting(true)
@@ -121,39 +122,36 @@ export function GoogleCalendar() {
 
   return (
     <>
-      <h2 className="pt-6 pb-1 text-lg font-bold">Google Calendar</h2>
-      <p className="pb-2 text-sm text-muted-foreground" aria-live="polite">
-        {!status
-          ? 'Checking…'
-          : (googleNotice(status, now.getTime()) ??
-            (!status.connected
-              ? 'Not connected, so plans added here stay in the hub. Sign in with the account both calendars are shared with.'
-              : status.syncedAt === undefined
-                ? 'Connected. The first update is on its way.'
-                : `Up to date at ${format(new Date(status.syncedAt), { hour: '2-digit', minute: '2-digit' })}.`))}
-      </p>
-      <div className="flex gap-2">
-        {status && needsSignIn && (
-          <Button className="flex-1" disabled={starting} onClick={() => void connect()}>
-            {status.connected ? 'Reconnect' : 'Connect Google Calendar'}
-          </Button>
+      <Card aria-label="Google Calendar" className="grid gap-3">
+        <div className="grid gap-1">
+          <div className="flex items-center justify-between gap-3">
+            <CardHeading>Google Calendar</CardHeading>
+            <Badge tone={words.tone}>{words.badge}</Badge>
+          </div>
+          <p className="text-label text-muted-foreground" aria-live="polite">
+            {words.detail}
+          </p>
+        </div>
+        {status && (
+          <div className="grid gap-2">
+            {/* The screen's one main action, and only while something is left to set up. */}
+            {needsSignIn ? (
+              <Button disabled={starting} onClick={() => void connect()}>
+                {status.connected ? 'Reconnect' : 'Connect Google Calendar'}
+              </Button>
+            ) : (
+              <Button variant={status.ready ? 'secondary' : 'primary'} onClick={() => setOpen('calendars')}>
+                Choose calendars
+              </Button>
+            )}
+            {status.connected && (
+              <Button variant="tertiary" onClick={() => setOpen('disconnect')}>
+                Disconnect
+              </Button>
+            )}
+          </div>
         )}
-        {status && !needsSignIn && (
-          <Button
-            variant={status.ready ? 'secondary' : 'primary'}
-
-            className="flex-1"
-            onClick={() => setOpen('calendars')}
-          >
-            Choose calendars
-          </Button>
-        )}
-        {status?.connected && (
-          <Button variant="secondary" className="flex-1" onClick={() => setOpen('disconnect')}>
-            Disconnect
-          </Button>
-        )}
-      </div>
+      </Card>
       <BottomSheet open={open === 'calendars'} onClose={close} title="Whose calendar is whose">
         <CalendarPicker onClose={close} />
       </BottomSheet>
