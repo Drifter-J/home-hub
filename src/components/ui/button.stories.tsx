@@ -23,7 +23,7 @@ export const Accent: Story = {
   ),
 }
 export const Secondary: Story = { args: { variant: 'secondary', children: 'Delete' } }
-export const Tertiary: Story = { args: { variant: 'tertiary', children: 'Add a time' } }
+export const Tertiary: Story = { args: { variant: 'tertiary', children: 'Add time' } }
 export const Quiet: Story = { args: { variant: 'quiet', children: 'Add a plan' } }
 export const WithIcon: Story = {
   args: {
@@ -31,7 +31,7 @@ export const WithIcon: Story = {
     children: (
       <>
         <Plus aria-hidden="true" />
-        Add a time
+        Add time
       </>
     ),
   },
@@ -43,7 +43,7 @@ export const Icons: Story = {
       <Button size="icon" aria-label="Add a plan">
         <Plus aria-hidden="true" />
       </Button>
-      <Button size="icon" variant="tertiary" aria-label="Add a time">
+      <Button size="icon" variant="tertiary" aria-label="Add time">
         <Plus aria-hidden="true" />
       </Button>
     </div>
