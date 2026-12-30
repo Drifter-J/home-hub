@@ -20,7 +20,7 @@ afterEach(cleanup)
 describe('a line with no trains', () => {
   it('gives the reason, and the next train from the other station', () =>
     expect(show({ mildmay: [stratford] }, { central: status('severe', 'Suspended', 'Signal failure.') })[0]).toBe(
-      'East Acton · Central✕ No serviceNo trains from East ActonSignal failure. Try Acton Central: Stratford in 4 min.',
+      'East Acton · Central✕ No serviceNo trains from East ActonSignal failure.Try Acton Central: Stratford in 4 min.',
     ))
   it('gives the status when there is no reason, and suggests nothing when both are out', () =>
     expect(

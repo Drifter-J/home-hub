@@ -28,7 +28,15 @@ function StationHalf({
 }) {
   const level = status?.level ?? 'good'
   const stopped = trains.length === 0 && level === 'severe'
-  const title = `${station.name} · ${station.line}`
+  const title = (
+    <>
+      <b>{station.name}</b>
+      <i>
+        {' · '}
+        {station.line}
+      </i>
+    </>
+  )
 
   if (stopped)
     return (
@@ -39,8 +47,12 @@ function StationHalf({
         </h3>
         <p>
           <b>No trains from {station.name}</b>
-          {status?.reason || status?.text}
-          {other?.train && ` Try ${other.name}: ${other.train.to} in ${other.train.minutes} min.`}
+          <small>{status?.reason || status?.text}</small>
+          {other?.train && (
+            <em>
+              Try {other.name}: {other.train.to} in {other.train.minutes} min.
+            </em>
+          )}
         </p>
       </div>
     )
@@ -60,7 +72,7 @@ function StationHalf({
               <b>
                 {train.minutes} <small>min</small>
               </b>
-              {train.to}
+              <span>{train.to}</span>
             </li>
           ))}
         </ol>
@@ -74,16 +86,16 @@ export function TrainsBlock({ now, board }: { now: Date; board: Live<TrainBoard>
 
   if (!fresh)
     return (
-      <section className="trains paused" aria-label="Trains">
+      <section className="card paused" aria-label="Trains">
         <p>
-          Live train times paused
+          <b>Live train times paused</b>
           <small>They come back by themselves. If not, check the Wi-Fi on the Samsung.</small>
         </p>
       </section>
     )
 
   return (
-    <section className="trains" aria-label="Trains">
+    <section className="card trains" aria-label="Trains">
       {STATIONS.map((station) => {
         const otherStation = STATIONS.find((s) => s.id !== station.id)
         return (

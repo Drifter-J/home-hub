@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan as StoredPlan } from '@/shared/data/types'
 import type { PlacedPlan } from '@/shared/lanes'
-import { plansByDate, plansOn, progress, timePlacement, toGridPlans, type GridPlan } from './calendar'
+import { plansByDate, plansOn, progress, showsTime, toGridPlans, type GridPlan } from './calendar'
 
 const today = new Date(2027, 0, 14, 10, 0)
 const stored = (id: string, date: string, start?: number, end?: number): StoredPlan => ({
@@ -50,26 +50,21 @@ describe('plans on the hour grid', () => {
   })
 })
 
-describe('where a plan shows its time', () => {
-  it('beside the title in a short, full-width plan today', () =>
-    expect(timePlacement(placed('Gym class', 11, 12), 10)).toBe('beside'))
-
-  it('below the title on other days, which have narrower columns', () =>
-    expect(timePlacement(placed('Gym class', 11, 12), null)).toBe('below'))
-
-  it('below the title in a plan an hour and a half long or more', () =>
-    expect(timePlacement(placed('Gym class', 11, 12.5), 10)).toBe('below'))
-
-  it('below a one-word title in a narrow slot', () =>
-    expect(timePlacement(placed('Gym', 11, 12, 0.5), 10)).toBe('below'))
-
-  it('nowhere when a long title needs both lines of a short, narrow slot', () =>
-    expect(timePlacement(placed('Gym class', 11, 12, 0.5), 10)).toBe('hidden'))
-
-  it('nowhere once the plan is over, or for a "+2" slot', () => {
-    expect(timePlacement(placed('Gym', 8, 9), 10)).toBe('hidden')
-    expect(timePlacement(placed('Gym', 11, 12, 0.18, 2), 10)).toBe('hidden')
+describe('whether a plan shows its time', () => {
+  it('does in a full-width plan, short or long', () => {
+    expect(showsTime(placed('Gym class', 11, 12))).toBe(true)
+    expect(showsTime(placed('Gym class', 11, 12.5))).toBe(true)
   })
+
+  it('does under a one-word title in a narrow slot, and in a long narrow slot', () => {
+    expect(showsTime(placed('Gym', 11, 12, 0.5))).toBe(true)
+    expect(showsTime(placed('Gym class', 11, 12.5, 0.5))).toBe(true)
+  })
+
+  it('doesn’t when a long title needs both lines of a short, narrow slot', () =>
+    expect(showsTime(placed('Gym class', 11, 12, 0.5))).toBe(false))
+
+  it('doesn’t for a "+2" slot', () => expect(showsTime(placed('Gym', 11, 12, 0.18, 2))).toBe(false))
 })
 
 describe('how far along a plan is', () => {
@@ -83,7 +78,6 @@ describe('how far along a plan is', () => {
     const late = placed('Night bus', 22.5, 23.5)
     expect(late.plan).toMatchObject({ start: 21.5, end: 22 })
     expect(progress(late, 22.25)).toBe('ahead')
-    expect(timePlacement(late, 22.25)).toBe('beside')
     expect(progress(late, 23)).toBe('current')
     expect(progress(late, 23.5)).toBe('past')
   })

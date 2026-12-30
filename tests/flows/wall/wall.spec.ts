@@ -29,17 +29,23 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
 
   await step('The wall', 'The wall shows the day at a glance. Nobody types on it.', async () => {
     await page.goto('/wall?on=always&rotate=0')
-    await expect(calendar).toContainText('Thursday, January 2027')
+    await expect(wall.getByText('Thursday 14 January')).toBeVisible()
+    await expect(page.getByRole('time')).toHaveText('10:20')
+    await expect(calendar.getByRole('img', { name: 'Now, 10:20' })).toBeVisible()
     await expect(todos.getByText('Nothing to do')).toHaveCount(3)
   })
 
   await step('Weather and trains', 'What to wear, and the next trains from each station.', async () => {
     const weather = page.getByRole('region', { name: 'Weather' })
     await expect(weather).toContainText('8°')
+    await expect(weather).toContainText('Coat')
     await expect(weather).not.toContainText('Weather unavailable')
     const trains = page.getByRole('region', { name: 'Trains' })
     await expect(trains).toContainText('East Acton · Central')
+    await expect(trains).toContainText('Minor delays')
     await expect(trains).not.toContainText('Live train times paused')
+    /* Cards that do the same job are the same height. */
+    for (const card of [weather, trains]) expect((await card.boundingBox())?.height).toBe(200)
   })
 
   await step('To-dos arrive', 'A to-do added on a phone shows on the wall by itself.', async () => {
@@ -141,7 +147,8 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
 
   const todos = page.getByRole('region', { name: 'To-dos' })
   await expect(todos.getByText('2 days late')).toBeVisible()
-  await expect(todos.getByText('+1 more')).toBeVisible()
+  /* Five for Jaye: three are listed. */
+  await expect(todos.getByText('+2 more')).toBeVisible()
   await expect(todos.getByText('1 item', { exact: true })).toBeVisible()
   /* Finished today, so it stays, crossed out. */
   await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')
@@ -183,7 +190,7 @@ test('the wall marks a plan nobody has accepted yet', async ({ page, context, st
   await step('Waiting for an answer', 'A question mark after the time means someone hasn’t accepted yet.', async () => {
     await page.goto('/wall?on=always&rotate=0')
     const calendar = page.getByRole('region', { name: 'Calendar' })
-    await expect(calendar).toContainText(/Ramen night\s*12:00\?/)
+    await expect(calendar).toContainText('Ramen night12:00 to 14:00?')
     await expect(calendar).toContainText('Brunch11:00?')
     await expect(calendar.getByText('Trip')).toHaveCSS('border-style', 'dashed')
   })

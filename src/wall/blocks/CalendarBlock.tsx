@@ -11,7 +11,7 @@ import {
   LIST_DAYS,
   plansByDate,
   plansOn,
-  timePlacement,
+  showsTime,
   toGridPlans,
   progress,
   type GridPlan,
@@ -22,9 +22,15 @@ const DAY_COLUMN_WIDTHS = [42, 29, 29]
 const COLUMNS = DAY_COLUMN_WIDTHS.map((width) => `${width}fr`).join(' ')
 /** Each listed day shows this many plans, then "+2 more". */
 const MAX_LISTED_PLANS = 3
+const HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => FIRST_HOUR + i)
 
 const colour = (owner: Owner) => ({ '--c': ownerColour[owner] }) as React.CSSProperties
 const dayName = (date: Date) => format(date, { weekday: 'short' })
+/**
+ * How far down the hour grid a time is, or how tall a length of time. The grid takes whatever height
+ * the card has left, so plans are placed by share of it and not in pixels.
+ */
+const share = (hours: number) => `${(hours / (LAST_HOUR - FIRST_HOUR)) * 100}%`
 
 interface GridDay {
   offset: number
@@ -37,10 +43,10 @@ function DayNames({ today }: { today: Date }) {
       {GRID_DAYS.map((offset) => {
         const date = addDays(today, offset)
         return offset === 0 ? (
-          <span key={offset}>Today</span>
+          <b key={offset}>Today</b>
         ) : (
           <span key={offset}>
-            {dayName(date)} <em>{date.getDate()}</em>
+            {dayName(date)} {date.getDate()}
           </span>
         )
       })}
@@ -56,7 +62,7 @@ function AllDayRow({ days }: { days: GridDay[] }) {
           {day.plans
             .filter((plan) => !isTimed(plan))
             .map((plan) => (
-              <span key={plan.id} className={plan.tentative && 'tentative'} style={colour(plan.owner)}>
+              <span key={plan.id} className={plan.tentative ? 'tentative' : undefined} style={colour(plan.owner)}>
                 {plan.title}
               </span>
             ))}
@@ -66,96 +72,76 @@ function AllDayRow({ days }: { days: GridDay[] }) {
   )
 }
 
-function PlanSlot({
-  placed,
-  now,
-  hourHeight,
-}: {
-  placed: PlacedPlan<GridPlan>
-  now: number | null
-  hourHeight: number
-}) {
+function PlanSlot({ placed, now }: { placed: PlacedPlan<GridPlan>; now: number | null }) {
   const { plan, left, width, more } = placed
   const state = progress(placed, now)
+  const narrow = width < 1
   const classes = [
     'plan',
     state === 'past' && 'past',
     state === 'current' && 'current',
     more && 'more',
-    width < 1 && 'narrow',
-    plan.real.tentative && !more && state !== 'past' && 'tentative',
+    narrow && 'narrow',
+    plan.real.tentative && !more && 'tentative',
   ]
-  const time = timePlacement(placed, now)
   return (
     <div
       className={classes.filter(Boolean).join(' ')}
       style={{
         ...colour(plan.owner),
-        top: (plan.start - FIRST_HOUR) * hourHeight,
-        height: (plan.end - plan.start) * hourHeight,
+        top: share(plan.start - FIRST_HOUR),
+        height: share(plan.end - plan.start),
         left: `${left * 100}%`,
         width: `${width * 100}%`,
       }}
     >
-      {more ? `+${more}` : plan.title}
-      {time !== 'hidden' && (
-        <>
-          {time === 'below' ? <br /> : ' '}
+      <div>
+        <b>{more ? `+${more}` : plan.title}</b>
+        {showsTime(placed) && (
           <small>
             {clockFromMinutes(plan.real.start)}
+            {/* A plan sharing its column with another only has room for when it starts. */}
+            {!narrow && <span> to {clockFromMinutes(plan.real.end)}</span>}
             {plan.real.tentative && '?'}
           </small>
-        </>
-      )}
+        )}
+      </div>
     </div>
   )
 }
 
 /** `now` is the hour of the day for today's column, and null for the other days. */
-function DayColumn({ plans, now, hourHeight }: { plans: GridPlan[]; now: number | null; hourHeight: number }) {
+function DayColumn({ plans, now }: { plans: GridPlan[]; now: number | null }) {
+  const showsNow = now !== null && now >= FIRST_HOUR && now < LAST_HOUR
   return (
-    <div className={now === null ? 'day' : 'day today'}>
+    <div className="day">
       {placePlans(plans).map((placed) => (
-        <PlanSlot
-          key={placed.more ? `more-${placed.plan.real.id}` : placed.plan.real.id}
-          placed={placed}
-          now={now}
-          hourHeight={hourHeight}
-        />
+        <PlanSlot key={placed.more ? `more-${placed.plan.real.id}` : placed.plan.real.id} placed={placed} now={now} />
       ))}
+      {showsNow && (
+        <div className="now" role="img" aria-label={`Now, ${clock(now)}`} style={{ top: share(now - FIRST_HOUR) }} />
+      )}
     </div>
   )
 }
 
-function HourGrid({ days, hour, hourHeight }: { days: GridDay[]; hour: number; hourHeight: number }) {
-  const showsNow = hour >= FIRST_HOUR && hour < LAST_HOUR
-  const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => FIRST_HOUR + i)
+function HourGrid({ days, hour }: { days: GridDay[]; hour: number }) {
   return (
-    <div className="hours" style={{ height: (LAST_HOUR - FIRST_HOUR) * hourHeight }}>
-      {hours.map((h) => {
-        /* The current time is written on the now line, so the hour label beside it would clash. */
-        const coveredByNowLine = showsNow && Math.abs(hour - h) < 0.5
-        return (
-          <div className="hour" key={h} style={{ top: (h - FIRST_HOUR) * hourHeight }}>
-            {coveredByNowLine ? '' : clock(h)}
-          </div>
-        )
-      })}
+    <div className="hours">
+      {HOURS.map((h) => (
+        <div className="hour" key={h} style={{ top: share(h - FIRST_HOUR) }}>
+          {clock(h)}
+        </div>
+      ))}
       <div className="days" style={{ gridTemplateColumns: COLUMNS }}>
         {days.map((day) => (
           <DayColumn
             key={day.offset}
             plans={toGridPlans(day.plans.filter(isTimed))}
             now={day.offset === 0 ? hour : null}
-            hourHeight={hourHeight}
           />
         ))}
       </div>
-      {showsNow && (
-        <div className="now" style={{ top: (hour - FIRST_HOUR) * hourHeight }}>
-          <span>{clock(hour)}</span>
-        </div>
-      )}
     </div>
   )
 }
@@ -165,11 +151,11 @@ function ListedDay({ date, plans }: { date: Date; plans: StoredPlan[] }) {
   return (
     <div>
       <h3>
-        {dayName(date)} <em>{date.getDate()}</em>
+        {dayName(date)} {date.getDate()}
       </h3>
       {plans.slice(0, MAX_LISTED_PLANS).map((plan) => (
-        <p key={plan.id} className={plan.tentative && 'tentative'} style={colour(plan.owner)}>
-          {plan.title}
+        <p key={plan.id} className={plan.tentative ? 'tentative' : undefined} style={colour(plan.owner)}>
+          <b>{plan.title}</b>
           <small>
             {plan.start === undefined ? 'All day' : clockFromMinutes(plan.start)}
             {plan.tentative && '?'}
@@ -183,15 +169,7 @@ function ListedDay({ date, plans }: { date: Date; plans: StoredPlan[] }) {
 }
 
 /** In `memo` so it is only drawn again when its data or the minute changes. See WallView. */
-export const CalendarBlock = memo(function CalendarBlock({
-  now,
-  plans,
-  hourHeight,
-}: {
-  now: Date
-  plans: StoredPlan[]
-  hourHeight: number
-}) {
+export const CalendarBlock = memo(function CalendarBlock({ now, plans }: { now: Date; plans: StoredPlan[] }) {
   const byDate = plansByDate(plans)
   const gridDays = GRID_DAYS.map((offset) => ({ offset, plans: plansOn(byDate, now, offset) }))
   const hasAllDay = gridDays.some((day) => day.plans.some((plan) => !isTimed(plan)))
@@ -200,7 +178,7 @@ export const CalendarBlock = memo(function CalendarBlock({
     <>
       <DayNames today={now} />
       {hasAllDay && <AllDayRow days={gridDays} />}
-      <HourGrid days={gridDays} hour={minuteOfDay(now) / 60} hourHeight={hourHeight} />
+      <HourGrid days={gridDays} hour={minuteOfDay(now) / 60} />
       <div className="next-days">
         {LIST_DAYS.map((offset) => (
           <ListedDay key={offset} date={addDays(now, offset)} plans={plansOn(byDate, now, offset)} />

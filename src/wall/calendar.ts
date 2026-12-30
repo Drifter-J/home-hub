@@ -14,8 +14,8 @@ export const GRID_DAYS = [0, 1, 2] as const
 /** ...and these four are listed underneath, with only their first few plans. */
 export const LIST_DAYS = [3, 4, 5, 6] as const
 
-/** A plan this many hours long has room for its time on a second line, under the title. */
-export const TALL_PLAN_HOURS = 1.5
+/** A narrow plan this many hours long has room for its time under a title of two lines. */
+const TALL_PLAN_HOURS = 1.5
 
 export interface TimedPlan extends StoredPlan {
   start: number
@@ -82,22 +82,16 @@ export function progress({ plan, more }: PlacedPlan<GridPlan>, now: number | nul
   return plan.real.start / 60 <= now ? 'current' : 'ahead'
 }
 
-/** Where a plan's start time goes: nowhere, after the title, or on its own line below it. */
-export type TimePlacement = 'hidden' | 'beside' | 'below'
-
-/** `now` is the hour of the day for today's column, and null for the other days. */
-export function timePlacement(placed: PlacedPlan<GridPlan>, now: number | null): TimePlacement {
-  const { plan, width, more } = placed
-  const isToday = now !== null
-  const isPast = progress(placed, now) === 'past'
+/**
+ * Whether a plan's box has room for its time as well as its title. The style sheet decides whether the
+ * time goes under the title or beside it, from how tall the box turns out.
+ */
+export function showsTime({ plan, width, more }: PlacedPlan<GridPlan>): boolean {
+  /* A "+2" slot stands for several plans, so it has no one time. */
+  if (more) return false
   const isTall = plan.end - plan.start >= TALL_PLAN_HOURS
   const isNarrow = width < 1
   const titleCanWrap = plan.title.includes(' ')
-
-  /* A "+2" slot stands for several plans, so it has no one time. A finished plan's time no longer matters. */
-  if (more || isPast) return 'hidden'
   /* A long title in a short, narrow slot needs both lines, so the time gives way. */
-  if (isNarrow && !isTall && titleCanWrap) return 'hidden'
-  /* Only today's column is wide enough to fit the time beside the title. */
-  return isTall || isNarrow || !isToday ? 'below' : 'beside'
+  return !(isNarrow && !isTall && titleCanWrap)
 }
