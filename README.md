@@ -45,6 +45,21 @@ git push --force-with-lease origin <child-branch>
 
 Then change that pull request's target to `main` on GitHub before merging it.
 
+## Storybook's link
+
+Every pull request that changes code gets a comment with a link to its Storybook, and `main` has one too. They are Cloudflare previews, behind a sign-in. Setting it up is done once:
+
+1. In Cloudflare, open **Workers & Pages → home-hub-storybook → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses.
+2. Create an API token with one permission, **Account → Workers Scripts → Edit**, for this account only.
+3. Save the token and the account's ID as GitHub secrets. Each command asks for the value, so it isn't kept in your shell's history:
+
+   ```sh
+   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_ACCOUNT_ID
+   ```
+
+Until the sign-in is there, CI refuses to publish: only a blank page goes up, and the Storybook link check fails.
+
 ## How `main` is protected
 
 GitHub doesn't enforce branch rules on private repositories on the free plan, so two things do the job instead:

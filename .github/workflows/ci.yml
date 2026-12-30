@@ -68,6 +68,8 @@ jobs:
     name: Looks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      storybook: ${{ steps.storybook.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,6 +81,15 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:looks
+      # For the job below. Kept when a picture differs too, as that is when it's most worth looking at.
+      - uses: actions/upload-artifact@v7
+        id: storybook
+        if: ${{ !cancelled() }}
+        with:
+          name: storybook
+          path: dist-storybook
+          if-no-files-found: ignore
+          retention-days: 1
       # Expected, actual and difference, side by side.
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
@@ -98,6 +109,57 @@ jobs:
           path: tests/looks/pictures/*.png
           if-no-files-found: ignore
           retention-days: 14
+
+  # Puts Storybook on a page of its own, behind a sign-in: one address for main, and one for each pull request, with
+  # a comment that links to it. It is its own job so that the Cloudflare token and the right to comment are never
+  # held while the project's packages run. A pull request from a fork gets neither, so it is skipped there.
+  storybook-link:
+    name: Storybook link
+    needs: looks
+    if: ${{ !cancelled() && needs.looks.outputs.storybook && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: storybook
+          path: dist-storybook
+      - name: Publish
+        id: publish
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. README.md says how."
+            exit 1
+          fi
+          url=$(sh scripts/publish-storybook.sh "${PR:+pr-}${PR:-main}" dist-storybook)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "[Open Storybook]($url)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.publish.outputs.url }}
+        run: |
+          # The marker finds our own comment again, so each push replaces it.
+          printf '%s\n' '<!-- storybook-link -->' '## Storybook' '' "**[Open Storybook]($URL)**, built from ${COMMIT:0:7}. It asks you to sign in." > comment.md
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          old=$(gh api --paginate "$comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- storybook-link -->"))) | .id' | head -n 1)
+          if [ -n "$old" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -F body=@comment.md --silent
+          else
+            gh api --method POST "$comments" -F body=@comment.md --silent
+          fi
 
   # The flows and the unit tests, counted together. Fails if any of `src/` is left unrun, and lists the lines.
   # The flows here use the development server, so the job above is still the one that tries the built app.

@@ -30,7 +30,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `src/shared/live/`: weather and trains from the internet, and the wall's quote of the day from our own server function. Always treat them as possibly missing or out of date.
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `*.stories.tsx`: what a part looks like in each of its states, for Storybook. It sits beside the part. The app never loads one.
-- `.storybook/`: Storybook's setup.
+- `.storybook/`: Storybook's setup. CI publishes it to its own Cloudflare Worker, `home-hub-storybook`, behind a sign-in: each pull request gets a comment with its link. `scripts/publish-storybook.sh` refuses to publish if the sign-in is missing. Never go round that check.
 - `src/index.css`: every colour and shared design value.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/looks/`: the picture test, and the accepted pictures. Stories are found by themselves.

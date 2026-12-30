@@ -38,3 +38,8 @@ test('every picture has a story', () => {
   const known = new Set(stories.map(({ id }) => `${id}.png`))
   expect(pictures.filter((picture) => picture.endsWith('.png') && !known.has(picture))).toEqual([])
 })
+
+/* With them, Cloudflare serves a Storybook whose stories are all blank. The server used here ignores that file. */
+test('the app’s own headers stay out of Storybook', () => {
+  expect(existsSync('dist-storybook/_headers')).toBe(false)
+})
