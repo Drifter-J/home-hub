@@ -172,6 +172,24 @@ try {
   const spent = expense()
   check('person can add money', allowed(await person.from('money').insert(spent).select()))
   check('person can read money', allowed(await person.from('money').select('*')))
+  check(
+    'an expense can have a category',
+    allowed(
+      await person
+        .from('money')
+        .insert({ ...expense(), category: 'Bills' })
+        .select(),
+    ),
+  )
+  check(
+    'a category we don’t have is refused',
+    refused(
+      await person
+        .from('money')
+        .insert({ ...expense(), category: 'Travel' })
+        .select(),
+    ),
+  )
   check('person can read settings', allowed(await person.from('settings').select('*')))
   check(
     'shares that do not add up are refused',

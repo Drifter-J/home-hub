@@ -16,6 +16,9 @@ export interface Todo {
 /** Whose phone an entry was added on, which need not be who paid. Missing when it isn't known. */
 type AddedBy = Person
 
+/** What kind of cost an expense is. Anything that fits nowhere else is Etc. */
+export type Category = 'Groceries' | 'Dining out' | 'Entertainment' | 'Bills' | 'Cleaning' | 'Etc'
+
 export interface Expense {
   kind: 'expense'
   id: string
@@ -26,6 +29,8 @@ export interface Expense {
   paidBy: Person
   /** What each person owes for this. Always adds up to `pence`. */
   shares: Record<Person, number>
+  /** Only when someone chose it. Without one, it is guessed from the title: see `src/phone/categories.ts`. */
+  category?: Category
   createdAt: number
   addedBy?: AddedBy
 }

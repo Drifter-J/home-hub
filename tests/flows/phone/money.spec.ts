@@ -241,14 +241,14 @@ test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
     await sheet.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Meldee' }).click()
     await pickDate(date, '2027-01-09')
     await expectFitsPhone(page)
+  })
+
+  await step('Save, or undo', 'Save changes it for both of you. Undo puts it back as it was.', async () => {
     await save.click()
     await expect(sheet).toBeHidden()
     await expect(rows).toHaveCount(2)
     await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('Meldee paid · Sat 9')
     await expect(rows.filter({ hasText: 'Dinner at Dishoom' })).toContainText('You owe £28.00')
-  })
-
-  await step('Undo', 'Undo puts the expense back as it was.', async () => {
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(rows.filter({ hasText: 'Dinner' })).toContainText('£1,250.00')
     await expect(rows.filter({ hasText: 'Dinner' })).toContainText('Jaye paid · Thu 14')
@@ -392,6 +392,8 @@ test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
       pence: 5200,
       paidBy: 'meldee',
       shares: { meldee: 2600, jaye: 2600 },
+      /* Chosen by a person, so the export doesn't guess. */
+      category: 'Entertainment',
     },
     {
       ...expense,
@@ -419,7 +421,7 @@ test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
         '\uFEFFDate,Description,Category,Cost,Currency,Meldee,Jaye',
         '',
         '2026-12-28,Lidl,Groceries,38.40,GBP,-19.20,19.20',
-        '2027-01-05,"Dinner, Dishoom",Dining out,52.00,GBP,26.00,-26.00',
+        '2027-01-05,"Dinner, Dishoom",Entertainment,52.00,GBP,26.00,-26.00',
         '2027-01-10,Meldee paid Jaye,Payment,10.00,GBP,10.00,-10.00',
         '',
         '2027-01-14,Total balance, , ,GBP,16.80,-16.80',
@@ -428,4 +430,52 @@ test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
       await expectFitsPhone(page)
     },
   )
+})
+
+test('put an expense in a category', { tag: '@tutorial' }, async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const sheet = page.getByRole('dialog')
+  const what = sheet.getByLabel('What for')
+  const category = sheet.getByRole('combobox', { name: 'Category' })
+  const save = sheet.getByRole('button', { name: 'Save' })
+  const choose = async (name: string) => {
+    await category.click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+
+  await step('It picks itself', 'The category follows the name as you type.', async () => {
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await expect(category).toHaveText('Etc')
+    await write(what, 'Council tax')
+    await expect(category).toHaveText('Bills')
+    await write(what, 'Lidl')
+    await expect(category).toHaveText('Groceries')
+  })
+
+  await step(
+    'Choose another',
+    'If the guess is wrong, choose one yourself. It then stays as you left it.',
+    async () => {
+      await write(what, 'Gold mine')
+      await expect(category).toHaveText('Etc')
+      await choose('Dining out')
+      await write(what, 'Gold mine, Lidl after')
+      await expect(category).toHaveText('Dining out')
+      await write(sheet.getByLabel('Cost in pounds'), '52')
+      await expectFitsPhone(page)
+      await save.click()
+    },
+  )
+
+  await step('See it, or change it', 'Open the expense to see its category. Tap Edit to change it.', async () => {
+    await rows.getByRole('button', { name: /^Gold mine/ }).click()
+    await expect(sheet).toContainText('CategoryDining out')
+    await sheet.getByRole('button', { name: 'Edit' }).click()
+    await expect(category).toHaveText('Dining out')
+    await choose('Entertainment')
+    await save.click()
+    await rows.getByRole('button', { name: /^Gold mine/ }).click()
+    await expect(sheet).toContainText('CategoryEntertainment')
+  })
 })

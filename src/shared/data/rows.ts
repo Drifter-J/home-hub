@@ -46,6 +46,7 @@ export const moneyToRow = (m: MoneyEntry) => ({
   share_meldee: m.kind === 'expense' ? m.shares.meldee : null,
   share_jaye: m.kind === 'expense' ? m.shares.jaye : null,
   from_person: m.kind === 'payment' ? m.from : null,
+  category: m.kind === 'expense' ? (m.category ?? null) : null,
   /* Not a column: see `rowToSend`. It is here so an entry still waiting to be sent keeps it. */
   added_by: m.addedBy ?? null,
 })
@@ -126,6 +127,19 @@ function changesIn<T extends { id: string }>(
   ]
 }
 
+/**
+ * Money changes, without a category this phone never knew of. Its copy may come from before the app had them,
+ * and sending an empty one would wipe what the other phone chose. Undoing a choice still sends the empty one.
+ */
+function moneyChanges(before: MoneyEntry[], after: MoneyEntry[]): Change[] {
+  const had = new Set(before.flatMap((m) => (m.kind === 'expense' && m.category ? [m.id] : [])))
+  return changesIn('money', before, after, moneyToRow).map((change) => {
+    if (change.kind === 'delete' || change.row.category !== null || had.has(change.id)) return change
+    const { category: _unknown, ...row } = change.row
+    return { table: 'money', kind: 'save', id: change.id, row }
+  })
+}
+
 /** What to send after a screen changed the data: only items whose saved values differ. */
 export function changesBetween(before: HubData, after: HubData): Change[] {
   const settings = settingsToRow(after.settings)
@@ -133,7 +147,7 @@ export function changesBetween(before: HubData, after: HubData): Change[] {
   return [
     ...changesIn('todos', before.todos, after.todos, todoToRow),
     ...changesIn('plans', before.plans, after.plans, planToRow),
-    ...changesIn('money', before.money, after.money, moneyToRow),
+    ...moneyChanges(before.money, after.money),
     ...(settingsChanged ? [{ table: 'settings', kind: 'save', id: 'settings', row: settings } as const] : []),
   ]
 }

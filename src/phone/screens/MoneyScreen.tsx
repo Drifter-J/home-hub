@@ -2,15 +2,36 @@ import { Plus } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { balanceFor, byMonth, effectFor, formatPence, parseAmount, parseShare, typedPence } from '@/shared/data/money'
+import {
+  CATEGORIES,
+  balanceFor,
+  byMonth,
+  effectFor,
+  formatPence,
+  parseAmount,
+  parseShare,
+  typedPence,
+} from '@/shared/data/money'
 import { useHub } from '@/shared/data/store'
-import type { Expense, MoneyEntry } from '@/shared/data/types'
+import type { Category, Expense, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
+import { categoryFor } from '../categories'
 import { moneyCsv } from '../moneyCsv'
 import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
-import { BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented, SwipeRow } from '../parts'
+import {
+  BottomSheet,
+  ButtonRow,
+  Card,
+  CardStack,
+  Dropdown,
+  Empty,
+  Field,
+  ScreenTitle,
+  Segmented,
+  SwipeRow,
+} from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -19,11 +40,15 @@ import { shareFile } from '../shareFile'
 /** Months drawn at first, and added by each tap on "Show older", so years of entries don't slow the screen. */
 const MONTHS_AT_A_TIME = 6
 
+const categoryChoices = CATEGORIES.map((category) => ({ value: category, label: category }))
+
 /** Adds an expense, or changes `expense` if there is one. */
 function ExpenseForm({ expense, me, onClose }: { expense?: Expense; me: Person; onClose: () => void }) {
   const say = useSay()
   const other = otherPerson(me)
   const [title, setTitle] = useState(expense?.title ?? '')
+  /* Until someone chooses, the category follows the name. */
+  const [chosen, setChosen] = useState<Category | undefined>(expense?.category)
   const [amount, setAmount] = useState(expense ? typedPence(expense.pence) : '')
   const [paidBy, setPaidBy] = useState<Person>(expense?.paidBy ?? me)
   const [split, setSplit] = useState<Split>(expense ? splitOf(expense) : 'equal')
@@ -37,7 +62,7 @@ function ExpenseForm({ expense, me, onClose }: { expense?: Expense; me: Person; 
   const shares = sharesFor(pence, paidBy, split, parseShare(otherShare))
   const ready = title.trim() !== '' && pence !== null && shares !== null
   const preview: MoneyEntry | null = ready
-    ? { kind: 'expense', id: '', createdAt: 0, date, title: title.trim(), pence, paidBy, shares }
+    ? { kind: 'expense', id: '', createdAt: 0, date, title: title.trim(), pence, paidBy, shares, category: chosen }
     : null
 
   const save = () => {
@@ -63,6 +88,12 @@ function ExpenseForm({ expense, me, onClose }: { expense?: Expense; me: Person; 
           placeholder="Groceries"
         />
       </Field>
+      <Dropdown
+        label="Category"
+        choices={categoryChoices}
+        value={categoryFor({ category: chosen, title })}
+        onChange={setChosen}
+      />
       <Field label="Cost in pounds">
         <input
           className={cn(inputClass, 'font-semibold tabular-nums')}
@@ -226,6 +257,10 @@ function EntryDetail({
       <p className="text-figure font-bold tabular-nums">{formatPence(entry.pence)}</p>
       {entry.kind === 'expense' ? (
         <dl className={wellClass}>
+          <div className={factClass}>
+            <dt className="text-ink-quiet">Category</dt>
+            <dd className="font-semibold">{categoryFor(entry)}</dd>
+          </div>
           <div className={factClass}>
             <dt className="text-ink-quiet">Paid by</dt>
             <dd className="font-semibold">{ownerName[entry.paidBy]}</dd>
