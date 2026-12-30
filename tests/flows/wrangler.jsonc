@@ -1,0 +1,10 @@
+{
+  // The tutorials' own Worker, apart from the app's. It has one preview, main, so its address never changes.
+  // It sits behind a Cloudflare Access sign-in, which scripts/publish-preview.sh checks each time.
+  "name": "home-hub-tutorials",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": true,
+  "assets": { "directory": "../../tutorials" },
+  "previews": {}
+}
