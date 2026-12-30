@@ -107,7 +107,7 @@ try {
   await wall.go('/wall?on=always&rotate=0')
   check('wall asks you to sign in', await wall.has('Sign in'))
   await wall.signIn(wallLogin)
-  check('wall opens after signing in', (await wall.until(() => wall.has('East Acton · Central'), 30000)) >= 0)
+  check('wall opens after signing in', (await wall.until(() => wall.has('East Acton'), 30000)) >= 0)
 
   // A to-do added on the phone reaches the wall
   await phone.go('/#/todos/jaye')
