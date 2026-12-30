@@ -167,7 +167,7 @@ function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-16 w-full items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-60"
+        className="flex h-16 w-full items-center gap-3 rounded-lg text-left focus-ring active:opacity-60"
       >
         {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
         <span

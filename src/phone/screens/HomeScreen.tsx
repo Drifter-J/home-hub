@@ -46,7 +46,7 @@ const skyIcon: Record<Sky, LucideIcon> = {
 /** Drawn at 32px, so a thinner line than the tab bar's keeps the same weight on screen. */
 const bigIcon = { 'aria-hidden': true, strokeWidth: 1.5, className: 'size-8 shrink-0' } as const
 /** A card that is one link: it dims when pressed and shows a ring for the keyboard. */
-const cardLink = cn(cardClass, 'outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-70')
+const cardLink = cn(cardClass, 'focus-ring active:opacity-70')
 
 /** What a weather or trains card shows while it has nothing: a faint picture, then why. */
 function Missing({ Icon, children }: { Icon: LucideIcon; children: ReactNode }) {
@@ -117,7 +117,7 @@ export function HomeScreen({ me }: { me: Person }) {
                 {plan.start === undefined ? (
                   'All day'
                 ) : plan.start <= minute ? (
-                  <Badge tone="me">Now</Badge>
+                  <Badge tone="accent">Now</Badge>
                 ) : (
                   clockFromMinutes(plan.start)
                 )}

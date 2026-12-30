@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { focused } from '../../../.storybook/focused'
 import { Plus } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ownerColour, PEOPLE } from '@/shared/people'
@@ -61,4 +62,4 @@ export const Disabled: Story = {
   ),
 }
 
-export const Focused: Story = { play: ({ canvas }) => canvas.getByRole('button').focus() }
+export const Focused: Story = { play: ({ canvas }) => focused(canvas.getByRole('button')) }

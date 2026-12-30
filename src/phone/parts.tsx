@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
-import { cardClass, ownerBg } from './styles'
+import { cardClass, ownerSelected, selectedClass } from './styles'
 
 export function BottomSheet({
   open,
@@ -47,7 +47,7 @@ export function BottomSheet({
 interface Choice<T extends string> {
   value: T
   label: string
-  /** Fills with this person's colour when chosen. Leave it out for a choice that isn't a person. */
+  /** Takes this person's colour when chosen. Leave it out for a choice that isn't a person. */
   owner?: Owner
 }
 
@@ -81,9 +81,8 @@ export function Segmented<T extends string>({
               onClick={() => onChange(choice.value)}
               className={cn(
                 /* Drawn 36px high to sit inside the frame, but the frame's whole 44px can be tapped. */
-                'relative min-w-0 rounded-md px-1 text-summary font-semibold whitespace-nowrap text-ink-quiet outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80',
-                chosen && 'font-bold text-page',
-                chosen && (choice.owner ? ownerBg[choice.owner] : 'bg-ink'),
+                'relative min-w-0 rounded-md border border-transparent px-1 text-summary font-semibold whitespace-nowrap text-ink-quiet focus-ring after:absolute after:inset-x-0 after:-inset-y-1 active:opacity-80',
+                chosen && (choice.owner ? ownerSelected[choice.owner] : selectedClass),
               )}
             >
               {choice.label}
@@ -245,7 +244,7 @@ const badgeVariants = cva('inline-block shrink-0 rounded-md border-[1.5px] px-2 
       /* One that should stand out without a colour of its own, such as a to-do that is late. */
       solid: 'border-ink bg-ink text-page',
       /* Happening now, in the signed-in person's colour. */
-      me: 'border-accent bg-accent text-page',
+      accent: 'border-accent bg-accent text-page',
       /* Orange and red are for trains and nothing else. */
       delay: 'border-delay bg-delay text-page',
       stop: 'border-stop bg-stop text-page',

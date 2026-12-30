@@ -36,13 +36,14 @@ Buttons:
 - Icon: a 44px circle. Accent fill only when it is the screen's primary, such as the + on Calendar. Otherwise grey.
 - One primary per screen or sheet. A second important action is secondary, never a second primary.
 - The accent is the signed-in person's colour. Before anyone signs in, it is off-white.
-- A selected choice is the person's colour when it chooses a person, and off-white for everything else.
+- Solid colour means a button to press. A selected choice is a tint with an edge of the same colour: `selectedClass` in the accent, or `ownerSelected` when it chooses a person.
+- Focus is one ring everywhere: `focus-ring`, or `focus-ring-inside` where a scrolling part would cut it off. Never write a `focus-visible:` style. (test)
 
 Surfaces:
 - Level 0, page: the background.
 - Level 1, card or sheet: one step lighter, 1px border, 24px corners, 16px padding.
 - Level 2, field or well: back to the page colour inside a card or sheet. 44px high, 12px corners, 16px text. A well's rows are 44px each.
-- A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
+- A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. While open it has an accent edge and a turned arrow. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
 - No glass, blur or gradients. Surfaces are solid. (test)
 - Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list) and `rounded-3xl` 24px.
@@ -106,7 +107,7 @@ One value per job, the same in every section.
 - Text you type into is at least 16px (`text-base`), or the iPhone zooms in.
 - Keep clear of the notch and home bar with `env(safe-area-inset-*)`.
 - Use `min-h-dvh`, not `h-screen`. (test)
-- Never rely on hover. Style `focus-visible` and `active` too.
+- Never rely on hover. Use `focus-ring`, and style `active` too.
 
 ## The wall
 - It is drawn at a fixed 1080 × 1920 and scaled to fit, so its layout uses plain CSS in pixels in `src/wall/wall.css`. This is the one exception to using Tailwind.
@@ -146,6 +147,7 @@ One value per job, the same in every section.
 - Every part has a `*.stories.tsx` file beside it, with a story for each state: empty, filled, focused, disabled and open, where it has them.
 - A new part, or a new state of one, gets its story in the same commit, and its picture before merging.
 - A failed Looks check is never merged. Fix the part, or accept the new pictures with `npm run accept:looks` if the change was meant. Delete the picture of a story that is gone.
+- A Focused story uses `focused()` from `.storybook/focused.ts`, so the ring shows in Storybook whatever was clicked last.
 - Pictures have to come out the same every time: set dates and text, and nothing random.
 - Use only classes the app already uses, or they are added to the app's own CSS.
 - Colours, corners and shadows are read from `index.css`, so they need no story. A new text size is added to `src/shared/type.stories.tsx`.

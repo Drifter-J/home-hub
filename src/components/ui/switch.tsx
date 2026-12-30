@@ -14,7 +14,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ink focus-visible:ring-3 focus-visible:ring-ink/50 aria-invalid:border-ink aria-invalid:ring-3 aria-invalid:ring-ink/20 data-[size=default]:h-7.5 data-[size=default]:w-12.5 data-[size=default]:p-0.5 data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-ink/50 dark:aria-invalid:ring-ink/40 data-checked:bg-ink data-unchecked:bg-edge-strong dark:data-unchecked:bg-edge-strong/80 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all after:absolute after:-inset-x-3 after:-inset-y-2 focus-ring aria-invalid:border-ink aria-invalid:ring-3 aria-invalid:ring-ink/20 data-[size=default]:h-7.5 data-[size=default]:w-12.5 data-[size=default]:p-0.5 data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-ink/50 dark:aria-invalid:ring-ink/40 data-checked:bg-ink data-unchecked:bg-edge-strong dark:data-unchecked:bg-edge-strong/80 data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}
       {...props}

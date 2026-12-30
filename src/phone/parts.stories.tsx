@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { focused } from '../../.storybook/focused'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,7 @@ import { inputClass, wellClass } from './styles'
 
 export default { title: 'Phone parts' } satisfies Meta
 
-const TONES = ['plain', 'quiet', 'grey', 'solid', 'me', 'delay', 'stop'] as const
+const TONES = ['plain', 'quiet', 'grey', 'solid', 'accent', 'delay', 'stop'] as const
 const nothing = () => {}
 
 function WhoChoice({ first }: { first: Owner }) {
@@ -108,7 +109,7 @@ export const Heights: StoryObj = {
   ),
 }
 
-/** A choice of person takes that person's colour. Anything else is off-white. */
+/** A choice of person takes that person's colour, and anything else the accent. Solid colour is only for buttons to press. */
 export const Segments: StoryObj = {
   render: () => (
     <div className="grid gap-4">
@@ -139,7 +140,7 @@ export const FocusedTextField: StoryObj = {
       <input className={inputClass} />
     </Field>
   ),
-  play: ({ canvas }) => canvas.getByLabelText('To-do').focus(),
+  play: ({ canvas }) => focused(canvas.getByLabelText('To-do')),
 }
 
 /** A card spaces what it holds, 12px apart, and a stack keeps its cards 16px apart. A screen sets neither. */

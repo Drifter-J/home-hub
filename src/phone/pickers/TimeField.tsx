@@ -4,6 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { clockFromMinutes } from '@/shared/dates'
 import { Badge, BottomSheet, ButtonRow } from '../parts'
+import { selectedClass } from '../styles'
 import { TimeColumns } from './TimeColumns'
 import { LENGTHS, lengthText } from './times'
 
@@ -96,8 +97,8 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
             aria-pressed={part === showing}
             onClick={() => setShowing(part)}
             className={cn(
-              'grid h-11 place-content-center justify-items-center rounded-lg text-ink-quiet outline-none focus-visible:ring-3 focus-visible:ring-ink/50',
-              part === showing && 'bg-fill text-ink',
+              'grid h-11 place-content-center justify-items-center rounded-lg border border-transparent text-ink-quiet focus-ring',
+              part === showing && selectedClass,
             )}
           >
             <span className="text-badge font-semibold">{label}</span>
@@ -123,7 +124,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
               /* A plan can't run past midnight. */
               disabled={range.start + minutes > 1440}
               onClick={() => setRange((now) => ({ ...now, end: now.start + minutes }))}
-              className={cn(minutes === length && 'bg-ink font-bold text-page')}
+              className={cn(minutes === length && selectedClass)}
             >
               {lengthText(minutes)}
             </Button>
@@ -165,7 +166,7 @@ export function TimeRangeField({
         aria-haspopup="dialog"
         aria-label={`${label}, ${start} to ${end}`}
         onClick={() => setOpen(true)}
-        className="flex h-11 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ink/50 active:opacity-80"
+        className="flex h-11 w-full items-center gap-3 rounded-lg text-left text-base font-semibold tabular-nums focus-ring active:opacity-80"
       >
         {start}
         <ArrowRight aria-hidden="true" className="size-5 text-ink-quiet" />

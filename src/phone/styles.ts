@@ -27,11 +27,21 @@ export const ownerDashed: Record<Owner, string> = {
   jaye: 'border-dashed border-person-2',
   both: 'border-dashed border-shared',
 }
+/**
+ * A choice that has been picked: a tint with an edge of the same colour. A solid colour always means a button to press.
+ * It needs a border to colour, so give the choice `border border-transparent` while it isn't picked.
+ */
+export const selectedClass = 'border-accent bg-accent/16 font-bold text-ink'
+/** The same for a choice between people, each in their own colour. */
+export const ownerSelected: Record<Owner, string> = {
+  meldee: 'border-person-1 bg-person-1/16 font-bold text-ink',
+  jaye: 'border-person-2 bg-person-2/16 font-bold text-ink',
+  both: 'border-shared bg-shared/16 font-bold text-ink',
+}
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
 
 /** A level-2 field: the page colour inside a card or sheet, as high as a button. */
-export const inputClass =
-  'h-11 w-full rounded-lg border border-edge bg-page px-4 text-base text-ink outline-none focus-visible:border-ink'
+export const inputClass = 'h-11 w-full rounded-lg border border-edge bg-page px-4 text-base text-ink focus-ring'
 
 /** A level-1 surface. Use the `Card` part, or this on a link that is a whole card. */
 export const cardClass = 'rounded-3xl border border-edge bg-card p-4'

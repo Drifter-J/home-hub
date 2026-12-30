@@ -46,6 +46,7 @@ const RULES_FOR_EVERY_FILE: [name: string, pattern: RegExp, allowed: string[]][]
     [],
   ],
   ['glass or blur', /backdrop-blur|backdrop-filter|\bblur-(?:xs|sm|md|lg|xl|\dxl|\[)|filter:\s*blur/, []],
+  ['a focus style of its own', /\bfocus-visible[:/]/, []],
   ['a gradient', /\bbg-(?:gradient|linear|radial|conic)\b|(?:linear|radial|conic)-gradient\(/, []],
   ['a text size of its own', /\btext-\[(?:length:)?[\d.]/, OWN_TEXT_SIZES],
 ]
@@ -95,6 +96,7 @@ describe('design rules', () => {
       'backdrop-filter: blur(4px)',
       'blur-sm',
       'bg-linear-to-b',
+      'focus-visible:ring-3',
       'linear-gradient(red, blue)',
       'text-[13px]',
       'text-[0.8rem]',
