@@ -1,4 +1,4 @@
-import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, test, write } from '../flow.ts'
+import { expect, expectFitsPhone, openPhone, openPhoneWith, pickDate, swipeLeft, test, write } from '../flow.ts'
 
 test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) => {
   await openPhone(page)
@@ -156,7 +156,10 @@ test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step
     await expect(main.getByRole('heading', { name: 'November 2026' })).toBeVisible()
     /* The month is the heading, so the row gives the day. */
     await expect(main.getByRole('listitem').filter({ hasText: 'Boiler repair' })).toContainText('Jaye paid · Sun 8')
-    await main.getByRole('listitem').filter({ hasText: 'Boiler repair' }).getByRole('button').click()
+    await main
+      .getByRole('listitem')
+      .getByRole('button', { name: /^Boiler repair/ })
+      .click()
     await expect(page.getByRole('dialog')).toContainText('Sunday 8 November')
   })
 
@@ -184,12 +187,12 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
   const sheet = page.getByRole('dialog')
 
   await step('Open an expense', 'Tap an entry to see who paid, how it was shared and who added it.', async () => {
-    await rows.filter({ hasText: 'Pizza' }).getByRole('button').click()
+    await rows.getByRole('button', { name: /^Pizza/ }).click()
     await expect(sheet).toContainText('Thursday 14 January')
     await expect(sheet).toContainText('Meldee owes you £5.00')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
-    await rows.filter({ hasText: 'Taxi' }).getByRole('button').click()
+    await rows.getByRole('button', { name: /^Taxi/ }).click()
     await expect(sheet).toContainText('You owe Meldee £5.00')
     /* Either of you can add what the other one paid. */
     await expect(sheet).toContainText('Added by Jaye')
@@ -199,7 +202,7 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
 
   await step('Delete it', 'A payment recorded by mistake can go. Undo brings it back.', async () => {
     await expect(rows.filter({ hasText: 'Meldee paid Jaye' })).toContainText('Payment · Thu 14')
-    await rows.filter({ hasText: 'Meldee paid Jaye' }).getByRole('button').click()
+    await rows.getByRole('button', { name: /^Meldee paid Jaye/ }).click()
     await expect(sheet).toContainText('£2.00')
     await sheet.getByRole('button', { name: 'Delete' }).click()
     await expect(rows).toHaveCount(2)
@@ -313,6 +316,35 @@ test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(rows).toHaveCount(3)
     await expect(rows.filter({ hasText: 'Cinema' })).toContainText('Meldee paid')
+  })
+})
+
+test('swipe an entry to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, pence: 1000, paidBy: 'jaye' }
+  const shares = { meldee: 500, jaye: 500 }
+  const money = [
+    { ...expense, id: 'a', title: 'Pizza', shares },
+    { ...expense, id: 'b', title: 'Taxi', shares },
+  ]
+  await openPhoneWith(page, { money }, '/#/money')
+  const rows = page.getByRole('main').getByRole('listitem')
+  const remove = page.getByRole('button', { name: 'Delete Pizza' })
+
+  await step('Swipe left', 'Swipe an entry to the left to find its delete button.', async () => {
+    await expect(remove).not.toBeInViewport()
+    await swipeLeft(rows.filter({ hasText: 'Pizza' }))
+    await expect(remove).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Delete Taxi' })).not.toBeInViewport()
+    await expectFitsPhone(page)
+  })
+
+  await step('Delete it', 'Tap it and the entry goes. Undo brings it back.', async () => {
+    await remove.click()
+    await expect(rows).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('region', { name: 'Balance' })).toContainText('£5.00')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows).toHaveCount(2)
+    await expect(remove).not.toBeInViewport()
   })
 })
 

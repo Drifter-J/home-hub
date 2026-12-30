@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -227,6 +227,31 @@ export const CardHeader = ({
     <p className="text-label text-ink-quiet" aria-live={live ? 'polite' : undefined}>
       {detail}
     </p>
+  </div>
+)
+
+/**
+ * What a row of a card's list holds. Swiped left, it uncovers a button that deletes the row. The finger moves it by
+ * scrolling, so no state follows it, and the keyboard and a screen reader reach the button without swiping.
+ * It runs to the card's edges, over its padding, so the row slides under the edge.
+ */
+export const SwipeRow = ({
+  name,
+  onDelete,
+  children,
+}: {
+  /** What would be deleted, for a screen reader: "Delete Groceries". */
+  name: string
+  onDelete: () => void
+  children: ReactNode
+}) => (
+  <div className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overflow-y-hidden overscroll-x-contain">
+    <div className="w-full shrink-0 snap-start px-4">{children}</div>
+    <div className="flex shrink-0 snap-end items-center pr-4">
+      <Button variant="tertiary" size="icon" aria-label={`Delete ${name}`} onClick={onDelete}>
+        <Trash2 aria-hidden="true" />
+      </Button>
+    </div>
   </div>
 )
 

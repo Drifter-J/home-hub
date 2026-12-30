@@ -18,8 +18,9 @@ import {
   ScreenTitle,
   Segmented,
   Skeleton,
+  SwipeRow,
 } from './parts'
-import { inputClass, wellClass } from './styles'
+import { cardClass, inputClass, wellClass } from './styles'
 
 export default { title: 'Phone parts' } satisfies Meta
 
@@ -195,4 +196,26 @@ export const Sheet: StoryObj = {
       </ButtonRow>
     </BottomSheet>
   ),
+}
+
+const swipeRow = (
+  <ul className={cardClass}>
+    <li>
+      <SwipeRow name="Groceries" onDelete={nothing}>
+        <p className="flex h-16 items-center justify-between gap-3">
+          <span className="font-semibold">Groceries</span>
+          <span className="tabular-nums">£64.20</span>
+        </p>
+      </SwipeRow>
+    </li>
+  </ul>
+)
+
+/** Looks like any other row until it is swiped. */
+export const SwipeRowClosed: StoryObj = { render: () => swipeRow }
+
+/** Swiped left, or reached with the keyboard: the button that deletes the row. */
+export const SwipeRowOpen: StoryObj = {
+  render: () => swipeRow,
+  play: ({ canvas }) => canvas.getByRole('button', { name: 'Delete Groceries' }).scrollIntoView(),
 }
