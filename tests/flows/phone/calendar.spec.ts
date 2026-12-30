@@ -131,7 +131,6 @@ test('look at other days', { tag: '@tutorial' }, async ({ page, step }) => {
     const textSize = (words: Locator) => words.evaluate((element) => getComputedStyle(element).fontSize)
     const backSize = await textSize(back)
     await back.click()
-    /* The two take each other's place, so the words must not change size. */
     expect(await textSize(page.getByText('This week', { exact: true }))).toBe(backSize)
     await expect(day('Thursday 14 January')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden()
