@@ -8,7 +8,18 @@ import { format, fromIso, isoDate } from '@/shared/dates'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
 import { balanceLabel, entryWords, matching, owes, sharesFor, splitOf, type AddedBy, type Split } from '../money'
-import { AvatarLink, BottomSheet, ButtonRow, Card, CardStack, Empty, Field, ScreenTitle, Segmented } from '../parts'
+import {
+  AvatarLink,
+  BottomSheet,
+  ButtonRow,
+  Card,
+  CardStack,
+  Empty,
+  Field,
+  ScreenTitle,
+  Segmented,
+  SwipeRow,
+} from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -163,34 +174,46 @@ function SettleUp({ me, balance, onClose }: { me: Person; balance: number; onClo
 /** The rows of the detail sheet's well: a name on the left, its value on the right. */
 const factClass = 'flex h-11 items-center justify-between gap-3 border-b border-edge last:border-b-0'
 
-function EntryRow({ entry, me, onOpen }: { entry: MoneyEntry; me: Person; onOpen: () => void }) {
+function EntryRow({
+  entry,
+  me,
+  onOpen,
+  onDelete,
+}: {
+  entry: MoneyEntry
+  me: Person
+  onOpen: () => void
+  onDelete: () => void
+}) {
   const { payer, title, detail, amount, share } = entryWords(entry, me)
   return (
     <li className="border-b border-edge last:border-b-0">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex h-16 w-full items-center gap-3 rounded-lg text-left focus-ring active:opacity-60"
-      >
-        {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-page',
-            ownerBg[payer],
-          )}
+      <SwipeRow name={title} onDelete={onDelete}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex h-16 w-full items-center gap-3 rounded-lg text-left focus-ring-inside active:opacity-60"
         >
-          {ownerName[payer].charAt(0)}
-        </span>
-        <span className="grid min-w-0 flex-1 gap-1">
-          <span className="truncate font-semibold">{title}</span>
-          <span className="truncate text-label text-ink-quiet">{detail}</span>
-        </span>
-        <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
-          <span className="font-semibold">{amount}</span>
-          {share && <span className="text-label text-ink-quiet">{share}</span>}
-        </span>
-      </button>
+          {/* The colour is the payer's, and the detail line names them, so it never carries the meaning alone. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              'grid size-9 shrink-0 place-content-center rounded-full text-label font-bold text-page',
+              ownerBg[payer],
+            )}
+          >
+            {ownerName[payer].charAt(0)}
+          </span>
+          <span className="grid min-w-0 flex-1 gap-1">
+            <span className="truncate font-semibold">{title}</span>
+            <span className="truncate text-label text-ink-quiet">{detail}</span>
+          </span>
+          <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
+            <span className="font-semibold">{amount}</span>
+            {share && <span className="text-label text-ink-quiet">{share}</span>}
+          </span>
+        </button>
+      </SwipeRow>
     </li>
   )
 }
@@ -317,6 +340,7 @@ export function MoneyScreen({ me }: { me: Person }) {
                   entry={entry}
                   me={me}
                   onOpen={() => setOpened({ id: entry.id, editing: false })}
+                  onDelete={() => deleteMoney(entry.id, say, 'Deleted')}
                 />
               ))}
             </ul>
