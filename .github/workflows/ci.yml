@@ -15,10 +15,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or pull request replaces the older run.
+# A newer push to a pull request replaces the older run. On main a run always finishes, so that a migration is never
+# stopped halfway, and the newest push waits its turn.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # On main, this build is the one that gets published, so it is built to talk to the real database.
@@ -221,13 +222,52 @@ jobs:
           url=$(sh scripts/publish-preview.sh main tutorials tests/flows/wrangler.jsonc)
           echo "[Watch the tutorials]($url)" >> "$GITHUB_STEP_SUMMARY"
 
-  # Publishes the app once a change is on main and every check on it has passed. It publishes only if the built app
-  # or `wrangler.jsonc` differs from the live one's, so a change to tests, stories, CI or the database's files
-  # publishes nothing.
+  # Applies new migrations to the real database once a change is on main and every check on it has passed, before
+  # the app that needs them is published. If one fails, the app isn't published.
+  # It is its own job so that the Supabase token is never held while the project's packages run.
+  migrate:
+    name: Update the database
+    needs: [build, flows, looks, coverage]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # It looks for new migrations first, because `db push` fails when the database has one this commit doesn't.
+      # That is normal when an older commit is run again to go back to it.
+      - name: Apply new migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT: itgkcgwrtsdafnnbuwvc
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Add the SUPABASE_ACCESS_TOKEN secret. README.md says how."
+            exit 1
+          fi
+          supabase() { npx --yes supabase@3.8.0 "$@" --remote="$PROJECT" </dev/null; }
+          # When it fails, the reason is in what it would have listed, so print that.
+          if ! list=$(supabase migration list --output-format json); then
+            echo "$list"
+            echo "::error::Couldn't read the database's migrations. The reason is in the line above."
+            exit 1
+          fi
+          new=$(jq -r '.migrations | map(select((.local // "") != "" and (.remote // "") == "") | .local) | join(", ")' <<< "$list")
+          if [ -z "$new" ]; then
+            echo "No new migrations: the database already has all of these." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          supabase db push --skip-vault --yes
+          echo "Applied to the database: $new." >> "$GITHUB_STEP_SUMMARY"
+
+  # Publishes the app once a change is on main, every check on it has passed and the database is up to date. It
+  # publishes only if the built app or `wrangler.jsonc` differs from the live one's, so a change to tests, stories,
+  # CI or the database's files publishes nothing.
   # It is its own job so that the Cloudflare token is never held while the project's packages run.
   deploy:
     name: Publish the app
-    needs: [build, flows, looks, coverage]
+    needs: [build, flows, looks, coverage, migrate]
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
