@@ -131,7 +131,7 @@ try {
 
   // Money is saved but never reaches the wall
   await phone.go('/#/money')
-  await phone.click('+ Add expense')
+  await phone.click('Add expense')
   await phone.type('What for', title('money'))
   await phone.type('Cost in pounds', '38.40')
   await phone.click('Save')

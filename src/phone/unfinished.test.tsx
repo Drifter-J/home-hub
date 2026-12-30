@@ -24,7 +24,7 @@ afterEach(() => {
 
 it.each([
   ['a plan with no name', 'calendar', 'Add a plan', 'Plan', ''],
-  ['an expense with no cost', 'money', '+ Add expense', 'What for', 'Groceries'],
+  ['an expense with no cost', 'money', 'Add expense', 'What for', 'Groceries'],
   ['a payment of more than is owed', 'money', 'Settle up', 'Amount in pounds', '900'],
   ['a to-do with no name', 'todos/jaye', null, 'New to-do', ' '],
 ])('%s is not saved', async (_name, screenPath, open, label, typed) => {

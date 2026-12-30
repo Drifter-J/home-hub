@@ -56,16 +56,3 @@ export const parseShare = (text: string): number | null =>
 
 export const formatPence = (pence: number) =>
   `£${Math.floor(Math.abs(pence) / 100).toLocaleString('en-GB')}.${String(Math.abs(pence) % 100).padStart(2, '0')}`
-
-const CATEGORIES: [icon: string, words: RegExp][] = [
-  ['🛒', /shop|grocer|tesco|sainsbury|waitrose|aldi|lidl|co-?op|m&s|market|milk|food/],
-  ['🍜', /dinner|lunch|brunch|breakfast|restaurant|cafe|coffee|pizza|takeaway|deliveroo|pub|bar|drinks/],
-  ['🚆', /train|tube|bus|taxi|uber|flight|fuel|petrol|parking|tfl|travel/],
-  ['🏠', /rent|council|tax|bill|broadband|internet|electric|gas|water|energy|insurance|boiler|clean/],
-  ['🎟️', /cinema|film|ticket|museum|theatre|concert|netflix|spotify|climbing|gym|pilates|yoga/],
-  ['🎁', /gift|present|birthday|flowers/],
-]
-
-/** A simple word list picks the icon. No AI involved. */
-export const categoryIcon = (title: string) =>
-  CATEGORIES.find(([, words]) => words.test(title.toLowerCase()))?.[0] ?? '🧾'
