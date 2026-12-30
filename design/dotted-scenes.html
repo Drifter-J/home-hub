@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dotted scenes: Meldee, Jaye and the goat</title><style>
+*{box-sizing:border-box;min-width:0;margin:0}
+:root{--page:#0b0d0f;--card:#14181c;--edge:#2a3138;--ink:#f8f8f2;--quiet:#8fa3b8;--p1:#ff80bf;--p2:#80ffea;--festive:#e3c98f;color-scheme:dark}
+body{background:var(--page);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;padding:40px 24px 80px}
+main{max-width:640px;margin:0 auto;display:grid;gap:36px}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.03em}
+h2{font-size:19px;letter-spacing:-.01em}
+p{color:var(--quiet);max-width:60ch}
+header{display:grid;gap:10px}
+section{display:grid;gap:10px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px 24px 14px;overflow:hidden}
+canvas{display:block;max-width:100%}
+button{font:inherit;font-size:13px;color:var(--ink);background:none;border:1px solid var(--edge);border-radius:999px;padding:4px 14px;cursor:pointer}
+button:hover{border-color:var(--quiet)}
+button:focus-visible{outline:2px solid var(--festive);outline-offset:2px}
+.who{display:flex;gap:22px;font-size:13px;color:var(--quiet);flex-wrap:wrap}
+.who i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.now{font-size:13px;color:var(--quiet)}
+</style></head><body><main>
+<header>
+  <h1>Dotted scenes: Meldee, Jaye and the goat</h1>
+  <p>Two dotted characters in the style of the approved goat, each in their own colour, and eight short scenes for the strip above the wall's calendar. Every strip is live and loops. On the wall they play through 2027: the quiet night after dark, the rain when it rains, and the rest in any order.</p>
+</header>
+
+<section>
+  <h2>The three of them</h2>
+  <div class="card"><canvas id="sheet"></canvas></div>
+  <div class="who"><span><i style="background:var(--p1)"></i>Meldee, with a ponytail</span><span><i style="background:var(--p2)"></i>Jaye, long hair in an S curl</span><span><i style="background:var(--festive)"></i>The goat, unchanged</span></div>
+</section>
+
+<section>
+  <div class="head"><h2>As the wall would play them</h2><span class="now" id="now"></span></div>
+  <p>All eight, one after another.</p>
+  <div class="card"><canvas id="playlist"></canvas></div>
+</section>
+
+<div id="scenes" style="display:grid;gap:36px"></div>
+</main>
+<script>
+'use strict'
+/* The strip: as wide as the inside of the calendar's card. Taller than the goat's 116, because a person is taller than a goat. */
+const W = 590, H = 160, DOT = 4.6
+const COLS = Math.floor(W / DOT)
+const BIG = 0.44, SMALL = 0.27
+const css = getComputedStyle(document.documentElement)
+const COLOUR = { m: css.getPropertyValue('--p1'), j: css.getPropertyValue('--p2'), g: css.getPropertyValue('--festive'), k: css.getPropertyValue('--ink'), e: css.getPropertyValue('--quiet'), l: css.getPropertyValue('--edge') }
+
+/* ---------- the dot display: one dot per cell, the last one drawn wins ---------- */
+const cells = new Map()
+let NOW = 0
+function put(x, y, r, c) {
+  x = Math.round(x); y = Math.round(y)
+  if (y < 0 || x < -2 || x > 400) return
+  cells.set(x * 1000 + y, [x, y, r, c])
+}
+function line(x0, y0, x1, y1, r, c) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))))
+  for (let i = 0; i <= n; i++) put(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, r, c)
+}
+/** Rows are top to bottom. `top` is the row the first one lands on, counted up from the ground. */
+function sprite(rows, x, top, c, flip) {
+  const w = rows[0].length
+  rows.forEach((row, i) => [...row].forEach((mark, k) => {
+    if (mark === '.') return
+    put(Math.round(x) + (flip ? w - 1 - k : k), top - i, mark === '#' ? BIG : SMALL, c)
+  }))
+}
+const clamp = (v) => Math.max(0, Math.min(1, v))
+const span = (t, a, b) => clamp((t - a) / (b - a))
+const between = (t, a, b) => t >= a && t < b
+const mod = (a, n) => ((a % n) + n) % n
+const hop = (t, start, length, height) => (between(t, start, start + length) ? height * 4 * span(t, start, start + length) * (1 - span(t, start, start + length)) : 0)
+const hash = (n) => mod(Math.sin(n * 127.1) * 43758.5453, 1)
+
+/** Where something is at `t`, from [time, column] stops. Also how fast, and which way it last moved. */
+function track(t, keys) {
+  let facing = 1
+  if (t <= keys[0][0]) return { x: keys[0][1], v: 0, f: keys.length > 1 && keys[1][1] < keys[0][1] ? -1 : 1 }
+  for (let i = 1; i < keys.length; i++) {
+    const [t0, x0] = keys[i - 1], [t1, x1] = keys[i]
+    if (x1 !== x0) facing = x1 > x0 ? 1 : -1
+    if (t < t1) return { x: x0 + ((x1 - x0) * (t - t0)) / (t1 - t0), v: (x1 - x0) / (t1 - t0), f: facing }
+  }
+  return { x: keys[keys.length - 1][1], v: 0, f: facing }
+}
+
+/* ---------- the goat, exactly as approved ---------- */
+const BODY = [
+  '..........####.......',
+  '.........##..##......',
+  '..............##.....',
+  '..........+++#####...',
+  '...........++######..',
+  '.............##o####.',
+  '.............########',
+  '.............######+.',
+  '..+##########.###.+..',
+  '.################.+..',
+  '.################....',
+  '.################....',
+  '.################....',
+  '.+##############.....',
+  '..+####++++####+.....',
+]
+const LEGS = [{ x: 2, near: true, phase: 0 }, { x: 5, near: false, phase: 2 }, { x: 10, near: false, phase: 0 }, { x: 13, near: true, phase: 2 }]
+const GW = 21
+/** `x` is its left column. `step` is 0 to 3 while walking and null while standing. `lie` folds the legs away. */
+function goat(x, o = {}) {
+  x = Math.round(x)
+  const f = o.face ?? 1, lift = Math.round(o.y || 0), step = o.step ?? null
+  const bob = step !== null && step % 2 === 1 ? 1 : 0
+  const base = (o.lie ? 14 : 19) + lift + bob
+  const X = (gx) => x + (f > 0 ? gx : GW - 1 - gx)
+  BODY.forEach((row, y) => [...row].forEach((mark, gx) => {
+    if (mark === '.' || (mark === 'o' && !o.blink)) return
+    put(X(gx), base - y, mark === '#' ? BIG : SMALL, 'g')
+  }))
+  put(X(0), base - 6, BIG, 'g'); put(X(0), base - 7, BIG, 'g'); put(X(1), base - 8, BIG, 'g')
+  if (o.lie) return
+  for (const leg of LEGS) {
+    const phase = step === null ? 1 : (step + leg.phase) % 4
+    const swing = phase === 0 ? 1 : phase === 2 ? -1 : 0
+    const lifted = step !== null && phase === 3 ? 1 : 0
+    for (let y = 15 - bob; y < 20 - lifted; y++)
+      for (const k of [0, 1]) put(X(leg.x + k + (y > 16 ? swing : 0)), 19 - y + lift, leg.near ? BIG : SMALL, 'g')
+  }
+}
+
+/* ---------- the people: # hair and body, + face, o an eye. Drawn facing right. ---------- */
+const HEAD = {
+  j: [
+    '......#####..',
+    '.....#######.',
+    '....#########',
+    '....####+++++',
+    '...####++o+o+',
+    '..#####++++++',
+    '.####+#+++++.',
+    '.####...++++.',
+    '..####.......',
+    '....###......',
+    '.....##......',
+    '....###......',
+    '...###.......',
+    '..####.......',
+    '.##+.........',
+  ],
+  m: [
+    '......####..',
+    '.....######.',
+    '.##.########',
+    '###+###+++++',
+    '##..##++o+o+',
+    '##..##++++++',
+    '.#...#+++++.',
+    '.+....++++..',
+  ],
+}
+const HANG = [[0, -5], [0, -5]]
+/**
+ * `x` is the middle column. `legs` is where each foot is from its place under the hip, `arms` where each
+ * hand is from its shoulder: [back, front]. `y` lifts the whole person, `sit` shortens the legs.
+ */
+function person(c, x, o = {}) {
+  x = Math.round(x)
+  const f = o.face ?? 1
+  const sit = o.sit ? 4 : 0
+  const lift = Math.round(o.y || 0)
+  const up = lift + (o.bob || 0) - sit
+  const lean = o.lean || 0
+  const P = (dx, dy, r) => put(x + f * Math.round(dx), dy, r, c)
+  const L = (x0, y0, x1, y1, r) => {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))))
+    for (let i = 0; i <= n; i++) P(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, r)
+  }
+  const legs = o.legs || [[0, 0], [0, 0]]
+  const hip = 7 + up
+  for (const k of [0, 1]) {
+    L(-2 + k, hip, -2 + k + legs[0][0], lift + legs[0][1], BIG)
+    L(1 + k, hip, 1 + k + legs[1][0], lift + legs[1][1], SMALL)
+  }
+  for (let dy = 8; dy <= 15; dy++) for (let dx = -2; dx <= 2; dx++) P(dx + (dy > 11 ? lean : 0), dy + up, BIG)
+  const arms = o.arms || HANG
+  L(-3 + lean, 14 + up, -3 + lean + arms[0][0], 14 + up + arms[0][1], BIG)
+  L(3 + lean, 14 + up, 3 + lean + arms[1][0], 14 + up + arms[1][1], BIG)
+  HEAD[c].forEach((row, i) => [...row].forEach((mark, k) => {
+    if (mark === '.') return
+    P(k - (row.length - 5) + lean, 23 + up - i + (o.nod || 0), mark === '#' || (mark === 'o' && !o.blink) ? BIG : SMALL)
+  }))
+}
+function stride(x, running) {
+  const turn = x * ((2 * Math.PI) / (running ? 14 : 8))
+  const s = Math.sin(turn), k = Math.cos(turn)
+  if (running)
+    return { legs: [[4 * s, Math.max(0, k) * 3], [-4 * s, Math.max(0, -k) * 3]], arms: [[-3 * s - 1, -3], [3 * s + 1, -3]], lean: 1, bob: Math.abs(s) < 0.5 ? 1 : 0 }
+  return { legs: [[2 * s, Math.max(0, k)], [-2 * s, Math.max(0, -k)]], arms: [[-1.6 * s, -5], [1.6 * s, -5]], bob: Math.abs(s) < 0.5 ? 1 : 0 }
+}
+const blinks = (offset, every) => mod(NOW + offset, every) < 0.14
+function dust(x, f, y) {
+  for (let k = 0; k < 3; k++) if (Math.floor(NOW * 12 + k) % 3 !== 0) put(x - f * (5 + k * 2), (k % 2) + (y || 0), SMALL, 'e')
+}
+/** A person at a place on a track: walks or runs while it moves, stands otherwise. `o` overrides the pose. */
+function actor(c, at, o = {}) {
+  const moving = Math.abs(at.v) > 0.01
+  const running = Math.abs(at.v) > 14
+  if (running && !o.y) dust(at.x, at.f)
+  person(c, at.x, { face: at.f, blink: blinks(c === 'm' ? 1 : 2.2, c === 'm' ? 3.7 : 4.3), ...(moving ? stride(at.x, running) : {}), ...o })
+}
+function goatActor(at, o = {}) {
+  const moving = Math.abs(at.v) > 0.01
+  if (Math.abs(at.v) > 14) dust(at.x + (at.f > 0 ? 0 : GW), at.f)
+  goat(at.x, { face: at.f, step: moving ? mod(Math.round(at.x), 4) : null, blink: !moving && blinks(0, 3.1), ...o })
+}
+/** The arm on the side of the person that is `side` of them on the strip (1 right, -1 left) reaches to a hand at [dx, dy] on the strip. */
+function reach(f, side, dx, dy) {
+  const hand = [f * dx, dy]
+  return f * side > 0 ? [HANG[0], hand] : [hand, HANG[1]]
+}
+
+/* ---------- props ---------- */
+const NOTE = ['.##', '.#+', '.#.', '##.', '##.']
+const ZED = ['##+', '.#.', '+##']
+const MOON = ['..###.', '.##...', '##....', '##....', '##....', '.##...', '..###.']
+const CANOPY = ['.......#######.......', '....#############....', '..#################..', '.###################.', '#####################']
+const POT = ['#.....#', '#######', '#######', '.#####.']
+function bang(x, y) { put(x, y, BIG, 'k'); for (const k of [2, 3, 4]) put(x, y + k, BIG, 'k') }
+function steam(x, y, wide) {
+  for (let k = 0; k < 4; k++) {
+    const rise = mod(NOW * 4 + k * 2.6, 9)
+    put(x + Math.sin(NOW * 2 + k * 1.7) * wide, y + rise, rise > 6 ? SMALL * 0.7 : SMALL, 'e')
+  }
+}
+function carrot(x, y, flip) {
+  const d = flip ? -1 : 1
+  put(x, y, BIG, 'g'); put(x + d, y, BIG, 'g'); put(x + 2 * d, y, SMALL, 'g'); put(x - d, y, SMALL, 'e')
+}
+function burst(x, y, t, start) {
+  const age = t - start
+  if (age < 0 || age > 0.8) return
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2
+    put(x + Math.cos(a) * age * 16, y + Math.sin(a) * age * 11, age > 0.5 ? SMALL : BIG, 'g')
+  }
+}
+
+/* ---------- the scenes ---------- */
+const SCENES = [
+  {
+    id: 'cooking', name: 'Cooking together', dur: 15,
+    text: 'Jaye stirs the pot, Meldee chops. The goat creeps in behind her, takes a carrot and runs.',
+    draw(t) {
+      const g = track(t, [[1.5, 130], [9, 61], [10, 61], [10.01, 62], [12.6, 134]])
+      const fleeing = t >= 10
+      const caught = between(t, 10, 13)
+      goatActor(g, { face: fleeing ? 1 : -1 })
+      if (fleeing) carrot(g.x + GW, 12)
+      for (let x = 40; x <= 74; x++) put(x, 9, BIG, 'k')
+      for (let y = 0; y < 9; y++) { put(41, y, SMALL, 'k'); put(73, y, SMALL, 'k') }
+      sprite(POT, 42, 13, 'k')
+      steam(45, 15, 1.5)
+      carrot(54, 10); carrot(59, 10)
+      if (t < 9.6) carrot(56, 11)
+      for (let x = 65; x <= 71; x++) put(x, 10, BIG, 'e')
+      put(66, 11, SMALL, 'g'); put(67, 11, SMALL, 'g'); put(69, 11, SMALL, 'g')
+      const stir = caught ? [4, -1] : [6 + Math.cos(t * 5) * 1.5, 2 + Math.sin(t * 5)]
+      person('j', 35, { blink: blinks(2.2, 4.3), arms: [HANG[0], stir], nod: caught ? 1 : 0 })
+      if (!caught) line(38 + stir[0], 14 + stir[1], 38 + stir[0], 13, SMALL, 'e')
+      const chopUp = Math.floor(t * 6) % 2 === 0
+      if (caught) {
+        person('m', 78, { face: t > 10.3 ? 1 : -1, arms: [[-2, 5], [2, 5]], y: hop(t, 10, 0.4, 3) })
+        bang(78, 25 + Math.round(hop(t, 10, 0.4, 3)))
+      } else {
+        const hand = [3, chopUp ? 1 : -2]
+        person('m', 78, { face: -1, blink: blinks(1, 3.7), arms: [HANG[0], hand] })
+        line(72, 14 + hand[1] - 1, 72, 14 + hand[1] - 3, SMALL, 'k')
+      }
+    },
+  },
+  {
+    id: 'running', name: 'Running together', dur: 12.5,
+    text: 'The two of them run across. The goat overtakes, turns round, and they chase it back.',
+    draw(t) {
+      goatActor(track(t, [[1.6, -24], [4.6, 134], [6.6, 134], [10.2, -28]]))
+      actor('m', track(t, [[0.5, -8], [5.9, 136], [7.5, 136], [12, -8]]))
+      actor('j', track(t, [[0, -8], [5.2, 136], [7.2, 136], [11.6, -8]]))
+    },
+  },
+  {
+    id: 'walk', name: 'Walking the goat', dur: 18.5,
+    text: 'A stroll on a lead, until the goat stops and will not be moved. Then it changes its mind.',
+    draw(t) {
+      const g = track(t, [[0, -60], [9, 12], [13.5, 12], [16.6, 144]])
+      const bolted = t > 13.5
+      let j = track(t, [[0, -28], [9, 44], [9.5, 48]])
+      const tugging = between(t, 10, 13.5)
+      const dragged = bolted && g.x - 10 > 48
+      if (tugging) j = { x: 47 + (Math.sin(t * 6) > 0 ? 1 : 0), v: 0, f: -1 }
+      if (dragged) j = { x: g.x - 10, v: g.v, f: 1 }
+      const hand = dragged ? [j.x + 6, 12] : tugging ? [j.x - 6, 12] : [j.x - 5, 11]
+      const collar = [g.x + 18, 10]
+      const slack = bolted || tugging ? 0 : clamp((13 - (hand[0] - collar[0])) / 4) * 3
+      const n = Math.max(2, Math.round(Math.abs(hand[0] - collar[0])))
+      for (let i = 0; i <= n; i++) {
+        const u = i / n
+        put(collar[0] + (hand[0] - collar[0]) * u, collar[1] + (hand[1] - collar[1]) * u - slack * 4 * u * (1 - u), SMALL, 'e')
+      }
+      goatActor(g)
+      const m = track(t, [[0, -16], [9.6, 60.8], [15.2, 60.8], [18, 142]])
+      const watching = between(t, 10.2, 15.2)
+      actor('m', watching ? { ...m, f: -1 } : m, watching ? { y: hop(t, 14.4, 0.5, 4), arms: between(t, 12, 13.4) ? [[-2, -2], [2, -2]] : between(t, 14.4, 15.2) ? [[-2, 5], [2, 5]] : HANG } : {})
+      if (tugging) actor('j', j, { lean: -1, arms: [HANG[0], [3, -2]], legs: [[1, 0], [-1, 0]] })
+      else if (dragged) actor('j', j, { arms: [[-3, -2], [3, -2]] })
+      else actor('j', j, Math.abs(j.v) > 0 ? { arms: [[-2, -3], stride(j.x).arms[1]] } : { arms: [[-2, -3], HANG[1]] })
+    },
+  },
+  {
+    id: 'rain', name: 'Caught in the rain', dur: 18,
+    text: 'Two under one umbrella and a goat with none. It stops to shake itself dry, over them.',
+    draw(t) {
+      const pair = track(t, [[0, -26], [5.5, 38], [9.6, 38], [17.5, 142]])
+      const centre = Math.round(pair.x) + 5
+      for (let x = -8; x < COLS + 4; x++)
+        for (const k of [0, 1]) {
+          const y = mod(hash(x + k * 71) * 40 - t * 24, 36)
+          const sx = x + Math.round(y * 0.25)
+          if (Math.abs(sx - centre) <= 10 && y < 26) continue
+          put(sx, y, SMALL, 'e')
+        }
+      const g = track(t, [[0, -64], [6, 0], [10.6, 0], [17.8, 132]])
+      const shaking = between(t, 6.8, 8.6)
+      goatActor(shaking ? { ...g, x: g.x + (Math.floor(t * 16) % 2) } : g)
+      if (shaking)
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2, far = mod(t * 2.2 + k * 0.37, 1) * 13
+          put(g.x + 10 + Math.cos(a) * far, 9 + Math.sin(a) * far * 0.8, SMALL, 'k')
+        }
+      const looking = between(t, 6.5, 9.4)
+      const f = looking ? -1 : 1
+      const walking = Math.abs(pair.v) > 0 ? stride(pair.x) : {}
+      person('m', pair.x + 10, { ...walking, face: f, blink: blinks(1, 3.7), y: hop(t, 7.2, 0.4, 3), arms: looking ? [[-2, 4], [2, 4]] : walking.arms || HANG })
+      person('j', pair.x, { ...walking, face: f, blink: blinks(2.2, 4.3), arms: reach(f, 1, 2, 2) })
+      const bob = walking.bob || 0
+      for (let y = 16 + bob; y < 25 + bob; y++) put(centre, y, SMALL, 'k')
+      sprite(CANOPY, centre - 10, 29 + bob, 'k')
+    },
+  },
+  {
+    id: 'train', name: 'Waiting for the train', dur: 16.5,
+    text: 'Jaye checks the time, Meldee taps a foot. The train pulls in and all three ride away at the windows.',
+    draw(t) {
+      const arrive = 1 - Math.pow(1 - span(t, 3, 8), 3)
+      const leave = Math.pow(span(t, 11, 15.5), 3)
+      const tx = Math.round(130 - 145 * arrive - 170 * leave)
+      const ride = t > 11 ? tx + 15 : 0
+      for (let y = 0; y < 21; y++) put(112, y, SMALL, 'e')
+      for (let x = 107; x <= 117; x++) for (let y = 21; y <= 25; y++) if (x === 107 || x === 117 || y === 21 || y === 25) put(x, y, BIG, 'e')
+      goat(62 + ride, { blink: blinks(0, 3.1), y: hop(t, 8.3, 0.45, 3) })
+      const tap = t < 3 && Math.floor(t * 4) % 2 === 0
+      person('m', 48 + ride, { blink: blinks(1, 3.7), legs: [[0, 0], [tap ? 1 : 0, tap ? 1 : 0]], y: hop(t, 9, 0.45, 3) })
+      const watch = between(t, 1, 2.6)
+      person('j', 34 + ride, { blink: blinks(2.2, 4.3), arms: watch ? [HANG[0], [-1, -1]] : HANG, nod: watch ? -1 : 0, y: hop(t, 9.6, 0.45, 3) })
+      if (t < 3 || t > 15.6) return
+      for (let x = Math.max(-2, tx); x < Math.min(COLS + 2, tx + 154); x++) {
+        const along = mod(x - tx, 14)
+        const glass = along >= 2 && along <= 12
+        for (let y = 3; y <= 27; y++) {
+          if (glass && y >= 13 && y <= 24) continue
+          if (y === 3 || y === 27) put(x, y, BIG, 'k')
+          else if (y === 10) put(x, y, BIG, 'g')
+          else put(x, y, SMALL, 'k')
+        }
+        cells.delete(x * 1000); cells.delete(x * 1000 + 1)
+        if (mod(x - tx, 28) < 9 && mod(x - tx, 3) !== 0) { put(x, 0, BIG, 'k'); put(x, 1, BIG, 'k') }
+        put(x, 2, SMALL, 'k')
+      }
+    },
+  },
+  {
+    id: 'dancing', name: 'Dancing', dur: 12,
+    text: 'The two of them dance and swap sides. The goat hops on the beat.',
+    draw(t) {
+      const beat = t * 2
+      for (const [k, x] of [[0, 30], [1, 62], [2, 104]]) {
+        const rise = mod(t * 3 + k * 4, 11)
+        sprite(NOTE, x + Math.round(Math.sin(t * 1.5 + k * 2) * 2), 22 + rise, 'e')
+      }
+      goat(84, { face: -1, y: Math.abs(Math.sin(Math.PI * beat)) * 3, blink: blinks(0, 3.1) })
+      const swap = span(mod(beat, 12), 8, 10) - span(mod(beat, 12), 11, 12)
+      const dancer = (c, from, to, offset) => {
+        const x = from + (to - from) * swap
+        const b = Math.floor(beat + offset)
+        const spinning = mod(beat, 4) > 3.25
+        const face = spinning ? (Math.floor(beat * 8) % 2 ? 1 : -1) : to > x || (to === x && from > to) ? 1 : -1
+        const high = b % 2 === 0
+        person(c, x, {
+          face, blink: blinks(offset, 3.9), bob: mod(beat, 1) < 0.5 ? 1 : 0,
+          y: hop(mod(beat, 8), 7, 1, 4),
+          arms: spinning ? [[-2, 5], [2, 5]] : [[-2, high ? 4 : -3], [2, high ? -3 : 4]],
+          legs: [[high ? -1 : 0, 0], [high ? 0 : 1, 0]],
+        })
+      }
+      dancer('m', 50, 66, 0)
+      dancer('j', 66, 50, 1)
+    },
+  },
+  {
+    id: 'night', name: 'A quiet night', dur: 14,
+    text: 'Tea on a bench under the moon. The goat is asleep.',
+    draw(t) {
+      for (let k = 0; k < 18; k++) {
+        if (Math.sin(t * (0.6 + hash(k) * 1.4) + k) < -0.6) continue
+        put(4 + Math.floor(hash(k + 40) * 120), 17 + Math.floor(hash(k + 80) * 15), k % 5 === 0 ? BIG : SMALL, 'e')
+      }
+      sprite(MOON, 108, 31, 'g')
+      const fall = span(t, 9, 9.7)
+      if (fall > 0 && fall < 1) for (let k = 0; k < 5; k++) put(14 + fall * 44 - k * 2, 31 - fall * 9 + k * 0.4, k ? SMALL : BIG, 'g')
+      for (let x = 36; x <= 66; x++) { put(x, 4, BIG, 'e'); put(x, 10, SMALL, 'e') }
+      for (let y = 0; y < 10; y++) { put(37, y, SMALL, 'e'); put(65, y, SMALL, 'e') }
+      const sip = (start) => span(t, start, start + 0.5) - span(t, start + 1.6, start + 2.1)
+      const drinker = (c, x, f, start, offset) => {
+        const s = sip(start)
+        const hand = [1, -4 + Math.round(s * 6)]
+        person(c, x, { face: f, sit: true, blink: s > 0.5 || blinks(offset, 4.1), arms: [HANG[0], hand] })
+        const cx = x + f * 4, cy = 10 + hand[1]
+        for (const dx of [0, 1]) for (const dy of [0, 1]) put(cx + f * dx, cy + dy, BIG, 'k')
+        if (s === 0) steam(cx, cy + 2, 0.8)
+      }
+      drinker('j', 45, 1, 2, 2.2)
+      drinker('m', 57, -1, 7, 1)
+      goat(80, { lie: true, blink: true, y: mod(t, 3) < 1.5 ? 0 : 0 })
+      for (let k = 0; k < 3; k++) {
+        const p = mod(t * 0.35 + k / 3, 1)
+        if (p < 0.85) sprite(p < 0.5 ? ZED : ['#+', '+#'], 101 + p * 9, 15 + p * 11, 'e')
+      }
+    },
+  },
+  {
+    id: 'five', name: 'High five', dur: 9.5,
+    text: 'They run in from either side, jump and meet in the middle. The goat wants one too.',
+    draw(t) {
+      const g = track(t, [[4.4, -24], [7, 28]])
+      const jump = hop(t, 3.4, 0.8, 6)
+      const hold = t >= 3.4
+      const pat = between(t, 7.6, 9.2)
+      goatActor(g, { y: hop(t, 7.2, 0.4, 4) + hop(t, 7.7, 0.4, 4) + hop(t, 8.2, 0.4, 3) })
+      const j = track(t, [[0, -6], [3.4, 57]])
+      const m = track(t, [[0, 134], [3.4, 69]])
+      const up = [[-1, -5], [3, 6]]
+      actor('m', m, hold ? { y: jump, arms: between(t, 3.4, 4.6) ? up : pat ? [[-2, 5], [2, 5]] : HANG, legs: jump > 1 ? [[-1, 1], [1, 2]] : undefined, face: t > 7 ? -1 : -1 } : {})
+      actor('j', t > 6.6 ? { ...j, f: -1 } : j, hold ? { y: jump, arms: between(t, 3.4, 4.6) ? up : pat ? [HANG[0], [3, 1]] : HANG, legs: jump > 1 ? [[-1, 1], [1, 2]] : undefined } : {})
+      burst(63, 26, t, 3.8)
+      burst(48, 20, t, 7.9)
+    },
+  },
+]
+
+/* ---------- drawing ---------- */
+function setUp(canvas, width, height) {
+  const ratio = window.devicePixelRatio || 1
+  canvas.width = width * ratio; canvas.height = height * ratio
+  canvas.style.width = width + 'px'; canvas.style.aspectRatio = width + ' / ' + height
+  const ctx = canvas.getContext('2d')
+  ctx.scale(ratio, ratio)
+  return ctx
+}
+function show(ctx, width, height, dot, scene) {
+  cells.clear()
+  scene()
+  ctx.clearRect(0, 0, width, height)
+  const ground = height - dot * 1.6
+  const circle = (x, y, r) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2) }
+  ctx.fillStyle = COLOUR.l
+  ctx.beginPath()
+  for (let x = dot / 2; x < width; x += dot) circle(x, ground + dot * 0.6, dot * 0.15)
+  ctx.fill()
+  for (const c of Object.keys(COLOUR)) {
+    ctx.fillStyle = COLOUR[c]
+    ctx.beginPath()
+    for (const [x, y, r, colour] of cells.values()) if (colour === c) circle((x + 0.5) * dot, ground - (y + 0.5) * dot, r * dot)
+    ctx.fill()
+  }
+}
+
+const frozen = new URLSearchParams(location.search).get('t')
+const strips = []
+const list = document.getElementById('scenes')
+for (const scene of SCENES) {
+  const section = document.createElement('section')
+  section.innerHTML = `<div class="head"><h2>${scene.name}</h2><button type="button">Replay</button></div><p>${scene.text}</p><div class="card"><canvas role="img" aria-label="${scene.name}: ${scene.text}"></canvas></div>`
+  list.append(section)
+  const canvas = section.querySelector('canvas')
+  const strip = { canvas, ctx: setUp(canvas, W, H), scene, from: 0 }
+  section.querySelector('button').onclick = () => { strip.from = performance.now() / 1000 }
+  strips.push(strip)
+}
+const playlistCanvas = document.getElementById('playlist')
+const playlist = setUp(playlistCanvas, W, H)
+const TOTAL = SCENES.reduce((sum, s) => sum + s.dur, 0)
+const SHEET_DOT = 8.4, SHEET_H = 250
+const sheetCanvas = document.getElementById('sheet')
+const sheet = setUp(sheetCanvas, W, SHEET_H)
+const seen = (canvas) => { const r = canvas.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }
+
+function draw(seconds) {
+  NOW = seconds
+  if (seen(sheetCanvas))
+    show(sheet, W, SHEET_H, SHEET_DOT, () => {
+      person('m', 10, { blink: blinks(1, 3.7) })
+      person('j', 24, { blink: blinks(2.2, 4.3) })
+      goat(40, { blink: blinks(0, 3.1) })
+    })
+  if (seen(playlistCanvas)) {
+    let t = frozen === null ? mod(seconds, TOTAL) : 0
+    let playing = SCENES[0]
+    for (const scene of SCENES) { playing = scene; if (t < scene.dur) break; t -= scene.dur }
+    NOW = t
+    show(playlist, W, H, DOT, () => playing.draw(t))
+    document.getElementById('now').textContent = 'Now: ' + playing.name
+  }
+  for (const strip of strips) {
+    if (!seen(strip.canvas) && frozen === null) continue
+    const t = frozen === null ? mod(seconds - strip.from, strip.scene.dur) : Math.min(Number(frozen), strip.scene.dur - 0.01)
+    NOW = t
+    show(strip.ctx, W, H, DOT, () => strip.scene.draw(t))
+  }
+}
+if (frozen !== null) draw(Number(frozen))
+else {
+  let last = 0
+  const loop = (now) => {
+    if (now - last >= 1000 / 24) { last = now; draw(now / 1000) }
+    requestAnimationFrame(loop)
+  }
+  requestAnimationFrame(loop)
+}
+</script>
+</body></html>
