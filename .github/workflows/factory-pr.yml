@@ -1,0 +1,305 @@
+name: Factory pull request
+run-name: Factory ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref || format('factory/issue-{0}', inputs.issue) }}
+
+# Takes a factory pull request from "CI has finished" to merged, or to the owner. Each run does one step and stops:
+# what it pushes starts CI, and CI finishing starts the next run.
+#
+#   CI failed, only Looks      -> take CI's new pictures into the commit, unjudged
+#   CI failed, anything else   -> the builder has another go, twice at most
+#   CI passed, not reviewed    -> a separate model reviews it, then the same as below
+#   reviewed, changes needed   -> the builder has another go, twice at most
+#   reviewed, passed           -> merge it, or make it ready and ask the owner
+#
+# The first job works the step out from what GitHub says about the pull request now, never from the event alone.
+#
+# Why it is safe to hold the factory's token here: these events run this file as it is on main, or for a review as
+# it is with the pull request merged into main, and the factory's token can't change a workflow. Every job that
+# holds that token fetches main and runs only main's scripts. Nothing from a `factory/` branch is run outside the
+# builder's first job, which holds no token that can write.
+on:
+  # CI on a pull request has finished. `CI for guides` stands in for it when only guides changed.
+  workflow_run:
+    workflows: [CI, CI for guides]
+    types: [completed]
+  # The owner approved: the way to accept new pictures.
+  pull_request_review:
+    types: [submitted]
+  # From the hourly sweep, and from `factory-start.yml` when the owner lets a stopped one carry on.
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The number of an issue that has an open factory pull request
+        required: true
+        type: number
+
+permissions: {}
+
+# One run at a time for each pull request. The repository is in the name so that a fork's branch of the same name
+# is never in the same line.
+concurrency:
+  group: factory-pr-${{ github.event.workflow_run.head_repository.full_name || github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref || format('factory/issue-{0}', inputs.issue) }}
+  cancel-in-progress: false
+
+env:
+  FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
+
+jobs:
+  # What comes next? No model. It only reads, apart from counting a new go or telling the owner it is stuck.
+  plan:
+    name: Plan
+    # Never in a fork, and never for a fork's pull request: the branch must be one of ours, in this repository.
+    if: >-
+      ${{ !github.event.repository.fork && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'factory/issue-')) ||
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' &&
+      github.event.review.user.login == github.repository_owner &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'factory/issue-'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      step: ${{ steps.plan.outputs.step }}
+      issue: ${{ steps.plan.outputs.issue }}
+      pr: ${{ steps.plan.outputs.pr }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - &scripts
+        name: Fetch the factory's scripts from main
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - &check-app
+        name: Check the factory is set up
+        env:
+          APP_ID: ${{ vars.FACTORY_APP_ID }}
+          HAS_APP_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY != '' }}
+        run: bash .github/factory/setup.sh app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-statuses: read
+          permission-actions: read
+      - name: Work out the next step
+        id: plan
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref || format('factory/issue-{0}', inputs.issue) }}
+          EVENT: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+        run: bash .github/factory/plan.sh
+
+  # Only Looks failed: take the pictures CI drew. A plain script with the factory's token. It copies pictures and
+  # runs nothing. If no picture differs, Looks failed for another reason and the builder gets it.
+  pictures:
+    name: Take CI's pictures
+    needs: plan
+    if: ${{ needs.plan.outputs.step == 'pictures' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      next: ${{ steps.pictures.outputs.next }}
+    steps:
+      - &main
+        name: Fetch main, with its history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-actions: read
+      - name: Add them to the commit
+        id: pictures
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: bash .github/factory/pictures.sh
+
+  # A different, stronger model that was not there for the build. It gets a folder holding the owner's words, the
+  # change, and main's rules and mockups, and can only read and search it. It runs no project code, and this job
+  # holds the model's key and a token that can only read. Its verdict leaves as data for the next job to post.
+  review:
+    name: Review
+    needs: plan
+    if: ${{ needs.plan.outputs.step == 'review' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      verdict: ${{ steps.model.outputs.structured_output }}
+      cost: ${{ steps.cost.outputs.cost }}
+    steps:
+      - *main
+      - name: Check the factory is set up
+        env:
+          HAS_MODEL_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: bash .github/factory/setup.sh model
+      - name: Lay out what the reviewer may see
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: bash .github/factory/prepare-review.sh
+      - name: Ask the model
+        id: model
+        uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          CLAUDE_WORKING_DIR: ${{ runner.temp }}/review
+        with:
+          prompt_file: ${{ runner.temp }}/review/prompt.md
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --model claude-opus-5-6
+            --max-turns 60
+            --max-budget-usd 4
+            --permission-mode dontAsk
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,mcp__*"
+            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"},"rule":{"type":"string"}},"required":["file","problem"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"string"}}},"required":["pass","summary","findings","notes"],"additionalProperties":false}'
+      - name: Read what it cost
+        id: cost
+        if: ${{ !cancelled() }}
+        env:
+          FILE: ${{ steps.model.outputs.execution_file }}
+        run: bash .github/factory/cost.sh
+
+  # Posts the verdict as a comment and as the `Factory review` status. A plain script, not the model.
+  verdict:
+    name: Post the review
+    needs: [plan, review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      next: ${{ steps.verdict.outputs.next }}
+    steps:
+      - *scripts
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-statuses: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Post it
+        id: verdict
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          VERDICT: ${{ needs.review.outputs.verdict }}
+          COST: ${{ needs.review.outputs.cost }}
+        run: bash .github/factory/verdict.sh
+
+  # Another go by the builder, for a failed check or a review that asked for changes. The job that sent it here
+  # has already counted the go, and stops at two.
+  fix:
+    name: Put it right
+    needs: [plan, pictures, verdict]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.step == 'fix' ||
+      needs.pictures.outputs.next == 'fix' || needs.verdict.outputs.next == 'fix') }}
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/factory-build.yml
+    with:
+      issue: ${{ needs.plan.outputs.issue }}
+      mode: fix
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+  # The only job that can merge. A plain script that checks everything again for itself: see `merge.sh`.
+  # Without `auto` on the issue it makes the pull request ready and asks for the owner's review, nothing more.
+  # With `auto` it squash-merges, unless a picture changed: then it merges only once the owner has approved.
+  merge:
+    name: Merge or hand over
+    needs: [plan, verdict]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.step == 'merge' || needs.verdict.outputs.next == 'merge') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *scripts
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
+          permission-statuses: read
+      - name: Merge it, or ask the owner
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: bash .github/factory/merge.sh
+
+  # A job that failed or ran out of time or turns: label the issue and tell the owner, so nothing waits unseen.
+  stopped:
+    name: Stopped
+    needs: [plan, pictures, review, verdict, fix, merge]
+    if: ${{ always() && needs.plan.outputs.issue != '' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *scripts
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Tell the owner
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+          WHY: A step failed, was stopped, or ran out of time or turns.
+        run: bash .github/factory/stop.sh

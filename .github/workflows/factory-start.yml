@@ -1,0 +1,211 @@
+name: Factory start
+run-name: Factory start factory/issue-${{ github.event.issue.number || inputs.issue }}
+
+# The owner puts the `factory` label on an issue: a model checks that it is clear and small, then another builds it
+# and opens a draft pull request. `factory-pr.yml` takes it from there. CLAUDE.md has the short version.
+#
+# The repository is public, so anyone can open an issue or comment on one. Three things keep that out:
+# - Only the owner's own click on the label starts anything.
+# - The models are given only what the owner wrote, in a file. `.github/factory/issue-text.sh` picks it out.
+# - Nothing a person wrote is ever put into a script or an instruction here: it travels in files and `env`.
+# The prompts and scripts are in `.github/factory/`, and always run from main's copy.
+on:
+  issues:
+    types: [labeled, unlabeled]
+  # The hourly sweep uses this for an issue that had to wait. Only someone who can write here can.
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The number of an issue that the owner has put the factory label on
+        required: true
+        type: number
+
+permissions: {}
+
+# One issue is built at a time. GitHub keeps only the newest run that is waiting for its turn, so an issue that
+# loses its place is started by the sweep. Anything but the two clicks the gate acts on gets a group of its own, so
+# it can't push one out. That includes the factory putting `needs-human` on.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'factory') || (github.event.action == 'unlabeled' && github.event.label.name == 'needs-human')) && 'factory-start' || format('factory-start-nothing-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
+
+jobs:
+  # May this issue start now? No model, and nothing from the issue but its number and labels.
+  gate:
+    name: Gate
+    # Never in a fork. `factory` starts it, and taking `needs-human` off carries on: both only by the owner.
+    if: >-
+      ${{ !github.event.repository.fork && (github.event_name == 'workflow_dispatch' || (
+      github.event.sender.login == github.repository_owner && (
+      (github.event.action == 'labeled' && github.event.label.name == 'factory') ||
+      (github.event.action == 'unlabeled' && github.event.label.name == 'needs-human' && contains(github.event.issue.labels.*.name, 'factory'))))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To hand an issue that already has its pull request to `factory-pr.yml`.
+      actions: write
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+      issue: ${{ steps.gate.outputs.issue }}
+    steps:
+      - &scripts
+        name: Fetch the factory's scripts from main
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - &check-app
+        name: Check the factory is set up
+        env:
+          APP_ID: ${{ vars.FACTORY_APP_ID }}
+          HAS_APP_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY != '' }}
+          HAS_MODEL_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: bash .github/factory/setup.sh app model
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Decide
+        id: gate
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DISPATCH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          ACTION: ${{ github.event.action }}
+          EVENT: ${{ github.event_name }}
+        run: bash .github/factory/gate.sh
+
+  # Is it clear and small, and free of what the factory leaves to a person? It reads the code and runs none of it.
+  # It holds the model's key and a token that can only read.
+  triage:
+    name: Triage
+    needs: gate
+    if: ${{ needs.gate.outputs.go == 'triage' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      verdict: ${{ steps.model.outputs.structured_output }}
+      cost: ${{ steps.cost.outputs.cost }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Gather the owner's words
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/factory"
+          bash .github/factory/issue-text.sh "$ISSUE" "$RUNNER_TEMP/factory/issue.md"
+          {
+            cat .github/factory/triage.md
+            printf "\n## This run\n\nThe issue is number %s. The owner's words are in \`%s\`.\n" "$ISSUE" "$RUNNER_TEMP/factory/issue.md"
+          } > "$RUNNER_TEMP/factory/prompt.md"
+      - name: Ask the model
+        id: model
+        uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          prompt_file: ${{ runner.temp }}/factory/prompt.md
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # It can read and search, and nothing else: anything not allowed here is refused, not asked about.
+          claude_args: |
+            --model claude-haiku-5-5
+            --max-turns 25
+            --max-budget-usd 0.50
+            --permission-mode dontAsk
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,mcp__*"
+            --add-dir ${{ runner.temp }}/factory
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["build","ask","stop"]},"message":{"type":"string"}},"required":["decision","message"],"additionalProperties":false}'
+      - name: Read what it cost
+        id: cost
+        if: ${{ !cancelled() }}
+        env:
+          FILE: ${{ steps.model.outputs.execution_file }}
+        run: bash .github/factory/cost.sh
+
+  # Tells the owner what triage said. A plain script with the factory's token: no model, and no project code.
+  triage-result:
+    name: Triage result
+    needs: [gate, triage]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.result.outputs.build }}
+    steps:
+      - *scripts
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: read
+      - name: Answer on the issue
+        id: result
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          VERDICT: ${{ needs.triage.outputs.verdict }}
+          COST: ${{ needs.triage.outputs.cost }}
+        run: bash .github/factory/triage-result.sh
+
+  build:
+    name: Build
+    needs: [gate, triage-result]
+    if: ${{ needs.triage-result.outputs.build == 'true' }}
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/factory-build.yml
+    with:
+      issue: ${{ needs.gate.outputs.issue }}
+      mode: build
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+  # A job that failed or ran out of time or turns: label the issue and tell the owner, so nothing waits unseen.
+  stopped:
+    name: Stopped
+    needs: [gate, triage, triage-result, build]
+    if: ${{ always() && needs.gate.outputs.issue != '' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *scripts
+      - *check-app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Tell the owner
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ needs.gate.outputs.issue }}
+          WHY: A step failed, was stopped, or ran out of time or turns before the pull request was ready.
+        run: bash .github/factory/stop.sh

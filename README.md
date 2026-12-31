@@ -31,7 +31,7 @@ The other commands, and how the code is laid out, are in [CLAUDE.md](CLAUDE.md).
 
 4. Once the checks pass, choose **Squash and merge** on GitHub. The pull request's title and description become the commit message on `main`, so write the title to the [commit rules](.claude/rules/commits.md).
 
-A change to guides or mockups only starts no checks, so there are none to wait for.
+A change to guides or mockups only gets four stand-in checks from `ci-guides.yml`, which pass at once.
 
 ### Stacked pull requests
 
@@ -97,6 +97,51 @@ A pull request that changes what a video can show is recorded too, and gets a co
 Setting it up is done once. In Cloudflare, open **Workers & Pages → home-hub-tutorials → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses. The GitHub secrets are the same two as Storybook's.
 
 Until the sign-in is there, CI refuses to publish: only a blank page goes up, and the Tutorials link check fails.
+
+## The factory
+
+Put the `factory` label on an issue and GitHub builds it, reviews it and opens a pull request, with nobody watching. Add `auto` as well and it merges the pull request itself, which publishes the app. [CLAUDE.md](CLAUDE.md) says what it does and what it stops for. The workflows are `.github/workflows/factory-*.yml`, and their prompts and scripts are in `.github/factory/`.
+
+It tells you things the way GitHub always does: it asks for your review when a pull request is ready, and mentions you when it stops. Turn on notifications in the GitHub phone app to get both away from your desk.
+
+Setting it up is done once:
+
+1. Make a GitHub App for the factory, and install it on this repository only. It is what pushes, comments and merges. GitHub starts no checks for a push made with a workflow's own token, and starts them for an App's. Give it these repository permissions and no others:
+   - Read and write: **Contents**, **Pull requests**, **Issues**, **Commit statuses**.
+   - Read only: **Checks**, **Actions**, **Metadata**.
+   - Not **Workflows**. Without it GitHub refuses any push of the factory's that changes a workflow.
+2. Save the App's ID and its name as it appears in its address, and a private key made on the App's page:
+
+   ```sh
+   gh variable set FACTORY_APP_ID
+   gh variable set FACTORY_APP_SLUG
+   gh secret set FACTORY_APP_PRIVATE_KEY < the-key-file.pem
+   ```
+
+3. Save a token for your Claude subscription. `claude setup-token` makes one. The factory then uses the same allowance as your own Claude Code, so a busy day here leaves less for you, and the factory waits when it runs out.
+
+   ```sh
+   claude setup-token
+   gh secret set CLAUDE_CODE_OAUTH_TOKEN
+   ```
+
+4. Make the three labels:
+
+   ```sh
+   gh label create factory --description "Start the factory on this issue"
+   gh label create auto --description "The factory may merge this itself"
+   gh label create needs-human --description "The factory stopped and is waiting for a person"
+   ```
+
+5. In the ruleset for `main`, require the status checks `Build`, `Flows`, `Looks` and `Coverage`. Then GitHub itself refuses to merge while one is failing, whoever asks. A change to guides only still gets them, from `ci-guides.yml`.
+
+Until the first three are there, every factory job fails at once and says what is missing.
+
+Three things to know:
+
+- Nobody but the repository's owner can start it, and it reads nobody else's words. The repository is public, so issues and comments from other people are never shown to a model.
+- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. The most a day can use is five builds, each with two more goes and a review of each.
+- To stop it, take the `factory` label off the issue. To stop everything, turn off the three Factory workflows under **Actions**.
 
 ## How `main` is protected
 

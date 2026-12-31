@@ -1,0 +1,39 @@
+name: Factory sweep
+
+# Every hour, looks for factory issues that nothing is working on: one that waited its turn, or one whose run was
+# lost. It starts the right workflow for each again, and that workflow decides what to do or tells the owner it is
+# stuck. Plain `gh`, no model, and only this run's own token, which can start a workflow and otherwise only read.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: factory-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Sweep
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      # To start the other two workflows.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - name: Start what is stuck
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
+        run: bash .github/factory/sweep.sh
