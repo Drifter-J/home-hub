@@ -51,9 +51,9 @@ describe('a row of the list', () => {
     expect(entryWords(expense, 'jaye')).toEqual({
       payer: 'jaye',
       title: 'Groceries',
-      detail: 'Jaye paid · Mon 28',
+      detail: 'Jay paid · Mon 28',
       amount: '£64.20',
-      share: 'Meldee owes £32.10',
+      share: 'Mel owes £32.10',
     })
     expect(entryWords(expense, 'meldee').share).toBe('You owe £32.10')
   })

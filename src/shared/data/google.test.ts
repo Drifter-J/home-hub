@@ -27,8 +27,8 @@ describe('the notice about Google Calendar', () => {
 describe('choosing calendars', () => {
   const list = parseCalendars({
     calendars: [
-      { id: 'a', name: 'Meldee', writable: true },
-      { id: 'b', name: 'Jaye', writable: true },
+      { id: 'a', name: 'Mel', writable: true },
+      { id: 'b', name: 'Jay', writable: true },
       { id: 'c', name: 'Work', writable: false },
       { damaged: true },
     ],

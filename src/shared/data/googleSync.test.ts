@@ -87,7 +87,7 @@ describe('asking for things', () => {
 
   it('lists, chooses and disconnects, and says when that failed', async () => {
     const { store } = await open()
-    server.google = () => ({ calendars: [{ id: 'm', name: 'Meldee', writable: true }], chosen: {} })
+    server.google = () => ({ calendars: [{ id: 'm', name: 'Mel', writable: true }], chosen: {} })
     expect((await store.googleCalendars())?.calendars).toHaveLength(1)
     const picked = { meldee: 'm', jaye: 'j' }
     expect(await store.chooseCalendars(picked)).toBe(true)

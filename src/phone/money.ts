@@ -7,7 +7,7 @@ import { otherPerson, ownerName, type Person } from '@/shared/people'
 
 export type Split = 'equal' | 'full' | 'amounts'
 
-/** "Meldee owes you £19.20", from the point of view of the person holding the phone. */
+/** "Mel owes you £19.20", from the point of view of the person holding the phone. */
 export function owes(pence: number, me: Person, currency: Currency = 'GBP'): string {
   const other = ownerName[otherPerson(me)]
   if (pence === 0) return 'Nothing owed'
@@ -71,7 +71,7 @@ export interface EntryWords {
   /** Whose money it was: their colour and initial go in the row's circle. */
   payer: Person
   title: string
-  /** "Jaye paid · Mon 28". The month is the heading the row sits under. */
+  /** "Jay paid · Mon 28". The month is the heading the row sits under. */
   detail: string
   amount: string
   /** Who owes what for it, under the amount. A payment has none: its amount is the whole story. */

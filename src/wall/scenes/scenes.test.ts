@@ -53,7 +53,7 @@ describe('the stories', () => {
     expect(lead(4)).toBeGreaterThan(0)
   })
 
-  it('walking the goat: it stands its ground, then pulls Jaye along behind it', () => {
+  it('walking the goat: it stands its ground, then pulls Jay along behind it', () => {
     const goatAt = (t: number) => Math.min(...columns(ofInk(play('walk', t), 'goat')))
     expect(goatAt(10)).toBe(goatAt(13))
     const dots = play('walk', 15.5)

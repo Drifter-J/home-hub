@@ -14,8 +14,8 @@ const CONNECTED = { ...OFF, connected: true }
 const WORKING = { ...CONNECTED, ready: true, synced_at: new Date().toISOString() }
 const LIST = {
   calendars: [
-    { id: 'm', name: 'Meldee', writable: true },
-    { id: 'j', name: 'Jaye', writable: true },
+    { id: 'm', name: 'Mel', writable: true },
+    { id: 'j', name: 'Jay', writable: true },
   ],
   chosen: { meldee: 'm', jaye: 'j' },
 }
@@ -94,13 +94,13 @@ describe('choosing calendars', () => {
   })
   it('explains what to share when a calendar is missing or view-only', async () => {
     await open(CONNECTED)
-    server.google = () => ({ calendars: [{ id: 'm', name: 'Meldee', writable: false }], chosen: {} })
+    server.google = () => ({ calendars: [{ id: 'm', name: 'Mel', writable: false }], chosen: {} })
     await press('Choose calendars')
     expect(says(/needs both calendars/)).toBe(true)
     expect(says(/Make changes to events/)).toBe(true)
-    fireEvent.click(screen.getByRole('combobox', { name: 'Meldee’s calendar' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Mel’s calendar' }))
     await settle()
-    const viewOnly = screen.getByRole('option', { name: 'Meldee (view only)' })
+    const viewOnly = screen.getByRole('option', { name: 'Mel (view only)' })
     expect(viewOnly.getAttribute('aria-disabled')).toBe('true')
   })
   it('stays open if the choice can’t be saved', async () => {
@@ -148,7 +148,7 @@ it('says who gets the invitation', async () => {
   await open(WORKING, 'calendar')
   await press('Add a plan')
   await press('Both')
-  expect(says(/^Meldee gets a Google invitation/)).toBe(true)
+  expect(says(/^Mel gets a Google invitation/)).toBe(true)
 })
 
 it('tells you on Home when Google has signed the hub out', async () => {

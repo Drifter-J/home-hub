@@ -44,7 +44,7 @@ describe('the week strip', () => {
   })
   it('says the dots in words, naming each person once', () => {
     expect(dotsText({ count: 1, dots: dots('both') })).toBe('1 plan: Both')
-    expect(dotsText({ count: 4, dots: dots('jaye', 'meldee', 'jaye') })).toBe('4 plans: Jaye, Meldee')
+    expect(dotsText({ count: 4, dots: dots('jaye', 'meldee', 'jaye') })).toBe('4 plans: Jay, Mel')
   })
 })
 
@@ -67,11 +67,11 @@ describe('the day’s timeline', () => {
     expect(onTimeline([timed(1425, 1439)])[0]).toMatchObject({ start: 23.5, end: 24 }))
 
   it('writes the times and whose plan it is', () => {
-    expect(blockText(timed(840, 900), false)).toBe('14:00 to 15:00 · Meldee')
+    expect(blockText(timed(840, 900), false)).toBe('14:00 to 15:00 · Mel')
     expect(blockText(timed(1320, 1440, { owner: 'both' }), false)).toBe('22:00 to 00:00 · Both')
   })
   it('says tentative in words', () =>
-    expect(blockText(timed(720, 840, { tentative: true }), false)).toBe('12:00 to 14:00 · Meldee · tentative'))
+    expect(blockText(timed(720, 840, { tentative: true }), false)).toBe('12:00 to 14:00 · Mel · tentative'))
   it('keeps to the times beside a clashing plan, and still says tentative', () => {
     expect(blockText(timed(720, 840), true)).toBe('12:00 to 14:00')
     expect(blockText(timed(720, 840, { tentative: true }), true)).toBe('12:00 · tentative')

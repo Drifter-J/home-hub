@@ -29,7 +29,7 @@ export function rain(s: Stage) {
     }
   } else goatActor(s, goat)
 
-  /* They turn to look at the goat, and Jaye changes hands to keep the umbrella over them both. */
+  /* They turn to look at the goat, and Jay changes hands to keep the umbrella over them both. */
   const looking = between(t, 6.5, 9.4)
   const face = looking ? -1 : 1
   const step = pair.v === 0 ? { arms: HANG, bob: 0 } : stride(pair.x, false)

@@ -5,7 +5,7 @@ const TRAIN_LENGTH = 154
 /** One window and the wall beside it. The three of them stand this far apart, so each is at a window. */
 const BAY = 14
 
-/** Jaye checks the time, Meldee taps a foot. The train pulls in and all three ride away at the windows. */
+/** Jay checks the time, Mel taps a foot. The train pulls in and all three ride away at the windows. */
 export function train(s: Stage) {
   const { t } = s
   const arrived = 1 - (1 - span(t, 3, 8)) ** 3

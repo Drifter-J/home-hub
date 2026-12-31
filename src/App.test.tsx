@@ -102,7 +102,7 @@ describe('the first time an account is used', () => {
     expect(screen.getByRole('img', { name: 'Home hub' })).toBeTruthy()
     expect(screen.getByText(EMAIL)).toBeTruthy()
     server.rows.members = { role: 'jaye' }
-    await press('Yes, I’m Jaye')
+    await press('Yes, I’m Jay')
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
 
@@ -120,14 +120,14 @@ describe('the first time an account is used', () => {
   ])('explains a refusal (%s)', async (code, message) => {
     await open('/', { allowed: 'jaye' })
     server.claim = () => Promise.resolve({ error: { code } })
-    await press('Yes, I’m Jaye')
+    await press('Yes, I’m Jay')
     expect(screen.getByRole('alert').textContent).toBe(message)
   })
 
   it('says so when setup fails outright', async () => {
     await open('/', { allowed: 'jaye' })
     server.claim = () => Promise.reject(new Error('Load failed'))
-    await press('Yes, I’m Jaye')
+    await press('Yes, I’m Jay')
     expect(screen.getByRole('alert').textContent).toBe('Something went wrong. Try again.')
   })
 
@@ -175,8 +175,8 @@ describe('Settings with an account', () => {
 
   it('says everything is shared, and signs out', async () => {
     await open('/#/more', { role: 'jaye' })
-    expect(screen.getByRole('region', { name: 'Account' }).textContent).toContain('JayeSigned in on this phone')
-    expect(screen.getByText('Shared with Meldee’s phone and the wall.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Account' }).textContent).toContain('JaySigned in on this phone')
+    expect(screen.getByText('Shared with Mel’s phone and the wall.')).toBeTruthy()
     await press('Sign out')
     expect(heading()).toBe('Home hub')
   })

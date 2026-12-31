@@ -56,7 +56,7 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
     await pickTime(time, '15:45', 'Ends')
     await save.click()
     await expect(page.getByText('Plan saved')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Dentist\s*15:00 to 15:45 · Jaye$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Dentist\s*15:00 to 15:45 · Jay$/ })).toBeVisible()
   })
 
   await step(
@@ -67,10 +67,8 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
       await pickDate(page.getByRole('button', { name: /^Date, / }), '2027-01-15')
       await save.click()
       await expect(page.getByRole('button', { name: 'Recycling' })).toBeHidden()
-      await expect(page.getByRole('button', { name: 'Thursday 14 January' })).toHaveAccessibleDescription(
-        '1 plan: Jaye',
-      )
-      await expect(page.getByRole('button', { name: 'Friday 15 January' })).toHaveAccessibleDescription('1 plan: Jaye')
+      await expect(page.getByRole('button', { name: 'Thursday 14 January' })).toHaveAccessibleDescription('1 plan: Jay')
+      await expect(page.getByRole('button', { name: 'Friday 15 January' })).toHaveAccessibleDescription('1 plan: Jay')
       await page.getByRole('button', { name: 'Friday 15 January' }).click()
       await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
     },

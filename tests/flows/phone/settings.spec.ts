@@ -137,8 +137,8 @@ test('set the wall’s times by hand', async ({ page, step }) => {
 test('hand the phone to the other person', async ({ page }) => {
   await openPhoneWith(page, {}, '/#/more')
   const who = page.getByRole('group', { name: 'Who is using this phone' })
-  await who.getByRole('button', { name: 'Meldee' }).click()
-  await expect(who.getByRole('button', { name: 'Meldee' })).toHaveAttribute('aria-pressed', 'true')
+  await who.getByRole('button', { name: 'Mel' }).click()
+  await expect(who.getByRole('button', { name: 'Mel' })).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
-  await expect(who.getByRole('button', { name: 'Meldee' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(who.getByRole('button', { name: 'Mel' })).toHaveAttribute('aria-pressed', 'true')
 })

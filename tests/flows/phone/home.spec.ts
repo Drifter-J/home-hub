@@ -27,7 +27,7 @@ test('Home opens Settings from your initial', async ({ page, step }) => {
   await openPhone(page)
 
   await step('Your initial', 'The round button at the top shows who is using this phone. Tap it.', async () => {
-    await page.getByRole('link', { name: 'Signed in as Jaye, open Settings' }).click()
+    await page.getByRole('link', { name: 'Signed in as Jay, open Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   })
 })
@@ -133,7 +133,7 @@ test('Home shows what is left of today', async ({ page, step }) => {
 
   await step('To-dos', 'The most overdue is first, and says how late it is.', async () => {
     const due = page.getByRole('region', { name: 'Due today' }).getByRole('listitem')
-    await expect(due).toHaveText(['Post the parcelJaye2 days late', 'Water the plantsJayeToday'])
+    await expect(due).toHaveText(['Post the parcelJay2 days late', 'Water the plantsJayToday'])
   })
 })
 
