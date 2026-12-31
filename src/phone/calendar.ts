@@ -37,7 +37,7 @@ export function dotsByDay(plans: Plan[]): Map<IsoDate, DayDots> {
   return days
 }
 
-/** The dots in words, for anyone who can't see their colours: "3 plans: Jaye, Both". */
+/** The dots in words, for anyone who can't see their colours: "3 plans: Jay, Both". */
 export const dotsText = ({ count, dots }: DayDots) =>
   `${planCount(count)}: ${[...new Set(dots.map((dot) => dot.owner))].map((owner) => ownerName[owner]).join(', ')}`
 

@@ -15,7 +15,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   await phone.setViewportSize({ width: 390, height: 844 })
   const tabs = phone.getByRole('navigation', { name: 'Main' })
   const save = phone.getByRole('button', { name: 'Save' })
-  const addTodo = async (list: 'Shopping' | 'Meldee' | 'Jaye', title: string, due?: string) => {
+  const addTodo = async (list: 'Shopping' | 'Mel' | 'Jay', title: string, due?: string) => {
     await tabs.getByRole('link', { name: 'To-dos' }).click()
     await phone.getByRole('button', { name: 'Add to a list' }).click()
     const sheet = phone.getByRole('dialog', { name: 'Add' })
@@ -53,8 +53,8 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
 
   await step('To-dos arrive', 'A to-do added on a phone shows on the wall by itself.', async () => {
     await openPhone(phone)
-    await addTodo('Jaye', 'Clean the bathroom', '2027-01-14')
-    await addTodo('Meldee', 'Fix shelf')
+    await addTodo('Jay', 'Clean the bathroom', '2027-01-14')
+    await addTodo('Mel', 'Fix shelf')
     for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo('Shopping', item)
     await expect(todos).toContainText('Clean the bathroom')
     await expect(todos).toContainText('Fix shelf')
@@ -88,7 +88,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     }
     await expect(phone.getByRole('main')).toContainText('£45.20')
     /* One more to-do, so the wall is known to have heard from the phone after the money went in. */
-    await addTodo('Meldee', 'Water the plants')
+    await addTodo('Mel', 'Water the plants')
     await expect(todos).toContainText('Water the plants')
     await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
   })
@@ -143,7 +143,7 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
 
   const todos = page.getByRole('region', { name: 'To-dos' })
   await expect(todos.getByText('2 days late')).toBeVisible()
-  /* Five for Jaye: three are listed. */
+  /* Five for Jay: three are listed. */
   await expect(todos.getByText('+2 more')).toBeVisible()
   await expect(todos.getByText('Eggs', { exact: true })).toBeVisible()
   /* Finished today, so it stays, crossed out. */
@@ -156,7 +156,7 @@ test('the dotted scenes play through 2027, or stand still for someone who asked 
 }) => {
   await context.clock.install({ time: NOW })
   await serveLive(context, 'working', NOW)
-  const scenes = page.getByRole('img', { name: 'Meldee, Jaye and a goat, made of dots' })
+  const scenes = page.getByRole('img', { name: 'Mel, Jay and a goat, made of dots' })
   const picture = () => scenes.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())
 
   await page.goto('/wall?on=always&rotate=0')

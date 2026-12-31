@@ -19,7 +19,7 @@ const COLOUR: Record<Ink, string> = {
   quiet: '--ink-quiet',
 }
 
-/** Meldee, Jaye and the goat in short scenes made of dots, one after another. */
+/** Mel, Jay and the goat in short scenes made of dots, one after another. */
 export function DottedScenes({ raining, night }: Outside) {
   const ref = useRef<HTMLCanvasElement>(null)
   /* Read when a scene ends, so a change in the weather picks the next scene without cutting this one short. */

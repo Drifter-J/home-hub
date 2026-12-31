@@ -16,8 +16,8 @@ export const ownerColour: Record<Owner, string> = {
 }
 
 export const ownerName: Record<Owner, string> = {
-  meldee: 'Meldee',
-  jaye: 'Jaye',
+  meldee: 'Mel',
+  jaye: 'Jay',
   both: 'Both',
 }
 

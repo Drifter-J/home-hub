@@ -5,7 +5,7 @@ test('asks who is using the phone, then opens Home', { tag: '@tutorial' }, async
     await page.goto('/')
     await expect(page.getByRole('img', { name: 'Home hub' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Who is using this phone?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Jaye' }).click()
+    await page.getByRole('button', { name: 'Jay' }).click()
   })
 
   await step('Home', 'Home opens, with today at a glance.', async () => {

@@ -157,10 +157,12 @@ export const test = base.extend<Flow>({
 /** Today as the app stores it, such as `2027-01-14`, by the home's clock. */
 export const isoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London' }).format(new Date())
 
-export type Person = 'Meldee' | 'Jaye'
+/** What the app calls each person on screen, and how it stores them. */
+const storedAs = { Mel: 'meldee', Jay: 'jaye' } as const
+export type Person = keyof typeof storedAs
 
 /** Opens the app the way a phone does the first time: it asks who is using it, then shows Home. */
-export async function openPhone(page: Page, as: Person = 'Jaye') {
+export async function openPhone(page: Page, as: Person = 'Jay') {
   await page.goto('/')
   await page.getByRole('button', { name: as }).click()
 }
@@ -169,7 +171,7 @@ export async function openPhone(page: Page, as: Person = 'Jaye') {
  * Opens the phone app with things already in it, as `src/shared/data/types.ts` describes them. For flows about
  * what a full day looks like, where adding everything by hand would hide what is being shown.
  */
-export async function openPhoneWith(page: Page, saved: object, path = '/', as: Person = 'Jaye') {
+export async function openPhoneWith(page: Page, saved: object, path = '/', as: Person = 'Jay') {
   await page.addInitScript(
     ([data, me]) => {
       /* Only the first time, so that a reload keeps what the flow has changed since. */
@@ -177,7 +179,7 @@ export async function openPhoneWith(page: Page, saved: object, path = '/', as: P
       localStorage.setItem('hub-me', me)
       localStorage.setItem('hub-data-v1', data)
     },
-    [JSON.stringify(saved), as.toLowerCase()] as const,
+    [JSON.stringify(saved), storedAs[as]] as const,
   )
   await page.goto(path)
 }

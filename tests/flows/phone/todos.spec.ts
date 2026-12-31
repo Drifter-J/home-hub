@@ -27,7 +27,7 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
       await tabs.getByRole('link', { name: 'To-dos' }).click()
       await expect(summary('Nothing to do or buy')).toBeVisible()
       await add.click()
-      await expect(lists.getByRole('button', { name: 'Jaye' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(lists.getByRole('button', { name: 'Jay' })).toHaveAttribute('aria-pressed', 'true')
       await expect(sheet.getByRole('button', { name: 'Add to-do' })).toBeDisabled()
       await write(todo, 'Fix shelf')
       await sheet.getByRole('button', { name: 'Add to-do' }).click()
@@ -37,7 +37,7 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
       await todo.press('Enter')
 
       /* The one with a date comes first. */
-      await expect(list('Jaye').getByRole('listitem')).toHaveText(['Clean the bathroomToday', 'Fix shelf'])
+      await expect(list('Jay').getByRole('listitem')).toHaveText(['Clean the bathroomToday', 'Fix shelf'])
       await expect(summary('2 to do · 1 due today')).toBeVisible()
     },
   )
@@ -59,10 +59,10 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
   await step('One page', 'Shopping comes first, then a list each. Each one counts what is left on it.', async () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
       'Shopping · 3',
-      'Meldee · 0',
-      'Jaye · 2',
+      'Mel · 0',
+      'Jay · 2',
     ])
-    await expect(list('Meldee')).toContainText('Nothing to do')
+    await expect(list('Mel')).toContainText('Nothing to do')
     await expectFitsPhone(page)
   })
 
@@ -77,10 +77,10 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
 
   await step('Hand one over', 'Tap a to-do to change it, or move it to another list.', async () => {
     await page.getByRole('button', { name: 'Fix shelf', exact: true }).click()
-    await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Meldee' }).click()
+    await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Mel' }).click()
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(list('Meldee').getByRole('listitem')).toHaveText(['Fix shelf'])
-    await expect(list('Jaye').getByRole('listitem')).toHaveCount(1)
+    await expect(list('Mel').getByRole('listitem')).toHaveText(['Fix shelf'])
+    await expect(list('Jay').getByRole('listitem')).toHaveCount(1)
     await expectFitsPhone(page)
   })
 
@@ -102,7 +102,7 @@ test('tick off what is due', async ({ page, step }) => {
 
   await step('Late first', 'Each list starts with what is late, then what is due soonest.', async () => {
     await expect(page.getByText('3 to do · 2 due today', { exact: true })).toBeVisible()
-    await expect(list('Jaye')).toHaveText(['Post the parcel1 day late', 'Fix shelfToday', 'PaintWed 20 Jan'])
+    await expect(list('Jay')).toHaveText(['Post the parcel1 day late', 'Fix shelfToday', 'PaintWed 20 Jan'])
   })
 
   await step('Tick them off', 'The message with Undo goes away by itself.', async () => {
@@ -119,7 +119,7 @@ test('tick off what is due', async ({ page, step }) => {
     'What was finished today is at the bottom with its list’s name, and can be unticked.',
     async () => {
       const done = page.getByRole('region', { name: 'Done today · 2' })
-      await expect(done.getByRole('listitem')).toHaveText(['Fix shelfJaye', 'Post the parcelJaye'])
+      await expect(done.getByRole('listitem')).toHaveText(['Fix shelfJay', 'Post the parcelJay'])
       await page.getByRole('button', { name: 'Untick Fix shelf' }).click()
       await expect(page.getByRole('button', { name: 'Tick off Fix shelf' })).toBeVisible()
       /* A finished one still opens, to change or delete it. */

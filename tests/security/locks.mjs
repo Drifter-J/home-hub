@@ -130,24 +130,24 @@ try {
   )
 
   // 2b. An account allowed one role, but no member yet
-  const allowedMeldee = await account(null, 'meldee')
+  const allowedMel = await account(null, 'meldee')
   check(
     "account allowed one role can't claim another",
-    notAllowed(await allowedMeldee.rpc('claim_role', { wanted: 'jaye' })),
+    notAllowed(await allowedMel.rpc('claim_role', { wanted: 'jaye' })),
   )
   check(
     "account allowed the wall can't claim a person",
     notAllowed(await (await account(null, 'wall')).rpc('claim_role', { wanted: 'meldee' })),
   )
-  const allowedJaye = await account(null, 'jaye')
-  const second = await allowedJaye.rpc('claim_role', { wanted: 'jaye' })
+  const allowedJay = await account(null, 'jaye')
+  const second = await allowedJay.rpc('claim_role', { wanted: 'jaye' })
   check(
     "an allowed role someone already holds can't be claimed",
     second.error?.code === '23505',
     JSON.stringify(second.error ?? second.data),
   )
-  const realJaye = await admin.from('members').select('user_id').eq('role', 'jaye').eq('test', false).maybeSingle()
-  if (realJaye.data) {
+  const realJay = await admin.from('members').select('user_id').eq('role', 'jaye').eq('test', false).maybeSingle()
+  if (realJay.data) {
     const extra = await admin.auth.admin.createUser({ email: `locks-test-${id()}@example.com`, email_confirm: true })
     if (extra.error) throw extra.error
     made.push(extra.data.user.id)

@@ -4,7 +4,7 @@ import type { Todo, TodoList } from './types'
 /** The lists a to-do can be put on, in the order the phone shows them. */
 export const LISTS: TodoList[] = ['shopping', 'meldee', 'jaye']
 
-export const listName: Record<TodoList, string> = { meldee: 'Meldee', jaye: 'Jaye', shopping: 'Shopping' }
+export const listName: Record<TodoList, string> = { meldee: 'Mel', jaye: 'Jay', shopping: 'Shopping' }
 
 /** Shopping is shared, so it takes the colour for both. */
 export const listColour: Record<TodoList, string> = {
