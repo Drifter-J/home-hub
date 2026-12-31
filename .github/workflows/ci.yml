@@ -192,15 +192,21 @@ jobs:
             gh api --method POST "$comments" -F body=@comment.md --silent
           fi
 
-  # Puts main's tutorials on a page of their own, behind a sign-in, at an address that never changes. Pull requests
-  # never publish. It is its own job so that the Cloudflare token is never held while the project's packages run:
-  # the page is built from the video files by a script that needs none of them.
+  # Puts the tutorials on a page of their own, behind a sign-in: one address for main that never changes, and one for
+  # each pull request that was recorded, with a comment that links to it. It is its own job so that the Cloudflare
+  # token and the right to comment are never held while the project's packages run: the page is built from the video
+  # files by a script that needs none of them. A pull request from a fork is never recorded, so it is skipped there.
   tutorials-link:
     name: Tutorials link
     needs: tutorials
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ needs.tutorials.outputs.recorded == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -211,6 +217,7 @@ jobs:
           path: tutorials
       - run: node tests/flows/tutorial-page.mjs --site
       - name: Publish
+        id: publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -219,8 +226,26 @@ jobs:
             echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. README.md says how."
             exit 1
           fi
-          url=$(sh scripts/publish-preview.sh main tutorials tests/flows/wrangler.jsonc)
+          url=$(sh scripts/publish-preview.sh "${PR:+pr-}${PR:-main}" tutorials tests/flows/wrangler.jsonc)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "[Watch the tutorials]($url)" >> "$GITHUB_STEP_SUMMARY"
+      # CI's token can't attach a video to a comment, so the comment links to the page that plays them.
+      - name: Comment
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.publish.outputs.url }}
+        run: |
+          # The marker finds our own comment again, so each push replaces it.
+          printf '%s\n' '<!-- tutorials-link -->' '## Tutorials' '' "**[Watch the tutorials]($URL)**, recorded from ${COMMIT:0:7}. It asks you to sign in." > comment.md
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          old=$(gh api --paginate "$comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- tutorials-link -->"))) | .id' | head -n 1)
+          if [ -n "$old" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -F body=@comment.md --silent
+          else
+            gh api --method POST "$comments" -F body=@comment.md --silent
+          fi
 
   # Applies new migrations to the real database once a change is on main and every check on it has passed, before
   # the app that needs them is published. If one fails, the app isn't published.
@@ -345,37 +370,66 @@ jobs:
           retention-days: 14
 
   # The same flows, replayed slowly and saved as videos: how to use the app, and what a change looks like.
+  # Needs no secrets, like the flows job.
   tutorials:
     name: Tutorials
-    # Only once a change is on main: recording is half of all our CI minutes, and the flows job already tests
-    # the same flows on every pull request.
-    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      recorded: ${{ steps.decide.outputs.record }}
     steps:
+      # On a pull request this is main with the change merged in, so two commits deep reaches main itself.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # Always on main. On a pull request, only when it changes a file that a video can show: recording takes three
+      # times as long as the slowest other check, and the flows job already tests the same flows. Stories and unit tests
+      # are never in the app. This file counts, so that a change to the recording is tried before it is merged.
+      # A fork's videos could not be published, so they are not recorded.
+      - name: Decide whether to record
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          shown='^(src/|public/|tests/flows/|index\.html$|package(-lock)?\.json$|(playwright|vite)\.config\.ts$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'
+          if [ "$EVENT" = push ]; then
+            echo "record=yes" >> "$GITHUB_OUTPUT"
+          elif [ "$FORK" = true ]; then
+            echo "Not recorded: this pull request is from a fork." >> "$GITHUB_STEP_SUMMARY"
+          elif git diff --name-only HEAD^1 HEAD | grep -Ev '\.(stories|test)\.tsx?$' | grep -E "$shown" > shown.txt; then
+            echo "record=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not recorded: this pull request changes nothing that a video can show." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/setup-node@v7
+        if: ${{ steps.decide.outputs.record == 'yes' }}
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run tutorial
-      # Both are kept for 90 days, the longest GitHub allows. The newest run on main always has the current set.
+      - if: ${{ steps.decide.outputs.record == 'yes' }}
+        run: npm ci
+      - if: ${{ steps.decide.outputs.record == 'yes' }}
+        run: npx playwright install --with-deps chromium
+      - if: ${{ steps.decide.outputs.record == 'yes' }}
+        run: npm run tutorial
+      # On main both are kept for 90 days, the longest GitHub allows, and the newest run there always has the current
+      # set. A pull request's are kept for a week.
       # One page that plays every video. Not zipped, so its link opens the page itself.
       - uses: actions/upload-artifact@v7
+        if: ${{ steps.decide.outputs.record == 'yes' }}
         with:
           path: tutorials/tutorials.html
           archive: false
-          retention-days: 90
+          retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
           if-no-files-found: error
-      # The video files on their own, for sending to someone.
+      # The video files on their own, for sending to someone, and for the job above to publish.
       - uses: actions/upload-artifact@v7
+        if: ${{ steps.decide.outputs.record == 'yes' }}
         with:
           name: tutorial-videos
           path: tutorials/*.webm
           compression-level: 0
-          retention-days: 90
+          retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
           if-no-files-found: error
