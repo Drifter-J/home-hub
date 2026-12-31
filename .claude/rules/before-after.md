@@ -54,15 +54,14 @@ Pictures from `tests/looks/pictures/`: before at `<base>`, after at `<head>`.
 [Storybook for this pull request](<address from CI's comment>)
 ```
 
-- Use `<img>` with `width="160"`, not `![]()` and not a table. Every picture is a whole 390px phone screen: two at 160px sit side by side on a phone, and fall one under the other where they don't fit. A table scrolls sideways instead.
+- Use `<img>` with `width="160"`, not `![]()` and not a table. A phone picture is 390px wide and a wall picture 1080px: two at 160px sit side by side on a phone, and fall one under the other where they don't fit. A table scrolls sideways instead.
 - Give every picture an `alt` that names it and says which side it is.
 - Put the section last in the description, above the attribution line.
 
 ## No picture changed
 The section still appears, with one line saying so and why:
 - The change can't be seen, such as a renamed prop.
-- A part changed in a state that no story shows. Don't leave it at that: add the story, as `tailwind.md` says, and its picture goes in the section as new.
-- A screen or the wall changed. Stories cover parts, not these, so name the flow in `tests/flows/` that shows the change.
+- A part, a screen or the wall changed in a state that no story shows. Don't leave it at that: add the story, as `tailwind.md` says, and its picture goes in the section as new.
 
 ## Keeping it right
 - Write the section again after every push that changes a picture, or that amends the commit. The head commit is a new one, and the old links show the old pictures.
