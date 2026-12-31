@@ -40,7 +40,7 @@ const arrival = (direction: string, timeToStation: number, destinationName: stri
 })
 
 /** TfL's arrivals for each line. Each has one train going the other way, which the app must leave out. */
-const ARRIVALS = {
+export const ARRIVALS = {
   central: [
     arrival('outbound', 540, 'Epping Underground Station'),
     arrival('outbound', 150, 'Hainault Underground Station'),
@@ -55,7 +55,7 @@ const ARRIVALS = {
 }
 
 /** TfL's line statuses: one line running well, one with minor delays. */
-const STATUS = [
+export const STATUS = [
   { id: 'central', lineStatuses: [{ statusSeverity: 10, statusSeverityDescription: 'Good Service' }] },
   {
     id: 'mildmay',

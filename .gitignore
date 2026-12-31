@@ -37,6 +37,9 @@ test-results-looks
 /tests/looks/pictures-here
 test-results
 tutorials
+# What `npm run explore` builds, and the trace of its last run.
+dist-explore
+explore-results
 .wrangler
 
 # Working copies made for subagents

@@ -1,0 +1,89 @@
+name: Explore
+
+# Bombadil wanders the phone app on main once a day, pressing and typing whatever it finds, and checks the rules in
+# tests/explore/spec.ts after every step. "Run workflow" on the Actions page starts one by hand, for as long as asked.
+# Nothing in ci.yml waits for this: a finding fails this run only, and never holds up publishing.
+on:
+  schedule:
+    # 03:23 in London in winter, 04:23 in summer. Not on the hour, when GitHub is busiest and starts late.
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How many minutes to explore for, up to 120
+        type: number
+        default: 10
+
+permissions:
+  contents: read
+
+# One at a time: a run started by hand waits for the daily one, and neither is stopped halfway.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  # Needs no secrets: the app is built to keep its data in the browser, weather and trains are answered by
+  # tests/explore/live-server.mjs, and it is served on this runner only.
+  explore:
+    name: Explore
+    runs-on: ubuntu-latest
+    # Bombadil stops itself when its time is up. This is for a run that hangs: the daily ten minutes can be tried
+    # twice, when the tool itself fails, and a run started by hand may be asked for up to 120.
+    timeout-minutes: ${{ github.event_name == 'schedule' && 30 || 250 }}
+    steps:
+      # Always main, whichever branch "Run workflow" was pressed on.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # Bombadil brings no browser, so it drives the one the flows use.
+      - run: npx playwright install --with-deps chromium
+      # Fetches Bombadil at the exact version named in tests/explore/run.mjs. Ends with 2 when a rule was broken.
+      - name: Explore the phone app
+        shell: bash
+        env:
+          EXPLORE_MINUTES: ${{ inputs.minutes || '10' }}
+        run: |
+          mkdir -p explore-results
+          npm run explore 2>&1 | tee explore-results/log.txt
+      # Every step that led to the finding, with a picture of each.
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: explore-trace
+          path: explore-results
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Say how to look at the finding
+        if: ${{ failure() }}
+        shell: bash
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo '## The explorer stopped'
+            echo
+            echo 'What it reported, without the steps before it:'
+            echo
+            echo '```'
+            # Each step it took starts with the time, such as 01:23.456.
+            grep -vE '^[0-9]+:[0-9]{2}\.[0-9]{3} ' explore-results/log.txt | tail -n 60 || true
+            echo '```'
+            echo
+            echo "It explored commit \`$(git rev-parse HEAD)\`. To see each step, or to repeat them, from that commit:"
+            echo
+            echo '```sh'
+            echo "gh run download $RUN_ID --name explore-trace --dir explore-results"
+            # The same version as in tests/explore/run.mjs.
+            echo 'npx @antithesishq/bombadil@0.9.0 browser inspect explore-results/trace'
+            echo 'npm run explore -- --reproduce explore-results/trace'
+            echo '```'
+            echo
+            echo 'A real fault gets a fix and a test that repeats it. A wrong rule is put right in `tests/explore/spec.ts`.'
+          } >> "$GITHUB_STEP_SUMMARY"
