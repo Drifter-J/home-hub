@@ -3,13 +3,6 @@ import type { Expense, MoneyEntry } from '@/shared/data/types'
 import { entryWords, sharesFor, splitOf } from './money'
 
 describe('the shares of an expense being typed in', () => {
-  it('always add up to the cost, however it is split', () => {
-    for (const pence of [1, 3841, 6200])
-      for (const split of ['equal', 'full', 'amounts'] as const) {
-        const shares = sharesFor(pence, 'jaye', split, 1)
-        expect((shares?.meldee ?? 0) + (shares?.jaye ?? 0)).toBe(pence)
-      }
-  })
   it('gives the typed share to the person who didn’t pay', () =>
     expect(sharesFor(6200, 'meldee', 'amounts', 4200)).toEqual({ meldee: 2000, jaye: 4200 }))
 })

@@ -5,11 +5,17 @@
  *     vi.mock('@supabase/supabase-js', () => pretend)
  *
  * Call `pretend.reset()` before each test.
+ *
+ * It remembers: a save or a delete changes `server.rows`, and a fetch reads them. Like the database, it keeps
+ * the columns a save leaves out, notes which account added a money entry, and turns away an entry in a group
+ * that isn't there and the delete of a group that still has entries. It never pages or sorts.
  */
 export interface Asked {
   table: string
   verb: 'select' | 'delete' | 'update' | 'upsert'
   row?: unknown
+  /** The columns the rows must match, from `.eq()`. Left out when there are none. */
+  where?: Record<string, unknown>
 }
 export interface Answer {
   data: unknown
@@ -55,12 +61,58 @@ const fresh = () => ({
 })
 
 export const server = fresh()
-export const reset = () => void Object.assign(server, fresh())
+export const reset = () => {
+  account = undefined
+  Object.assign(server, fresh())
+}
 
 const handlers = new Map<string, (payload: Payload) => void>()
+/** The account signed in, which the database notes on each new money entry. */
+let account: string | undefined
 
-/** Saves and deletes answer with the rows they touched, as the app asks them to. */
-const usual = ({ table, verb }: Asked) => ok(verb === 'select' ? server.rows[table] : [{ id: 'touched' }])
+type Row = Record<string, unknown>
+const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null
+const TOUCHED = [{ id: 'touched' }]
+/** What the database says when a row points at one that isn't there, or is still pointed at. */
+const stillLinked: Answer = { data: null, error: { code: '23503' }, status: 409 }
+
+/**
+ * Answers from `server.rows`, and changes them. Saves and deletes answer with the rows they touched, as the
+ * app asks them to. A table a test has set to something other than a list is handed over as it is.
+ */
+export function usual({ table, verb, row, where = {} }: Asked): Answer {
+  const held = server.rows[table]
+  if (verb === 'update') {
+    server.rows[table] = { ...(isRow(held) ? held : {}), ...(isRow(row) ? row : {}) }
+    return ok(TOUCHED)
+  }
+  if (!Array.isArray(held)) return ok(verb === 'select' ? held : TOUCHED)
+  const rows: unknown[] = held
+  const matches = (one: unknown) =>
+    isRow(one) && Object.entries(where).every(([column, value]) => one[column] === value)
+  if (verb === 'select') return ok(Object.keys(where).length > 0 ? rows.filter(matches) : rows)
+  const inGroup = (id: unknown) => (one: unknown) => isRow(one) && one.group_id === id
+  if (verb === 'delete') {
+    const going = rows.filter(matches)
+    const money = server.rows.money
+    if (
+      table === 'groups' &&
+      Array.isArray(money) &&
+      going.some((group) => isRow(group) && money.some(inGroup(group.id)))
+    )
+      return stillLinked
+    server.rows[table] = rows.filter((one) => !matches(one))
+    return ok(going.map((one) => ({ id: isRow(one) ? one.id : undefined })))
+  }
+  if (!isRow(row)) return ok(TOUCHED)
+  const groups = server.rows.groups
+  const known = (id: unknown) => Array.isArray(groups) && groups.some((group) => isRow(group) && group.id === id)
+  if (table === 'money' && typeof row.group_id === 'string' && !known(row.group_id)) return stillLinked
+  const old = rows.find((one) => isRow(one) && one.id === row.id)
+  const added = table === 'money' && account ? { created_by: account, ...row } : row
+  server.rows[table] = old ? rows.map((one) => (one === old ? { ...old, ...row } : one)) : [...rows, added]
+  return ok([{ id: row.id }])
+}
 
 /** Any chain of `.select().eq()…`, which is asked when it is awaited. */
 function request(table: string) {
@@ -74,8 +126,10 @@ function request(table: string) {
           const answer = Promise.resolve(server.answer(asked) ?? usual(asked))
           return answer.then.bind(answer)
         }
-        return (row: unknown) => {
-          if (name === 'delete' || name === 'update' || name === 'upsert') Object.assign(asked, { verb: name, row })
+        return (first: unknown, second: unknown) => {
+          if (name === 'delete' || name === 'update' || name === 'upsert')
+            Object.assign(asked, { verb: name, row: first })
+          if (name === 'eq' && typeof first === 'string') asked.where = { ...asked.where, [first]: second }
           return chain
         }
       },
@@ -111,7 +165,10 @@ export const createClient = () => ({
   },
   auth: {
     onAuthStateChange: (listener: (event: string, session: Session) => void) => {
-      server.session = (session) => listener('SIGNED_IN', session)
+      server.session = (session) => {
+        account = session?.user.id
+        listener('SIGNED_IN', session)
+      }
     },
     getUser: async () => {
       await server.userKnown()

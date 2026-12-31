@@ -35,7 +35,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `src/index.css`: every colour, named by job, and shared design value. People are numbers there: `src/shared/people.ts` says who is who.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/looks/`: the picture test, and the accepted pictures. Stories are found by themselves.
-- `tests/units/`: pretend services for the unit tests. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
+- `tests/units/`: pretend services for the unit tests, and made-up data for the rules in `*.property.test.ts`. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
 - `supabase/functions/`: the Google Calendar sync and the quote of the day, which run on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save, `_shared/quote.ts` holds the quote's rules. All three are plain and tested; only `database.ts`, `google.ts` and each function's `index.ts` touch the network.
 - `design/`: approved mockups. Match them. `design/refresh.html` is the main one for how screens look, with the component tiers. `design/todos.html` is the one for To-dos. `design/user-flows.html` is the one for which flows exist. `design/dotted-scenes.html` is the one for the wall's dotted scenes. They are references, not code to copy.
 
@@ -82,6 +82,9 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - Words on screen are plain British English. Times are 24-hour. Weeks start on Monday.
 - Each behaviour is tested once. What a person can do is a flow; what they can't cause on demand, such as a refused save or a lost connection, is a unit test. Never repeat one in the other to raise coverage.
 - A change to what a screen does changes its flow in `tests/flows/` in the same commit. A new thing a person can do gets a flow, written in `step`s whose title and description make sense on a tutorial card.
+- A `*.property.test.ts` file holds rules that must hold whatever the data, such as shares adding up to the cost. fast-check tries each rule with made-up cases, new ones on every run of `npm test`. `tests/units/madeUp.ts` makes the cases.
+- When a rule fails, it prints a seed and the smallest case that breaks it. `SEED=<seed> npm test -- <file>` replays it. Add `RUNS=<number>` to try more cases than usual.
+- A bug found this way gets a fix and one ordinary test that repeats it. A rule that turns out to be wrong is corrected, never skipped.
 
 ## Rules
 More rules are in `.claude/rules/`. Read the one that covers what you are changing.
