@@ -88,4 +88,5 @@ More rules are in `.claude/rules/`. Read the one that covers what you are changi
 - `react.md`: components, state, effects, loading, speed, accessibility, TypeScript and tests. Applies to `src/**/*.{ts,tsx}`.
 - `tailwind.md`: colour, class names, phone layout and the wall's fixed-size CSS. Applies to `src/**/*.{tsx,css}`.
 - `commits.md`: commit messages and pull request titles. Applies everywhere.
+- `before-after.md`: the before and after pictures in a pull request's description when it changes how the app is drawn. Applies everywhere.
 - `main-branch.md`: how `main` is protected, by a ruleset on GitHub and a pre-push hook, and why neither is ever bypassed. Applies everywhere.
