@@ -149,6 +149,9 @@ One value per job, the same in every section.
 
 ## Stories
 - Every part has a `*.stories.tsx` file beside it, with a story for each state: empty, filled, focused, disabled and open, where it has them.
+- Every phone screen has one too, drawn in the app with its tab bar, and so do the wall and each of its cards. A change to how a screen looks in some state changes or adds that state's story.
+- A screen's story says what it is given with `given()` from `.storybook/home.ts`, in its `beforeEach`: saved data, the account, weather, trains, the quote and the time. Add sample data there, not in the story. No real names, and no quote that somebody really said.
+- The wall's stories are tagged `wall`, and a single card's `wall-part` inside `WallPart` from `.storybook/wallPart.tsx`, so their pictures are the wall's width.
 - A new part, or a new state of one, gets its story in the same commit, and its picture before merging.
 - A failed Looks check is never merged. Fix the part, or accept the new pictures with `npm run accept:looks` if the change was meant. Delete the picture of a story that is gone.
 - A Focused story uses `focused()` from `.storybook/focused.ts`, so the ring shows in Storybook whatever was clicked last.
