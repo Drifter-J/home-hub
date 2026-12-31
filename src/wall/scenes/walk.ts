@@ -11,7 +11,7 @@ const HANDS_UP: Pair = [
   [2, 5],
 ]
 
-/** Where Jaye is, and the pose that goes with it: strolling, tugging, or being pulled along. */
+/** Where Jay is, and the pose that goes with it: strolling, tugging, or being pulled along. */
 function jaye(t: number, goat: Place): { at: Place; hand: Reach; pose: Parameters<typeof actor>[3] } {
   if (t > 13.5 && goat.x - 10 > 48) {
     const at: Place = { x: goat.x - 10, v: goat.v, f: 1 }

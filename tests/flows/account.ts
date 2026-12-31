@@ -75,8 +75,8 @@ export async function signInWall(context: BrowserContext, quote: QuoteReply | nu
   })
 }
 
-/** Signs Jaye in and answers everything the app asks. Google starts off not connected. */
-export async function signInJaye(context: BrowserContext) {
+/** Signs Jay in and answers everything the app asks. Google starts off not connected. */
+export async function signInJay(context: BrowserContext) {
   const user = await account(context, 'jaye', 'eyJzdWIiOiJqYXllIn0')
   const status = {
     id: true,
@@ -111,8 +111,8 @@ export async function signInJaye(context: BrowserContext) {
       if (action === 'calendars')
         return json(route, {
           calendars: [
-            { id: 'meldee@example.com', name: 'Meldee', writable: true },
-            { id: 'jaye@example.com', name: 'Jaye', writable: true },
+            { id: 'meldee@example.com', name: 'Mel', writable: true },
+            { id: 'jaye@example.com', name: 'Jay', writable: true },
           ],
           chosen: {},
         })
@@ -136,7 +136,7 @@ export async function signInJaye(context: BrowserContext) {
   })
 
   return {
-    /** Meldee accepts the invitation in Google Calendar, and the server has synced it. */
+    /** Mel accepts the invitation in Google Calendar, and the server has synced it. */
     accept: () => {
       tentative = false
     },

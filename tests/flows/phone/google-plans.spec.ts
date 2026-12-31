@@ -77,7 +77,7 @@ test('a tentative plan stays tentative when it is renamed, and someone else’s 
   await page.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.getByRole('button', { name: /^Weekend away\s*All day, tentative$/ })).toBeVisible()
 
-  await page.getByRole('button', { name: /^Party\s*12:00 to 14:00 · Jaye · tentative$/ }).click()
+  await page.getByRole('button', { name: /^Party\s*12:00 to 14:00 · Jay · tentative$/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Party' })
   await expect(sheet.getByText(/, 12:00 to 14:00$/)).toBeVisible()
   await expect(sheet.getByText('Not accepted by everyone yet.')).toBeVisible()

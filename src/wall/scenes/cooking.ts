@@ -2,7 +2,7 @@ import { blinkOf, GOAT_WIDTH, goatActor, HANG, person, type Reach } from './cast
 import { between, BIG, hop, SMALL, track, type Stage } from './dots'
 import { bang, carrot, POT, steam } from './props'
 
-/** Jaye stirs the pot, Meldee chops. The goat creeps in behind her, takes a carrot and runs. */
+/** Jay stirs the pot, Mel chops. The goat creeps in behind her, takes a carrot and runs. */
 export function cooking(s: Stage) {
   const { t } = s
   const goat = track(t, [1.5, 130], [9, 61], [10, 61], [12.6, 134])

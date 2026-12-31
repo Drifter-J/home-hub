@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dotted scenes: Meldee, Jaye and the goat</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dotted scenes: Mel, Jay and the goat</title><style>
 *{box-sizing:border-box;min-width:0;margin:0}
 :root{--page:#0b0d0f;--card:#14181c;--edge:#2a3138;--ink:#f8f8f2;--quiet:#8fa3b8;--p1:#ff80bf;--p2:#80ffea;--festive:#e3c98f;color-scheme:dark}
 body{background:var(--page);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;padding:40px 24px 80px}
@@ -20,14 +20,14 @@ button:focus-visible{outline:2px solid var(--festive);outline-offset:2px}
 .now{font-size:13px;color:var(--quiet)}
 </style></head><body><main>
 <header>
-  <h1>Dotted scenes: Meldee, Jaye and the goat</h1>
+  <h1>Dotted scenes: Mel, Jay and the goat</h1>
   <p>Two dotted characters in the style of the approved goat, each in their own colour, and eight short scenes for the strip above the wall's calendar. Every strip is live and loops. On the wall they play through 2027: the quiet night after dark, the rain when it rains, and the rest in any order.</p>
 </header>
 
 <section>
   <h2>The three of them</h2>
   <div class="card"><canvas id="sheet"></canvas></div>
-  <div class="who"><span><i style="background:var(--p1)"></i>Meldee, with a ponytail</span><span><i style="background:var(--p2)"></i>Jaye, long hair in an S curl</span><span><i style="background:var(--festive)"></i>The goat, unchanged</span></div>
+  <div class="who"><span><i style="background:var(--p1)"></i>Mel, with a ponytail</span><span><i style="background:var(--p2)"></i>Jay, long hair in an S curl</span><span><i style="background:var(--festive)"></i>The goat, unchanged</span></div>
 </section>
 
 <section>
@@ -249,7 +249,7 @@ function burst(x, y, t, start) {
 const SCENES = [
   {
     id: 'cooking', name: 'Cooking together', dur: 15,
-    text: 'Jaye stirs the pot, Meldee chops. The goat creeps in behind her, takes a carrot and runs.',
+    text: 'Jay stirs the pot, Mel chops. The goat creeps in behind her, takes a carrot and runs.',
     draw(t) {
       const g = track(t, [[1.5, 130], [9, 61], [10, 61], [10.01, 62], [12.6, 134]])
       const fleeing = t >= 10
@@ -348,7 +348,7 @@ const SCENES = [
   },
   {
     id: 'train', name: 'Waiting for the train', dur: 16.5,
-    text: 'Jaye checks the time, Meldee taps a foot. The train pulls in and all three ride away at the windows.',
+    text: 'Jay checks the time, Mel taps a foot. The train pulls in and all three ride away at the windows.',
     draw(t) {
       const arrive = 1 - Math.pow(1 - span(t, 3, 8), 3)
       const leave = Math.pow(span(t, 11, 15.5), 3)

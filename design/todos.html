@@ -67,7 +67,7 @@ body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 var(--font);
 .back{font-size:15px;font-weight:600;color:var(--accent);padding:0 4px;margin-bottom:-6px}
 </style></head><body><div class="doc">
 <header><h1>Home hub: To-dos</h1>
-<p>One page grouped by person, as Money is grouped by month and as the wall already shows to-dos. Three lists: Shopping, Meldee and Jaye. The row of list buttons, the Both list, the Today view and the date chips go. The approved look for To-dos. Match it. Everything else about how screens look is in <a href="refresh.html" style="color:inherit">refresh.html</a>. The screens are Jaye’s, so the accent is cyan. Names and to-dos are made-up samples.</p></header>
+<p>One page grouped by person, as Money is grouped by month and as the wall already shows to-dos. Three lists: Shopping, Mel and Jay. The row of list buttons, the Both list, the Today view and the date chips go. The approved look for To-dos. Match it. Everything else about how screens look is in <a href="refresh.html" style="color:inherit">refresh.html</a>. The screens are Jay’s, so the accent is cyan. Names and to-dos are made-up samples.</p></header>
 <div class="screens" id="screens"></div>
 </div>
 <script>
@@ -88,14 +88,14 @@ const nav=`<nav class="nav">${['Home','Calendar','To-dos','Money','More'].map(x=
 const lists=(dim)=>`<div class="page ${dim?'dim':''}" ${dim?'aria-hidden="true"':''}>
 ${head('To-dos','5 to buy · 5 to do · 3 due today')}
 ${group('Shopping',S,5,['Oat milk','Eggs','Rice','Spring onions','Washing tablets'].map(x=>row(S,x)).join(''))}
-${group('Meldee',M,2,row(M,'Pick up laundry','Today')+row(M,'Water the plants','Fri 1 Jan'))}
-${group('Jaye',J,3,row(J,'Return library books','2 days late',1)+row(J,'Clean the bathroom','Today')+row(J,'Pay council tax','Mon 4 Jan'))}
+${group('Mel',M,2,row(M,'Pick up laundry','Today')+row(M,'Water the plants','Fri 1 Jan'))}
+${group('Jay',J,3,row(J,'Return library books','2 days late',1)+row(J,'Clean the bathroom','Today')+row(J,'Pay council tax','Mon 4 Jan'))}
 <div class="label">Done today · 3</div>
-<section class="card">${done('Bread','Shopping',S)+done('Post the parcel','Meldee',M)+done('Book boiler service','Jaye',J)}</section>
+<section class="card">${done('Bread','Shopping',S)+done('Post the parcel','Mel',M)+done('Book boiler service','Jay',J)}</section>
 </div>`
 const todos=lists()+nav
 
-const seg=(on)=>`<div class="field"><span>List</span><div class="seg">${[['Shopping',S],['Meldee',M],['Jaye',J]].map(([n,c])=>`<span class="${n==on?'on':''}" style="--c:${c}">${n}</span>`).join('')}</div></div>`
+const seg=(on)=>`<div class="field"><span>List</span><div class="seg">${[['Shopping',S],['Mel',M],['Jay',J]].map(([n,c])=>`<span class="${n==on?'on':''}" style="--c:${c}">${n}</span>`).join('')}</div></div>`
 const sheetTop=`<span class="grab"></span><div style="display:flex;align-items:center;justify-content:space-between"><h1>Add</h1><span class="close">${cross}</span></div>`
 const sheetItem=lists(1)+`<div class="sheet">${sheetTop}
 ${seg('Shopping')}
@@ -103,7 +103,7 @@ ${seg('Shopping')}
 <button class="primary">Add item</button>
 </div>`
 const sheetTodo=lists(1)+`<div class="sheet">${sheetTop}
-${seg('Jaye')}
+${seg('Jay')}
 <div class="field"><span>To-do</span><div class="in">Renew railcard</div></div>
 <div class="field"><span>Due</span><div class="in">${cal}<span style="flex:1">Friday 1 January</span>${cross.replace('var(--ink)','var(--ink-quiet)')}</div></div>
 <button class="primary">Add to-do</button>
@@ -111,8 +111,8 @@ ${seg('Jaye')}
 
 const scr=(title,body,note)=>`<section class="scr"><h3>${title}</h3><div class="frame">${body}</div><p>${note}</p></section>`
 document.getElementById('screens').innerHTML=
- scr('To-dos',todos,'<b>One page, three lists, always in this order:</b> Shopping, Meldee, Jaye. There is no Both list and no list buttons. Late and due-today to-dos sit at the top of each person’s card. Tap a circle to tick off, tap the words to change. The + in the top right corner adds to any list, as it adds a plan on Calendar.')+
+ scr('To-dos',todos,'<b>One page, three lists, always in this order:</b> Shopping, Mel, Jay. There is no Both list and no list buttons. Late and due-today to-dos sit at the top of each person’s card. Tap a circle to tick off, tap the words to change. The + in the top right corner adds to any list, as it adds a plan on Calendar.')+
  scr('Add sheet, Shopping chosen',sheetItem,'<b>The sheet is called “Add”, because it isn’t always a to-do.</b> The list comes first and the rest follows it. With Shopping chosen the field is “Item”, there is no date, and the button says “Add item”. The sheet stays open after each item, ready for the next one.')+
- scr('Add sheet, a person chosen',sheetTodo,'<b>Choose Meldee or Jaye and it becomes a to-do.</b> The field is “To-do”, Due appears, and the button says “Add to-do”. It starts on your own list. Opened from an existing row, the title is “Details” and the buttons are Delete and Save.')
+ scr('Add sheet, a person chosen',sheetTodo,'<b>Choose Mel or Jay and it becomes a to-do.</b> The field is “To-do”, Due appears, and the button says “Add to-do”. It starts on your own list. Opened from an existing row, the title is “Details” and the buttons are Delete and Save.')
 </script>
 </body></html>

@@ -13,7 +13,7 @@ const base = (over: Partial<GoogleEvent> = {}): GoogleEvent => ({
   end: at('2027-01-18T20:30:00Z'),
   ...over,
 })
-/** Jaye invites Meldee: a copy on each calendar. */
+/** Jay invites Mel: a copy on each calendar. */
 const invitation = (reply: string) => {
   const guests = (self: string) => [
     { email: calendars.jaye, responseStatus: 'accepted', ...(self === calendars.jaye && { self: true }) },
