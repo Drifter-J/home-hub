@@ -98,9 +98,10 @@ Until the sign-in is there, CI refuses to publish: only a blank page goes up, an
 
 ## How `main` is protected
 
-GitHub doesn't enforce branch rules on private repositories on the free plan, so two things do the job instead:
+Three things do the job:
 
-- **Squash only:** in the repository's **Settings → General → Pull Requests**, only **Allow squash merging** is ticked, with the default message set to the pull request's title and description.
-- **No direct pushes:** a pre-push hook refuses any push to `main`. If it isn't working in your copy, run `npm run prepare`.
+- **A ruleset on GitHub:** in **Settings → Rules → Rulesets**, "Require a pull request before merging" covers `main`. It refuses direct pushes, force-pushes and deleting the branch, and nobody may bypass it. It names no required checks yet, so a pull request can be merged while its checks are failing.
+- **Squash only:** in **Settings → General → Pull Requests**, only **Allow squash merging** is ticked, with the default message set to the pull request's title and description.
+- **A pre-push hook:** it refuses any push to `main` before it leaves your computer. If it isn't working in your copy, run `npm run prepare`.
 
-The hook only works on computers where `npm install` has been run, and it can't stop edits made on GitHub's website. Never bypass it: see the [main branch rules](.claude/rules/main-branch.md).
+The hook only works on computers where `npm install` has been run. The ruleset works everywhere, GitHub's website included. Never bypass either: see the [main branch rules](.claude/rules/main-branch.md).
