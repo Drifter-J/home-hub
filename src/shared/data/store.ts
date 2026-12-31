@@ -10,6 +10,7 @@ import {
   queueWith,
   queueWithout,
   rowToSend,
+  sameOutcome,
   settingsFromRow,
   withAddedBy,
   withChanges,
@@ -174,10 +175,18 @@ async function everyRow(client: NonNullable<typeof cloud>, table: Table): Promis
   return rows
 }
 
-/** Fetches everything this account may see, then puts what landed meanwhile and unsent changes on top. */
-async function loadAll() {
-  if (!cloud || auth.status !== 'ready') return
+/* Two fetches can be on their way at once. Each has a number, so an older one that answers last is not shown. */
+let fetches = 0
+let shown = 0
+
+/**
+ * Fetches everything this account may see, then puts what landed meanwhile and unsent changes on top.
+ * Returns false only if it failed and is worth trying again.
+ */
+async function loadAll(): Promise<boolean> {
+  if (!cloud || auth.status !== 'ready') return true
   const client = cloud
+  const turn = ++fetches
   const asked = userId
   const meanwhile: Change[] = []
   landing.add(meanwhile)
@@ -196,24 +205,40 @@ async function loadAll() {
         return { table, rows: await everyRow(client, table) }
       }),
     ])
-    if (settings.error || members.error) return
     /* Signed out while the fetch was on its way: nothing of the household's goes back on the device. */
-    if (userId !== asked) return
+    if (userId !== asked) return true
+    if (settings.error || members.error) return false
     let next: HubData = { ...EMPTY, settings: settingsFromRow(settings.data) ?? data.settings }
     for (const { table, rows } of lists) {
-      if (!rows) return
+      if (!rows) return false
       const known = table === 'money' ? withAddedBy(rows, members.data) : rows
       next = { ...next, [table]: known.flatMap((row) => fromRow[table](row) ?? []) }
     }
+    if (turn < shown) return true
+    shown = turn
     moneyKnown = true
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
     setData(withChanges(next, [...meanwhile, ...pending]))
+    return true
   } finally {
     landing.delete(meanwhile)
   }
 }
 
 let channel: ReturnType<NonNullable<typeof cloud>['channel']> | null = null
+
+/*
+ * A change stays in the queue until the database has answered, so one that is already saved there still looks
+ * unsent. What the other phone does to the same item meanwhile may be newer than ours, and there is no telling.
+ * Ours must win if it is still on its way, so theirs is left out for now, and once the queue is empty
+ * everything is fetched again. Our own change coming back says nothing new, so it costs no fetch.
+ */
+let mayBeBehind = false
+function waitingFor(theirs: Change): boolean {
+  const ours = pending.find((change) => change.table === theirs.table && change.id === theirs.id)
+  if (ours && !sameOutcome(ours, theirs)) mayBeBehind = true
+  return !!ours
+}
 
 function listen() {
   if (!cloud || channel) return
@@ -225,19 +250,20 @@ function listen() {
       const row: Record<string, unknown> = payload.eventType === 'DELETE' ? payload.old : payload.new
       const id = row.id
       if (typeof id !== 'string') return
-      /* A change of our own is still on its way for this item, so ours wins for now. */
-      if (pending.some((change) => change.table === table && change.id === id)) return
       const change: Change =
         payload.eventType === 'DELETE' ? { table, kind: 'delete', id } : { table, kind: 'save', id, row }
+      /* A change of our own is still on its way for this item, so ours wins for now. */
+      if (waitingFor(change)) return
       landed(change)
       setData(withChanges(data, [change]))
     })
   }
   live.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'settings' }, (payload) => {
-    if (pending.some((change) => change.table === 'settings')) return
+    const change: Change = { table: 'settings', kind: 'save', id: 'settings', row: payload.new }
+    if (waitingFor(change)) return
     const settings = settingsFromRow(payload.new)
     if (!settings) return
-    landed({ table: 'settings', kind: 'save', id: 'settings', row: payload.new })
+    landed(change)
     setData({ ...data, settings })
   })
   channel = live.subscribe((status) => {
@@ -307,6 +333,11 @@ async function send(client: NonNullable<typeof cloud>, change: Change): Promise<
   }
 }
 
+function tryLater() {
+  clearTimeout(retry)
+  retry = setTimeout(() => void flush(), RETRY_MS)
+}
+
 /** Sends waiting changes in order. A lost connection pauses it; a refusal drops that one change. */
 async function flush() {
   if (!cloud || sending || auth.status !== 'ready') return
@@ -329,11 +360,13 @@ async function flush() {
       }
       const outcome = outcomeOf(answer)
       if (outcome === 'retry') {
-        retry = setTimeout(() => void flush(), RETRY_MS)
+        tryLater()
         break
       }
       if (outcome === 'refused') refused = true
       else {
+        /* A fetch on its way may have read the database after this was saved, and after a newer change too. */
+        if (landing.size > 0) mayBeBehind = true
         landed(next)
         if (next.table === 'plans') plansSent = true
       }
@@ -344,8 +377,13 @@ async function flush() {
   } finally {
     sending = false
   }
-  /* Fetch again so a refused change is undone on screen too. */
-  if (refused) await loadAll()
+  const caughtUp = mayBeBehind && pending.length === 0
+  if (caughtUp) mayBeBehind = false
+  /* Fetch again so a refused change is undone on screen too, and a change that was left out is shown. */
+  if ((refused || caughtUp) && !(await loadAll())) {
+    mayBeBehind = true
+    tryLater()
+  }
   if (plansSent) void syncGoogle()
 }
 
@@ -395,6 +433,7 @@ function onSession(next: string | null, address: string | null) {
     google = null
     write(ROLE_KEY, null)
     setPending([], null)
+    mayBeBehind = false
     moneyKnown = false
     setData(EMPTY)
     return setAuth({ status: 'signedOut' })

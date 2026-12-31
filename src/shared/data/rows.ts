@@ -1,4 +1,4 @@
-import { isFields, parseGroup, parseMoney, parsePlan, parseSettings, parseTodo, type Fields } from './parse'
+import { EMPTY, isFields, parseGroup, parseMoney, parsePlan, parseSettings, parseTodo, type Fields } from './parse'
 import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from './types'
 
 /** Translates between the app's items and database rows, and works out what changed. */
@@ -215,3 +215,10 @@ export const withChanges = (data: HubData, changes: Change[]): HubData =>
     const row = has ? { ...moneyToRow(has), ...change.row } : change.row
     return withRow(to, change.table, change.id, fromRow[change.table](row))
   }, data)
+
+/**
+ * Whether two changes leave an item looking the same here. Rows are compared as the app reads them, so a time
+ * the database wrote its own way is still the same time.
+ */
+export const sameOutcome = (one: Change, other: Change): boolean =>
+  sameRow(withChanges(EMPTY, [one]), withChanges(EMPTY, [other]))

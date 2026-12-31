@@ -120,11 +120,6 @@ const rowOf = (table: Table, item: Item) =>
 const atHome = ({ group: _none, ...entry }: MoneyEntry): MoneyEntry => entry
 
 let forget = () => {}
-/** The id of the item a save or a delete is for. Settings are one row. */
-function itemOf({ verb, row, where }: Asked): unknown {
-  if (verb === 'update') return 'settings'
-  return verb === 'delete' ? where?.id : (row as { id?: unknown } | undefined)?.id
-}
 
 /** One made-up evening, from opening the app to the last thing that happens. */
 async function evening() {
@@ -144,8 +139,6 @@ async function evening() {
   let slow: (() => void)[] | null = null
   /** The money entries this phone deleted, as they were. */
   const deleted = new Map<string, MoneyEntry>()
-  /** Items whose last change from this phone the database saved. */
-  const reached = new Set<string>()
   /** Whether any change was turned away, after which an older value is the right one to show. */
   let turnedAway = false
   /** The last thing each phone did to each item of the lists that are sent live: the item, or null for a delete. */
@@ -154,8 +147,6 @@ async function evening() {
   const rows = (table: Table) => server.rows[table] as { id: string; group_id?: string | null }[]
 
   server.answer = (asked: Asked): Answer | Promise<Answer> => {
-    const item = `${asked.table} ${itemOf(asked)}`
-    if (asked.verb !== 'select') reached.delete(item)
     if (!online) return offline
     /* Who is who is asked for one account when the app opens, and for the household with each fetch. */
     if (asked.table === 'members') return ok(asked.where ? { role: 'jaye' } : MEMBERS)
@@ -173,7 +164,6 @@ async function evening() {
     }
     const answer = pretend.usual(asked)
     if (answer.error) turnedAway = true
-    else if (asked.verb !== 'select') reached.add(item)
     if (asked.verb !== 'select' && loseNext) {
       loseNext = null
       return offline
@@ -198,13 +188,8 @@ async function evening() {
   }
 
   /*
-   * Two things are left out for now, because each finds a fault that is waiting for its own fix. When one
-   * is fixed, take its half of this away, and the rules will check it from then on.
-   *
-   * The other phone leaves an item alone while a change of ours to it has reached the database and this phone
-   * doesn't know yet. Otherwise: this phone saves a to-do and the answer is slow; meanwhile the other phone
-   * deletes it; that live update is dropped, because our own change still counts as unsent; and the to-do
-   * stays on this phone until the next fetch.
+   * One thing is left out for now, because it finds a fault that is waiting for its own fix. When it is fixed,
+   * take this away, and the rules will check it from then on.
    *
    * This phone doesn't put an entry in a group while that group waits behind the entry in the queue.
    * Otherwise: with no connection, an entry is saved, then a group is made, then the entry is saved again
@@ -212,18 +197,12 @@ async function evening() {
    * up in Home with a message blaming the other phone. No screen moves an entry today.
    */
   function tooSoon(step: Action): boolean {
-    if (!('on' in step)) return false
+    if (step.does !== 'save' || step.on !== 'here' || step.what.table !== 'money') return false
     const queue = JSON.parse(localStorage.getItem('hub-pending-v1') ?? '[]') as {
       table: string
       kind: string
       id: string
     }[]
-    if (step.on === 'there') {
-      const { what } = step.does === 'settings' ? { what: { table: 'settings', id: 'settings' } } : step
-      const id = 'id' in what ? what.id : what.item.id
-      return reached.has(`${what.table} ${id}`) && queue.some((one) => one.table === what.table && one.id === id)
-    }
-    if (step.does !== 'save' || step.what.table !== 'money') return false
     const { id, group: wanted } = step.what.item
     const place = queue.findIndex((one) => one.table === 'money' && one.id === id)
     return (
