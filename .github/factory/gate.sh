@@ -32,6 +32,7 @@ fi
 branch="factory/issue-$ISSUE"
 pr=$(pull_request "$branch" | jq -r '.number // empty')
 if [ -n "$pr" ]; then
+  working "$ISSUE"
   if [ "$ACTION" = unlabeled ]; then
     printf '%s\n' '<!-- factory:resume -->' "Carrying on. [Follow it]($RUN_URL)" | comment "$pr"
   fi
@@ -67,4 +68,5 @@ if [ "$starts" -ge "$MAX_STARTS_A_DAY" ]; then
   wait_for "Waiting: the factory has started $starts builds in the last 24 hours, and $MAX_STARTS_A_DAY is the most."
 fi
 
+working "$ISSUE"
 out go triage

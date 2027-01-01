@@ -142,8 +142,22 @@ rounds() {
       [.[][] | select(.user.login == $bot and .created_at > $resumed and (.body | startswith("<!-- factory:\($kind) -->")))] | length'
 }
 
+# working <issue>, and not_working <issue>: put `in-progress` on an issue and take it off. The label only shows people
+# what is going on: nothing here decides by it, so a failure to change it stops nothing.
+working() {
+  gh api --method POST "repos/$REPO/issues/$1/labels" -f 'labels[]=in-progress' --silent ||
+    echo "::warning::Couldn't put in-progress on #$1." >&2
+}
+
+not_working() {
+  has "$(labels "$1")" in-progress || return 0
+  gh api --method DELETE "repos/$REPO/issues/$1/labels/in-progress" --silent ||
+    echo "::warning::Couldn't take in-progress off #$1." >&2
+}
+
 # stop <issue> <pull request or ''> <why>: label it and tell the owner. Once is enough.
 stop() {
+  not_working "$1"
   if has "$(labels "$1")" needs-human; then
     return 0
   fi
@@ -162,6 +176,7 @@ start_round() {
     stop "$1" "$2" "It has had $MAX_FIX_ROUNDS goes at putting this right, and $3."
     return 1
   fi
+  working "$1"
   printf '%s\n' '<!-- factory:fix -->' "Go $((had + 1)) of $MAX_FIX_ROUNDS at putting it right: $3. [Follow it]($RUN_URL)" |
     comment "$2"
 }
