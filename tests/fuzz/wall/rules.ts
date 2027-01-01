@@ -102,20 +102,6 @@ const isTimed = (plan: Plan) => plan.start !== undefined
 const onDay = (plans: Plan[], day: IsoDate) => plans.filter((plan) => plan.date === day)
 const inOrder = (titles: string[]) => titles.toSorted()
 
-/** A listed day as the wall promises it: all-day plans first, then by start; three, then a count, or "Free". */
-function listedDay(plans: Plan[], day: IsoDate) {
-  const mine = onDay(plans, day).toSorted((a, b) => (a.start ?? -1) - (b.start ?? -1))
-  return {
-    heading: `${shortWeekday(day)} ${Number(day.slice(8))}`,
-    plans: mine.slice(0, MOST_LISTED).map((plan) => ({
-      title: plan.title,
-      when: `${plan.start === undefined ? 'All day' : clock(plan.start)}${plan.tentative ? '?' : ''}`,
-      tentative: plan.tentative === true,
-    })),
-    notes: mine.length > MOST_LISTED ? [`+${mine.length - MOST_LISTED} more`] : mine.length === 0 ? ['Free'] : [],
-  }
-}
-
 /* ------------------------------------------------------------------------------------------------
  * What the wall does show
  * ---------------------------------------------------------------------------------------------- */
@@ -212,15 +198,17 @@ const look = (page: Page) =>
           counted: texts(day, '.plan.more b'),
           now: all(day, '.now').map((line) => line.getAttribute('aria-label')),
         })),
-        next: all(calendar, '.next-days > div').map((day) => ({
-          heading: text(day.querySelector('h3')),
-          plans: all(day, ':scope > p').map((plan) => ({
-            title: text(plan.querySelector('b')),
-            when: text(plan.querySelector('small')),
-            tentative: plan.classList.contains('tentative'),
-          })),
-          notes: texts(day, ':scope > i'),
-        })),
+        cutTimes: all(calendar, '.plan small').flatMap((time) => {
+          const words = document.createRange()
+          words.selectNodeContents(time)
+          const plan = time.closest('.plan > div')
+          const [line, box] = [words.getBoundingClientRect(), plan?.getBoundingClientRect()]
+          /* One with no room for its time has none, and nothing of it is drawn. */
+          if (!box || line.width === 0) return []
+          const inside =
+            line.left >= box.left && line.right <= box.right && line.top >= box.top - 1 && line.bottom <= box.bottom + 1
+          return inside ? [] : [text(plan)]
+        }),
       },
       todos:
         todos &&
@@ -393,7 +381,7 @@ function compare(seen: Seen, home: Household, at: number, quote: QuoteReply | nu
     'each list shows its first three to-dos and counts the rest',
   ).toEqual(lists)
 
-  /* The calendar: three days on the hour grid, then four listed. */
+  /* The calendar: three days on the hour grid. */
   const days = [0, 1, 2].map((offset) => addDays(today, offset))
   const calendar = seen.calendar
   if (!calendar) throw new Error('The wall has no calendar')
@@ -429,7 +417,5 @@ function compare(seen: Seen, home: Household, at: number, quote: QuoteReply | nu
       index === 0 && minute >= FIRST_MINUTE && minute < LAST_MINUTE ? [`Now, ${clock(minute)}`] : [],
     )
   })
-  expect(calendar.next, 'each later day lists its first three plans and counts the rest').toEqual(
-    [3, 4, 5, 6].map((offset) => listedDay(home.plans, addDays(today, offset))),
-  )
+  expect(calendar.cutTimes, 'a plan’s time is cut off').toEqual([])
 }

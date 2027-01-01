@@ -3,7 +3,7 @@ import { day, LONG_WORD_PLANS, NOW, PLANS, TENTATIVE_PLANS } from '../../../.sto
 import { TOP_ROW, WallPart } from '../../../.storybook/wallPart'
 import { CalendarBlock } from './CalendarBlock'
 
-/** The wall's calendar: three days by the hour, then the four after them as lists. */
+/** The wall's calendar: today and the next two days, by the hour. */
 const meta = {
   title: 'Wall calendar',
   component: CalendarBlock,
@@ -25,8 +25,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Midday: a plan that is over, one under way, two side by side with one not yet accepted, all-day plans in a row
- * of their own, and a listed day with more than the three it shows.
+ * Midday: a plan that is over, one under way, two side by side with one not yet accepted, and all-day plans in a row
+ * of their own.
  */
 export const BusyDays: Story = {}
 

@@ -8,7 +8,7 @@ import { OWNERS, PEOPLE, type Owner, type Person } from '../../../src/shared/peo
  * would keep all of it.
  *
  * The generators in `tests/units/madeUp.ts` are not used: they draw any day from 1970 to 2199, and the wall only
- * draws this week, so nearly every plan would be off screen. They are also built on the app's `@/` imports,
+ * draws three days, so nearly every plan would be off screen. They are also built on the app's `@/` imports,
  * which these tests keep away from. Only who is who comes from the app (`src/shared/people.ts`).
  *
  * A household is drawn as a sketch, in days from today and moments from now, then given real dates by `settle`.
@@ -155,7 +155,12 @@ type Shape = 'plain' | 'long' | 'emoji' | 'one long word' | 'other alphabets'
 const LONG_TAIL =
   ' that goes on and on for the sake of the test, far past the width of any card, then carries on a while longer to be sure of it'
 const LONG_WORD = 'Madeupunbrokenwordthatneverendsandhasnospacesanywhereinitatallsothatnothingcanwrapitontoasecondline'
-const OTHER_ALPHABETS = ['作り話のテスト予定', 'Выдуманное дело для проверки', 'Ψεύτικο τεστ για τον τοίχο']
+const OTHER_ALPHABETS = [
+  '作り話のテスト予定',
+  'Выдуманное дело для проверки',
+  'Ψεύτικο τεστ για τον τοίχο',
+  '벽을 시험하려고 지어낸 아주 긴 일정',
+]
 
 /** The names take turns, so a household has several without any being drawn, which would only be more to cut down. */
 const inTurn = (names: string[], number: number) => names[number % names.length] ?? ''
@@ -269,11 +274,11 @@ interface PlanSketch {
 const planSketch: fc.Arbitrary<PlanSketch> = fc.record({
   owner: fc.constantFrom(...OWNERS),
   shape,
-  /* Mostly today, so a day gets crowded. Then the week the wall draws, and the days either side of it. */
+  /* Mostly today, so a day gets crowded. Then the other two days the wall draws, and the days either side of them. */
   day: fc.oneof(
     { weight: 5, arbitrary: fc.constant(0) },
-    { weight: 4, arbitrary: fc.integer({ min: 1, max: 6 }) },
-    { weight: 1, arbitrary: fc.constantFrom(-1, 7) },
+    { weight: 4, arbitrary: fc.constantFrom(1, 2) },
+    { weight: 1, arbitrary: fc.constantFrom(-1, 3) },
   ),
   times,
   tentative: fc.boolean(),

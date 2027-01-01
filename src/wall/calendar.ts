@@ -9,10 +9,8 @@ export const LAST_HOUR = 22
 /** The shortest plan drawn, in hours, so a plan pulled to the edge of the grid is still visible. */
 const SHORTEST_DRAWN_HOURS = 0.5
 
-/** Days counted from today: these three get the hour grid... */
+/** The days on the hour grid, counted from today. The wall shows no others. */
 export const GRID_DAYS = [0, 1, 2] as const
-/** ...and these four are listed underneath, with only their first few plans. */
-export const LIST_DAYS = [3, 4, 5, 6] as const
 
 /** A narrow plan this many hours long has room for its time under a title of two lines. */
 const TALL_PLAN_HOURS = 1.5

@@ -102,7 +102,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   })
 })
 
-test('a busy week still fits on the wall', async ({ page, context }) => {
+test('a busy few days still fit on the wall', async ({ page, context }) => {
   await context.clock.install({ time: NOW })
   await serveLive(context, 'working', NOW)
   let count = 0
@@ -122,8 +122,10 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
       /* Four at once: two are drawn, and two are counted. */
       ...['Lunch', 'Dentist', 'Call', 'Parcel'].map((title) => plan(title, '14', 720, 840)),
       plan('Cinema', '15', 1140, 1260),
+      plan('Brunch', '16', 660, 720),
+      /* The day after the three the wall shows. */
       plan('Holiday', '17'),
-      ...['Run', 'Brunch', 'Museum', 'Dinner'].map((title, i) => plan(title, '17', 540 + i * 120, 600 + i * 120)),
+      plan('Museum', '17', 660, 720),
     ],
     todos: [
       todo('Post the parcel', { due: '2027-01-12' }),
@@ -137,9 +139,20 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
 
   const calendar = page.getByRole('region', { name: 'Calendar' })
   await expect(calendar.getByText('+2', { exact: true })).toBeVisible()
-  /* Five plans on Sunday: three are listed, all-day ones first. */
-  const sunday = calendar.locator('div', { has: page.getByRole('heading', { name: 'Sun 17' }) }).last()
-  await expect(sunday).toHaveText('Sun 17HolidayAll dayRun09:00Brunch11:00+2 more')
+  /* An hour is tall enough for a plan's name and, under it, when it starts and ends, in a narrow column too. */
+  for (const [title, times] of [
+    ['Yoga', '10:00 to 11:00'],
+    ['Brunch', '11:00 to 12:00'],
+  ] as const) {
+    const [name, when] = [calendar.getByText(title, { exact: true }), calendar.getByText(times)]
+    await expect(when).toBeVisible()
+    const [nameBox, whenBox] = [await name.boundingBox(), await when.boundingBox()]
+    expect(whenBox?.y).toBeGreaterThanOrEqual((nameBox?.y ?? Infinity) + (nameBox?.height ?? 0))
+  }
+  /* Today and the next two days, and no more. */
+  await expect(calendar.getByText('Sat 16')).toBeVisible()
+  await expect(calendar).not.toContainText(/Sun 17|Holiday|Museum/)
+  expect(await spillingCards(page)).toEqual([])
 
   const todos = page.getByRole('region', { name: 'To-dos' })
   await expect(todos.getByText('2 days late')).toBeVisible()
@@ -194,7 +207,7 @@ test('the wall marks a plan nobody has accepted yet', async ({ page, context, st
   const plans = [
     plan('a', 'Ramen night', { date: '2027-01-14', start: 720, end: 840 }),
     plan('b', 'Trip', { date: '2027-01-14' }),
-    plan('c', 'Brunch', { date: '2027-01-17', start: 660, end: 720 }),
+    plan('c', 'Brunch', { date: '2027-01-16', start: 660, end: 720 }),
   ]
   await page.addInitScript((data) => localStorage.setItem('hub-data-v1', data), JSON.stringify({ plans }))
 
@@ -202,7 +215,7 @@ test('the wall marks a plan nobody has accepted yet', async ({ page, context, st
     await page.goto('/wall?on=always&rotate=0')
     const calendar = page.getByRole('region', { name: 'Calendar' })
     await expect(calendar).toContainText('Ramen night12:00 to 14:00?')
-    await expect(calendar).toContainText('Brunch11:00?')
+    await expect(calendar).toContainText('Brunch11:00 to 12:00?')
     await expect(calendar.getByText('Trip')).toHaveCSS('border-style', 'dashed')
   })
 })
@@ -220,4 +233,39 @@ test('a to-do that is in the calendar says what the calendar says', async ({ pag
   await expect(page.getByRole('region', { name: 'To-dos' }).getByRole('listitem')).toHaveText([
     'Collect both parcelsTomorrow',
   ])
+})
+
+test('Korean on the wall is in Noto Sans KR', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  /* Google's answer, cut down to one piece of the font. A browser asks for a piece only to draw a letter that is in it. */
+  const PIECE = 'https://fonts.gstatic.com/s/notosanskr/sample.woff2'
+  const sheet = `@font-face { font-family: 'Noto Sans KR'; src: url(${PIECE}); unicode-range: U+AC00-D7A3 }`
+  await context.route('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:*', (route) =>
+    route.fulfill({ contentType: 'text/css', body: sheet }),
+  )
+  const asked: string[] = []
+  context.on('request', (request) => asked.push(request.url()))
+
+  const phone = await context.newPage()
+  await openPhone(phone)
+  await phone.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-dos' }).click()
+  await page.goto('/wall?on=always&rotate=0')
+  const todos = page.getByRole('region', { name: 'To-dos' })
+  await expect(todos.getByText('Nothing to buy')).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => [...document.fonts].some(({ family }) => family.includes('Noto Sans KR'))))
+    .toBe(true)
+  expect(asked).not.toContain(PIECE)
+
+  await phone.getByRole('button', { name: 'Add to a list' }).click()
+  const sheetOnPhone = phone.getByRole('dialog', { name: 'Add' })
+  await sheetOnPhone.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Groceries' }).click()
+  await write(sheetOnPhone.getByLabel('Item', { exact: true }), '귀리 우유')
+  await sheetOnPhone.getByLabel('Item', { exact: true }).press('Enter')
+  /* The piece never arrives here, and the words show all the same. */
+  await expect(todos.getByText('귀리 우유')).toBeVisible()
+  await expect.poll(() => asked).toContain(PIECE)
+  /* Only the wall loads it. */
+  expect(await phone.evaluate(() => [...document.fonts].some(({ family }) => family.includes('Noto')))).toBe(false)
 })

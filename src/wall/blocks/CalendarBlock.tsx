@@ -8,7 +8,6 @@ import {
   GRID_DAYS,
   isTimed,
   LAST_HOUR,
-  LIST_DAYS,
   plansByDate,
   plansOn,
   showsTime,
@@ -20,8 +19,6 @@ import {
 /** Today's column is wider than the next two days'. */
 const DAY_COLUMN_WIDTHS = [42, 29, 29]
 const COLUMNS = DAY_COLUMN_WIDTHS.map((width) => `${width}fr`).join(' ')
-/** Each listed day shows this many plans, then "+2 more". */
-const MAX_LISTED_PLANS = 3
 const HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => FIRST_HOUR + i)
 
 const colour = (owner: Owner) => ({ '--c': ownerColour[owner] }) as React.CSSProperties
@@ -146,28 +143,6 @@ function HourGrid({ days, hour }: { days: GridDay[]; hour: number }) {
   )
 }
 
-function ListedDay({ date, plans }: { date: Date; plans: StoredPlan[] }) {
-  const hiddenCount = plans.length - MAX_LISTED_PLANS
-  return (
-    <div>
-      <h3>
-        {dayName(date)} {date.getDate()}
-      </h3>
-      {plans.slice(0, MAX_LISTED_PLANS).map((plan) => (
-        <p key={plan.id} className={plan.tentative ? 'tentative' : undefined} style={colour(plan.owner)}>
-          <b>{plan.title}</b>
-          <small>
-            {plan.start === undefined ? 'All day' : clockFromMinutes(plan.start)}
-            {plan.tentative && '?'}
-          </small>
-        </p>
-      ))}
-      {hiddenCount > 0 && <i>+{hiddenCount} more</i>}
-      {plans.length === 0 && <i>Free</i>}
-    </div>
-  )
-}
-
 /** In `memo` so it is only drawn again when its data or the minute changes. See WallView. */
 export const CalendarBlock = memo(function CalendarBlock({ now, plans }: { now: Date; plans: StoredPlan[] }) {
   const byDate = plansByDate(plans)
@@ -179,11 +154,6 @@ export const CalendarBlock = memo(function CalendarBlock({ now, plans }: { now: 
       <DayNames today={now} />
       {hasAllDay && <AllDayRow days={gridDays} />}
       <HourGrid days={gridDays} hour={minuteOfDay(now) / 60} />
-      <div className="next-days">
-        {LIST_DAYS.map((offset) => (
-          <ListedDay key={offset} date={addDays(now, offset)} plans={plansOn(byDate, now, offset)} />
-        ))}
-      </div>
     </>
   )
 })

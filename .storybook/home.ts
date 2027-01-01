@@ -80,7 +80,10 @@ export const PLANS = plansFrom()
 /** One word of 100 characters with nowhere to break, as a title pasted from a web address can be. */
 export const LONG_WORD = `${'Unbrokenword'.repeat(8)}Ends`
 
-/** The long word everywhere the calendar writes a title: all day, on the hour grid alone and side by side, and in a listed day. */
+/** The same in Korean. */
+const KOREAN_LONG_WORD = `${'띄어쓰기없는제목'.repeat(12)}끝입니다`
+
+/** The long word everywhere the calendar writes a title: all day, and on the hour grid alone and side by side. */
 export const LONG_WORD_PLANS: Plan[] = [
   { id: 'word-all-day', owner: 'jay', title: LONG_WORD, date: day(0) },
   { id: 'word-short', owner: 'mel', title: LONG_WORD, date: day(0), start: at(9), end: at(9, 30) },
@@ -89,8 +92,6 @@ export const LONG_WORD_PLANS: Plan[] = [
   { id: 'word-hour', owner: 'jay', title: LONG_WORD, date: day(1), start: at(10), end: at(11) },
   { id: 'word-beside', owner: 'mel', title: LONG_WORD, date: day(2), start: at(10), end: at(12) },
   { id: 'word-beside-too', owner: 'jay', title: LONG_WORD, date: day(2), start: at(10, 30), end: at(11, 15) },
-  { id: 'word-listed', owner: 'mel', title: LONG_WORD, date: day(3), start: at(8), end: at(9) },
-  { id: 'word-listed-all-day', owner: 'both', title: LONG_WORD, date: day(4), tentative: true },
 ]
 
 /**
@@ -108,6 +109,49 @@ export const TENTATIVE_PLANS: Plan[] = [
   { id: 'gym', owner: 'mel', title: 'Gym', date: day(2), start: at(10), end: at(12) },
   { id: 'coffee', owner: 'both', title: 'Coffee', date: day(2), start: at(10), end: at(12), tentative: true },
   { id: 'gig', owner: 'both', title: 'Gig', date: day(2), start: at(20), end: at(22), tentative: true },
+]
+
+/**
+ * Korean titles, short and long, at every height a plan is drawn and side by side, and one of 100 letters with no space.
+ * Stories never ask Google for its font, so here they are in whichever Korean font the computer has.
+ */
+export const koreanPlansFrom = (from = NOW): Plan[] => [
+  { id: 'ko-all-day', owner: 'both', title: '분리수거 하는 날', date: day(0, from) },
+  { id: 'ko-half', owner: 'jay', title: '장보기', date: day(0, from), start: at(8), end: at(8, 30) },
+  { id: 'ko-hour', owner: 'mel', title: '치과 예약', date: day(0, from), start: at(9), end: at(10) },
+  { id: 'ko-tall', owner: 'both', title: KOREAN_LONG_WORD, date: day(0, from), start: at(12), end: at(15) },
+  { id: 'ko-beside', owner: 'jay', title: '기타 연습', date: day(0, from), start: at(17), end: at(18) },
+  { id: 'ko-beside-too', owner: 'mel', title: '요가', date: day(0, from), start: at(17), end: at(18) },
+  {
+    id: 'ko-hour-narrow',
+    owner: 'both',
+    title: '친구들과 저녁 식사',
+    date: day(1, from),
+    start: at(19),
+    end: at(20),
+    tentative: true,
+  },
+  {
+    id: 'ko-hour-and-half',
+    owner: 'jay',
+    title: '도서관에 책 반납하기',
+    date: day(2, from),
+    start: at(10),
+    end: at(11, 30),
+  },
+  {
+    id: 'ko-two-hours',
+    owner: 'mel',
+    title: '공원에서 자전거 타고 점심 먹기',
+    date: day(2, from),
+    start: at(14),
+    end: at(16),
+  },
+]
+export const koreanTodosFrom = (from = NOW): Todo[] => [
+  { id: 'ko-milk', list: 'shopping', title: '귀리 우유', createdAt: from.getTime() },
+  { id: 'ko-plants', list: 'jay', title: '화분에 물 주기', createdAt: from.getTime(), due: day(0, from) },
+  { id: 'ko-window', list: 'mel', title: '잘 닫히지 않는 창문을 집주인에게 물어보기', createdAt: from.getTime() },
 ]
 
 /** A plan only Google can change, and one day of a plan that repeats. */
