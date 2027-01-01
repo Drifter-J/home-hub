@@ -20,7 +20,8 @@ const openGroups: Play = async ({ canvas, canvasElement, userEvent }) => {
   await onPage(canvasElement).findByRole('dialog')
 }
 
-/** Home's costs over two months: paid by each, split each way, and one payment back. */
+/** Home's costs over two months: paid by each, split each way, and one payment back. You owe, so the balance is in
+ *  the other person's colour. */
 export const Home: Story = {}
 
 export const OtherPerson: Story = { globals: { person: '1' } }
@@ -80,6 +81,14 @@ export const AddingAnExpense: Story = {
 export const ExpenseDetails: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: /^Window cleaner/ }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+/** One the other person paid for, so what you owe is in their colour. */
+export const ExpenseYouOwe: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Electricity/ }))
     await onPage(canvasElement).findByRole('dialog')
   },
 }

@@ -6,10 +6,10 @@ import { CURRENCIES, CURRENCY_CODES, balancesFor } from '@/shared/data/money'
 import type { Currency, Group, MoneyEntry } from '@/shared/data/types'
 import type { Person } from '@/shared/people'
 import { deleteGroup, saveGroup } from '../actions'
-import { inGroup, owes } from '../money'
+import { inGroup, owes, whoIsOwed } from '../money'
 import { ButtonRow, Dropdown, Field } from '../parts'
 import { useSay } from '../route'
-import { inputClass } from '../styles'
+import { inputClass, owedText } from '../styles'
 
 /** Says which group Money is showing, and opens the list of them. */
 export const GroupButton = ({ name, onOpen }: { name: string; onOpen: () => void }) => (
@@ -68,7 +68,9 @@ export function GroupList({
                 <span className="grid shrink-0 justify-items-end gap-1 text-label text-ink-quiet tabular-nums">
                   {balances.length === 0 && <span>Settled up</span>}
                   {balances.map(([code, pence]) => (
-                    <span key={code}>{owes(pence, me, code)}</span>
+                    <span key={code} className={owedText(whoIsOwed(pence, me))}>
+                      {owes(pence, me, code)}
+                    </span>
                   ))}
                 </span>
               </button>

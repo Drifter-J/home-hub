@@ -161,11 +161,14 @@ test('the dotted scenes play through 2027, or stand still for someone who asked 
 
   await page.goto('/wall?on=always&rotate=0')
   await expect(scenes).toBeVisible()
-  await page.clock.runFor(1000)
-  const early = await picture()
-  /* Long enough for several scenes, one after another. */
-  await page.clock.runFor(60_000)
-  expect(await picture()).not.toBe(early)
+  /* Long enough for several scenes, one after another. Looked at all the way through, as some scenes start or end with
+     nobody on the strip, so any two moments can look the same. */
+  const seen = new Set<string>()
+  for (let seconds = 0; seconds < 60; seconds += 5) {
+    await page.clock.runFor(5000)
+    seen.add(await picture())
+  }
+  expect(seen.size).toBeGreaterThan(1)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()

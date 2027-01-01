@@ -1,5 +1,5 @@
 import type { TodoList } from '@/shared/data/types'
-import type { Owner } from '@/shared/people'
+import type { Owner, Person } from '@/shared/people'
 
 /** Whole class names, so Tailwind can find them. */
 export const ownerText: Record<Owner, string> = { mel: 'text-person-1', jay: 'text-person-2', both: 'text-shared' }
@@ -9,6 +9,8 @@ export const ownerBorder: Record<Owner, string> = {
   jay: 'border-person-2',
   both: 'border-shared',
 }
+/** What is owed, in the colour of whoever is owed it. None when nobody is. Words beside it always say who owes. */
+export const owedText = (owed: Person | null) => (owed ? ownerText[owed] : undefined)
 /** A plan not everyone has accepted yet: a dashed outline instead of a solid block. */
 export const ownerTentative: Record<Owner, string> = {
   mel: 'border-2 border-dashed border-person-1 bg-page text-person-1',
