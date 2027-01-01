@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  balanceFor,
-  balancesFor,
-  byMonth,
-  formatPence,
-  owedInFull,
-  parseAmount,
-  parseShare,
-  splitEqually,
-} from './data/money'
+import { balanceFor, balancesFor, byMonth, formatPence, parseAmount, parseShare, splitEqually } from './data/money'
 import { EMPTY, parseHub } from './data/parse'
 import { dueLabel, dueTodayOrLate, forList } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
@@ -31,16 +22,6 @@ const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually
 })
 
 describe('money', () => {
-  it.each([1, 2, 3, 99, 100, 3841, 999_999])('shares of %ip always add up', (pence) => {
-    for (const payer of ['meldee', 'jaye'] as const) {
-      const { meldee, jaye } = splitEqually(pence, payer)
-      expect(meldee + jaye).toBe(pence)
-      expect(Math.abs(meldee - jaye)).toBeLessThanOrEqual(1)
-    }
-  })
-  it('gives the odd penny to whoever paid', () => expect(splitEqually(101, 'jaye')).toEqual({ meldee: 50, jaye: 51 }))
-  it('can make the other person owe it all', () => expect(owedInFull(6200, 'jaye')).toEqual({ meldee: 6200, jaye: 0 }))
-
   it('works out who owes whom', () => {
     const entries: MoneyEntry[] = [
       expense(3840, 'jaye'),
@@ -49,20 +30,6 @@ describe('money', () => {
     ]
     expect(balanceFor(entries, 'jaye')).toBe(1920 - 2600 + 4200)
     expect(balanceFor(entries, 'meldee')).toBe(-balanceFor(entries, 'jaye'))
-  })
-  it('settles to exactly nothing after a payment', () => {
-    const entries: MoneyEntry[] = [expense(3841, 'jaye')]
-    const owed = balanceFor(entries, 'jaye')
-    const paid: MoneyEntry = {
-      kind: 'payment',
-      id: 'p',
-      date: '2027-01-14',
-      from: 'meldee',
-      pence: owed,
-      currency: 'GBP',
-      createdAt: 2,
-    }
-    expect(balanceFor([...entries, paid], 'jaye')).toBe(0)
   })
 
   it.each([

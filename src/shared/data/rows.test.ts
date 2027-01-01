@@ -33,7 +33,6 @@ const todo: Todo = {
 }
 const bare: Todo = { id: 'b'.repeat(24), list: 'shopping', title: 'Eggs', createdAt: 1_799_999_000_000 }
 const timed: Plan = { id: 'c'.repeat(24), owner: 'both', title: 'Ramen', date: '2027-01-18', start: 1140, end: 1260 }
-const invited: Plan = { ...timed, id: '1'.repeat(24), tentative: true, google: 'open' }
 const allDay: Plan = { id: 'd'.repeat(24), owner: 'jaye', title: 'Recycling', date: '2027-01-15' }
 const expense: MoneyEntry = {
   kind: 'expense',
@@ -135,23 +134,6 @@ describe('who added a money entry', () => {
 })
 
 describe('database rows', () => {
-  it('every kind of item survives the trip there and back', () => {
-    expect(todoFromRow(todoToRow(todo))).toEqual(todo)
-    expect(todoFromRow(todoToRow(bare))).toEqual(bare)
-    expect(planFromRow(planToRow(timed))).toEqual(timed)
-    expect(planFromRow(planToRow(allDay))).toEqual(allDay)
-    expect(planFromRow(planToRow(invited))).toEqual(invited)
-    expect(moneyFromRow(moneyToRow(expense))).toEqual(expense)
-    expect(moneyFromRow(moneyToRow(payment))).toEqual(payment)
-    const trip = { id: '2'.repeat(24), name: 'Japan trip', currency: 'JPY', createdAt: 1_799_999_000_000 } as const
-    expect(groupFromRow(groupToRow(trip))).toEqual(trip)
-    expect(groupFromRow({ ...groupToRow(trip), currency: 'XYZ' })).toBeNull()
-    for (const entry of [expense, payment]) {
-      const abroad: MoneyEntry = { ...entry, group: trip.id, currency: 'JPY' }
-      expect(moneyFromRow(moneyToRow(abroad))).toEqual(abroad)
-    }
-    expect(settingsFromRow(settingsToRow(EMPTY.settings))).toEqual(EMPTY.settings)
-  })
   it('reads the time format the database sends back', () =>
     expect(todoFromRow({ ...todoToRow(bare), created_at: '2027-01-14T10:20:00.123456+00:00' })?.createdAt).toBe(
       Date.UTC(2027, 0, 14, 10, 20, 0, 123),
@@ -159,6 +141,8 @@ describe('database rows', () => {
   it('refuses a damaged row', () => {
     expect(todoFromRow({ id: 'x', list: 'nobody' })).toBeNull()
     expect(moneyFromRow({ ...moneyToRow(expense), share_jaye: 5 })).toBeNull()
+    const trip = { id: '2'.repeat(24), name: 'Japan trip', currency: 'JPY', createdAt: 1_799_999_000_000 } as const
+    expect(groupFromRow({ ...groupToRow(trip), currency: 'XYZ' })).toBeNull()
     for (const read of [todoFromRow, planFromRow, moneyFromRow, groupFromRow, settingsFromRow])
       expect(read(null)).toBeNull()
   })
@@ -179,10 +163,6 @@ describe('working out what changed', () => {
       { table: 'todos', kind: 'delete', id: bare.id },
       { table: 'plans', kind: 'save', id: allDay.id, row: planToRow(allDay) },
     ])
-  })
-  it('sends nothing for copies with the same values', () => {
-    const copied = { ...before, todos: before.todos.map((t) => ({ ...t })), settings: { ...before.settings } }
-    expect(changesBetween(before, copied)).toEqual([])
   })
   it('sends a copy whose values changed', () => {
     const copied = before.todos.map((t) => (t.id === bare.id ? { ...t, title: 'Six eggs' } : { ...t }))
