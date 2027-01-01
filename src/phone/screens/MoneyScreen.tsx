@@ -511,7 +511,7 @@ export function MoneyScreen({
         )}
         {money.length > 0 && found.length === 0 && <Empty>Nothing matches.</Empty>}
         {months.slice(0, shown).map(([month, entries]) => (
-          <section key={month} className="grid gap-2 pt-1">
+          <section key={month} className="grid gap-2">
             <h2 className="px-1 text-label font-semibold text-ink-quiet">
               {format(fromIso(`${month}-01`), { month: 'long', year: 'numeric' })}
             </h2>

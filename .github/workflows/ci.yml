@@ -1,16 +1,23 @@
 name: CI
 
 # No branch filter on pull requests: stacked ones target each other, not main.
-# A change that touches only guides, rules or mockups starts no run: none of them reach the built app.
-# One that touches anything else as well runs everything.
+# A change that touches only guides, rules, mockups or the rest of `.github/` starts no run: none of them reach the
+# built app. One that touches anything else as well runs everything.
+# This file and its stand-in, `ci-guides.yml`, do count. If a job here starts to use another file in `.github/`, add
+# that file after the line that leaves the folder out: the last pattern that matches a file wins.
+# `ci-guides.yml` holds the same list. Change both together.
 on:
   push:
     branches: [main]
-    paths-ignore: &not-code
-      - '**/*.md'
-      - 'design/**'
+    paths: &checked
+      - '**'
+      - '!**/*.md'
+      - '!design/**'
+      - '!.github/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-guides.yml'
   pull_request:
-    paths-ignore: *not-code
+    paths: *checked
 
 permissions:
   contents: read
