@@ -6,7 +6,14 @@ const subscribeToHash = (listener: () => void) => {
   return () => removeEventListener('hashchange', listener)
 }
 const readHash = () => location.hash.replace(/^#\/?/, '')
-export const useRoute = () => useSyncExternalStore(subscribeToHash, readHash).split('/')
+/** The parts of the address, such as the tab. Anything after a `?` is left for whoever it is for. */
+export const useRoute = () => useSyncExternalStore(subscribeToHash, readHash).split(/[/?]/)
+
+/** Money's address, with the group it shows. Home has no id, so it has no query. */
+export const moneyAddress = (group: string | undefined) =>
+  group === undefined ? '#/money' : `#/money?${new URLSearchParams({ group }).toString()}`
+/** The group the address asks for. Missing for Home, and on any other tab. */
+export const groupInAddress = () => new URLSearchParams(readHash().split('?')[1]).get('group') ?? undefined
 
 /** What a message is about: something that happened, or something that didn't. */
 export type Told = 'done' | 'failed'
