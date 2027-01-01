@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { BADLY_DELAYED, DELAYED, ENDED, FULL, given, RAINY, STOPPED, WARM } from '../../../.storybook/home'
+import { BADLY_DELAYED, DELAYED, ENDED, FULL, given, IN_CALENDAR, RAINY, STOPPED, WARM } from '../../../.storybook/home'
 import PhoneApp from '../PhoneApp'
 
 /** Home as the phone shows it, tab bar included. */
@@ -14,6 +14,9 @@ export const FullDay: Story = { beforeEach: () => given({ hub: FULL }) }
 
 /** The same day on the other phone, which takes the other person's colour. */
 export const OtherPerson: Story = { ...FullDay, globals: { person: '1' } }
+
+/** A to-do that is in the calendar says its time as well as its day, unless it is late. */
+export const DueAtATime: Story = { beforeEach: () => given({ hub: IN_CALENDAR }) }
 
 export const NothingOn: Story = {}
 

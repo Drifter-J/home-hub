@@ -7,6 +7,25 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 /** The lengths offered under "How long", in minutes. */
 export const LENGTHS = [30, 60, 90, 120]
 
+/** When in the day a plan is. The times are kept while it is all day, so switching that off gives them back. */
+export interface When {
+  allDay: boolean
+  start: number
+  end: number
+}
+
+/** When a plan is. Without one, or with one that has no times, it is all day, and offers 09:00 to 10:00. */
+export const whenOf = ({ start, end }: { start?: number; end?: number } = {}): When => ({
+  allDay: start === undefined,
+  start: start ?? 9 * 60,
+  end: end ?? 10 * 60,
+})
+
+export const endsAfterStart = ({ allDay, start, end }: When) => allDay || end > start
+
+/** The times as a plan holds them: none when it is all day. */
+export const planTimes = ({ allDay, start, end }: When) => (allDay ? {} : { start, end })
+
 /** One value in a column of the time picker. */
 export interface Choice {
   value: number

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { FULL, given } from '../../../.storybook/home'
-import { onPage } from '../../../.storybook/page'
+import { FULL, given, IN_CALENDAR } from '../../../.storybook/home'
+import { onPage, tap } from '../../../.storybook/page'
 import PhoneApp from '../PhoneApp'
 
 /** To-dos as the phone shows it, tab bar included. */
@@ -24,6 +24,45 @@ export const Empty: Story = { beforeEach: () => given({ tab: 'todos' }) }
 export const Adding: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add to a list' }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+/** Switched on, it has a day, and is all day until it is given a time. */
+export const AddingToCalendar: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add to a list' }))
+    const sheet = onPage(canvasElement)
+    await userEvent.type(await sheet.findByLabelText('To-do'), 'Collect the parcel')
+    await tap(userEvent, sheet.getByRole('switch', { name: 'Enter into calendar?' }))
+  },
+}
+
+/** With All day switched off, the time opens under it. */
+export const AddingToCalendarAtATime: Story = {
+  play: async (context) => {
+    await AddingToCalendar.play?.(context)
+    await tap(context.userEvent, onPage(context.canvasElement).getByRole('switch', { name: 'All day' }))
+  },
+}
+
+/** To-dos that are in the calendar say their time after their day, unless they are late. */
+export const InCalendar: Story = { beforeEach: () => given({ hub: IN_CALENDAR, tab: 'todos' }) }
+
+/** One that is in the calendar can be given another time here, and always has a day. */
+export const DetailsInCalendar: Story = {
+  ...InCalendar,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Collect the parcel/ }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+/** Its event can only be changed in Google Calendar, so here it can only be deleted. */
+export const DetailsLocked: Story = {
+  ...InCalendar,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^View the allotment/ }))
     await onPage(canvasElement).findByRole('dialog')
   },
 }

@@ -1,7 +1,6 @@
 import { Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useGoogle } from '@/shared/data/store'
 import type { Plan } from '@/shared/data/types'
@@ -10,7 +9,8 @@ import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/share
 import { deletePlan, savePlan } from '../actions'
 import { BottomSheet, ButtonRow, Field, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
-import { TimeRangeField } from '../pickers/TimeField'
+import { endsAfterStart, planTimes, whenOf } from '../pickers/times'
+import { WhenField } from '../pickers/WhenField'
 import { useSay } from '../route'
 import { inputClass, ownerText, wellClass } from '../styles'
 
@@ -21,7 +21,7 @@ const TENTATIVE = 'Not accepted by everyone yet.'
 const note = 'text-label text-ink-quiet'
 
 /** A plan the hub can't change: someone else's event, a private one, or one lasting several days. */
-function LockedPlan({ plan }: { plan: Draft }) {
+export function LockedPlan({ plan }: { plan: Draft }) {
   const when = format(fromIso(plan.date), { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <>
@@ -50,12 +50,10 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
   const [title, setTitle] = useState(draft.title)
   const [owner, setOwner] = useState<Owner>(draft.owner)
   const [date, setDate] = useState(draft.date)
-  const [allDay, setAllDay] = useState(draft.start === undefined)
-  const [times, setTimes] = useState({ start: draft.start ?? 9 * 60, end: draft.end ?? 10 * 60 })
-  const endsAfter = times.end > times.start
+  const [when, setWhen] = useState(() => whenOf(draft))
   /* A plan that is already in Google stays on its owner's calendar, so the other one is the guest. */
   const invited = otherPerson(draft.google && draft.owner !== 'both' ? draft.owner : me)
-  const ready = title.trim() !== '' && (allDay || endsAfter)
+  const ready = title.trim() !== '' && endsAfterStart(when)
 
   const save = () => {
     if (!ready) return
@@ -66,7 +64,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
       date,
       ...(draft.tentative && { tentative: draft.tentative }),
       ...(draft.google && { google: draft.google }),
-      ...(!allDay && times),
+      ...planTimes(when),
     }
     savePlan(plan, say, id ? 'Plan saved' : 'Plan added')
     onClose()
@@ -106,15 +104,7 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
         </p>
       )}
       <DateField label="Date" value={date} onChange={setDate} />
-      {/* One well for when in the day: all day, or from one time to another. */}
-      <div className={wellClass}>
-        <div className={cn('flex h-11 items-center justify-between', !allDay && 'border-b border-edge')}>
-          <span id="plan-all-day">All day</span>
-          <Switch aria-labelledby="plan-all-day" checked={allDay} onCheckedChange={setAllDay} />
-        </div>
-        {!allDay && <TimeRangeField label="Time" value={times} onChange={setTimes} />}
-      </div>
-      {!allDay && !endsAfter && <p className={note}>The end needs to be after the start.</p>}
+      <WhenField value={when} onChange={setWhen} />
       <ButtonRow>
         {id && (
           <Button

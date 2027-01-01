@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { dueTodayOrLate } from '@/shared/data/todos'
 import { googleNotice } from '@/shared/data/google'
 import { useGoogle, useHub } from '@/shared/data/store'
+import { useTodos } from '@/shared/data/useTodos'
 import { clockFromMinutes, format, isoDate, minuteOfDay } from '@/shared/dates'
 import { useTrains, useWeather } from '@/shared/live/hooks'
 import { STATIONS, TRAINS_STALE_MS, type Level } from '@/shared/live/trains'
@@ -62,7 +63,7 @@ function Missing({ Icon, children }: { Icon: LucideIcon; children: ReactNode }) 
 export function HomeScreen({ me }: { me: Person }) {
   const now = useNow()
   const plans = useHub((d) => d.plans)
-  const todos = useHub((d) => d.todos)
+  const todos = useTodos()
   const weather = useWeather()
   const trains = useTrains()
   const notice = googleNotice(useGoogle(), now.getTime())

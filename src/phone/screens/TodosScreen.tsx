@@ -2,18 +2,42 @@ import { Check, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { doneToday, dueLabel, dueTodayOrLate, forList, isOpen, listName, LISTS } from '@/shared/data/todos'
-import { useHub } from '@/shared/data/store'
-import type { Todo, TodoList } from '@/shared/data/types'
+import {
+  doneToday,
+  dueLabel,
+  dueTodayOrLate,
+  eventFor,
+  forList,
+  isOpen,
+  listName,
+  LISTS,
+  type ShownTodo,
+} from '@/shared/data/todos'
+import { useTodos } from '@/shared/data/useTodos'
+import type { Plan, TodoList } from '@/shared/data/types'
 import type { Person } from '@/shared/people'
-import { isoDate, type IsoDate } from '@/shared/dates'
+import { clockFromMinutes, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
-import { deleteTodo, saveTodo, tickTodo } from '../actions'
-import { Badge, BottomSheet, ButtonRow, CardStack, Empty, Field, ScreenTitle, Segmented, SwipeRow } from '../parts'
+import { deleteTodo, moveToShopping, saveTodo, tickTodo } from '../actions'
+import {
+  Badge,
+  BottomSheet,
+  ButtonRow,
+  CardStack,
+  Empty,
+  Field,
+  ScreenTitle,
+  Segmented,
+  SwipeRow,
+  SwitchRow,
+} from '../parts'
 import { DateField } from '../pickers/DateField'
-import { cardClass, inputClass, listOwner, ownerBorder, ownerText } from '../styles'
+import { endsAfterStart, planTimes, whenOf } from '../pickers/times'
+import { WhenField } from '../pickers/WhenField'
+import { cardClass, inputClass, listOwner, ownerBorder, ownerText, wellClass } from '../styles'
 import { todosSummary } from '../summary'
 import { useSay } from '../route'
+import { LockedPlan } from './PlanSheet'
 
 /** One to-do, on its own list, under Done today and on Home. Without `onOpen` it can be ticked but not changed or deleted. */
 export function TodoRow({
@@ -22,7 +46,7 @@ export function TodoRow({
   showList,
   onOpen,
 }: {
-  todo: Todo
+  todo: ShownTodo
   today: IsoDate
   showList?: boolean
   onOpen?: () => void
@@ -31,6 +55,7 @@ export function TodoRow({
   const owner = listOwner(todo.list)
   const open = isOpen(todo)
   const due = todo.due && open ? dueLabel(todo.due, today) : null
+  const start = todo.event?.start
   const tick = () => {
     tickTodo(todo.id, open, say, open ? 'Done' : undefined)
   }
@@ -38,7 +63,12 @@ export function TodoRow({
     <>
       <span className={cn('min-w-0 flex-1 wrap-anywhere', !open && 'text-ink-quiet line-through')}>{todo.title}</span>
       {showList && <span className={cn('text-label font-semibold', ownerText[owner])}>{listName[todo.list]}</span>}
-      {due && <Badge tone={due.late ? 'solid' : 'grey'}>{due.text}</Badge>}
+      {due && (
+        <Badge tone={due.late ? 'solid' : 'grey'}>
+          {due.text}
+          {!due.late && start !== undefined && `, ${clockFromMinutes(start)}`}
+        </Badge>
+      )}
     </>
   )
   const wordsClass = 'flex min-h-13 min-w-0 flex-1 items-center gap-3 py-2 text-left'
@@ -86,22 +116,59 @@ export function TodoRow({
   )
 }
 
-/**
- * The one sheet that adds and changes. Without `todo` it adds, starting on your own list. The list comes first,
- * because the rest follows it: the Groceries list holds items, which have no date.
- */
-function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: () => void }) {
+/** A to-do whose event only Google can change. It can still be deleted here, which leaves the event. */
+function LockedTodo({ todo, event, onClose }: { todo: ShownTodo; event: Plan; onClose: () => void }) {
   const say = useSay()
+  return (
+    <>
+      <p className="font-semibold wrap-anywhere">{todo.title}</p>
+      <LockedPlan plan={event} />
+      <Button
+        variant="secondary"
+        onClick={() => {
+          deleteTodo(todo.id, say, 'Deleted')
+          onClose()
+        }}
+      >
+        Delete
+      </Button>
+    </>
+  )
+}
+
+/**
+ * The one form that adds and changes. Without `todo` it adds, starting on your own list. The list comes first,
+ * because the rest follows it: the Groceries list holds items, which have no date. A new to-do can be put in the
+ * calendar too. One that is there has a time as well as a day, and needs the day.
+ */
+function TodoForm({ todo, me, onClose }: { todo?: ShownTodo; me: Person; onClose: () => void }) {
+  const say = useSay()
+  const today = isoDate(useNow())
   const [title, setTitle] = useState(todo?.title ?? '')
   const [due, setDue] = useState(todo?.due)
   const [list, setList] = useState<TodoList>(todo?.list ?? me)
+  const [entering, setEntering] = useState(false)
+  const [when, setWhen] = useState(() => whenOf(todo?.event))
   const shopping = list === 'shopping'
+  const inCalendar = todo ? todo.event !== undefined : entering
+  const day = due ?? (inCalendar ? today : undefined)
   /* A to-do always keeps a name: one that is being changed falls back to the name it had. */
   const name = title.trim() || todo?.title
+  const ready = !!name && (shopping || !inCalendar || endsAfterStart(when))
   const save = () => {
-    if (!name) return
-    const { due: _old, ...rest }: Partial<Todo> = todo ?? {}
-    saveTodo({ ...rest, list, title: name, ...(due && !shopping && { due }) }, say)
+    if (!ready) return
+    const { due: _old, event, ...rest }: Partial<ShownTodo> = todo ?? {}
+    if (shopping) {
+      if (todo && event) moveToShopping(todo.id, name, say)
+      else saveTodo({ ...rest, list, title: name }, say)
+    } else {
+      const saved = { ...rest, list, title: name, ...(day && { due: day }) }
+      saveTodo(
+        saved,
+        say,
+        inCalendar && day ? eventFor({ list, title: name, due: day }, planTimes(when), todo) : undefined,
+      )
+    }
     /* Groceries are added several at a time, so the sheet stays open for the next one. */
     if (todo || !shopping) onClose()
     else setTitle('')
@@ -125,9 +192,20 @@ function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: ()
       </Field>
       {!shopping && (
         <Field label="Due">
-          <DateField label="Due" value={due} onChange={setDue} onClear={() => setDue(undefined)} />
+          <DateField
+            label="Due"
+            value={day}
+            onChange={setDue}
+            onClear={inCalendar ? undefined : () => setDue(undefined)}
+          />
         </Field>
       )}
+      {!shopping && !todo && (
+        <div className={wellClass}>
+          <SwitchRow label="Enter into calendar?" checked={entering} onChange={setEntering} />
+        </div>
+      )}
+      {!shopping && inCalendar && <WhenField value={when} onChange={setWhen} />}
       {todo ? (
         <ButtonRow>
           <Button
@@ -140,10 +218,12 @@ function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: ()
           >
             Delete
           </Button>
-          <Button type="submit">Save</Button>
+          <Button type="submit" disabled={!ready}>
+            Save
+          </Button>
         </ButtonRow>
       ) : (
-        <Button type="submit" disabled={!name}>
+        <Button type="submit" disabled={!ready}>
           {shopping ? 'Add item' : 'Add to-do'}
         </Button>
       )}
@@ -159,7 +239,7 @@ function ListCard({
   onOpen,
 }: {
   list: TodoList
-  todos: Todo[]
+  todos: ShownTodo[]
   today: IsoDate
   onOpen: (id: string) => void
 }) {
@@ -183,7 +263,7 @@ function ListCard({
 
 /** Every list on one page, the same way round on both phones, then what was finished today. */
 export function TodosScreen({ me }: { me: Person }) {
-  const todos = useHub((d) => d.todos)
+  const todos = useTodos()
   const now = useNow()
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -224,10 +304,14 @@ export function TodosScreen({ me }: { me: Person }) {
         )}
       </CardStack>
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add">
-        {adding && <TodoSheet me={me} onClose={() => setAdding(false)} />}
+        {adding && <TodoForm me={me} onClose={() => setAdding(false)} />}
       </BottomSheet>
       <BottomSheet open={!!open} onClose={() => setOpenId(null)} title="Details">
-        {open && <TodoSheet key={open.id} todo={open} me={me} onClose={() => setOpenId(null)} />}
+        {open?.event?.google === 'locked' ? (
+          <LockedTodo todo={open} event={open.event} onClose={() => setOpenId(null)} />
+        ) : (
+          open && <TodoForm key={open.id} todo={open} me={me} onClose={() => setOpenId(null)} />
+        )}
       </BottomSheet>
     </>
   )

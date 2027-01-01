@@ -10,11 +10,14 @@ import {
   PEOPLE,
   TODAY,
   addDays,
+  asShown,
   balances,
   change,
   clock,
   dayWords,
+  deletePlan as forgetPlan,
   dueNow,
+  eventOf,
   groupShown,
   isOpen,
   listName,
@@ -38,8 +41,8 @@ import {
   type Plan,
   type Split,
   type Tab,
+  type Todo,
   type TodoList,
-  type Undo,
 } from './model.ts'
 import { glance, screenShows } from './rules.ts'
 
@@ -149,12 +152,22 @@ const expenseFields = {
 const ACTIONS = {
   /* To-dos */
   addTodo: fc.record({ title: fc.constantFrom(...TODOS), list, due: maybe(days) }),
+  /** With "Enter into calendar?" switched on, so a plan is added too. */
+  enterTodo: fc.record({
+    title: fc.constantFrom(...TODOS),
+    list: fc.constantFrom(...PEOPLE),
+    /** Missing leaves it for today, which the switch offers. */
+    due: maybe(planDays),
+    when: fc.oneof(fc.constant('all day' as const), times),
+  }),
   editTodo: fc.record({
     which,
     /** An empty name can't be saved, so the to-do keeps the one it had. */
     title: maybe(fc.constantFrom(...TODOS, '   ')),
     list: maybe(list),
     due: fc.oneof(fc.constant('keep' as const), fc.constant('none' as const), days),
+    /** Only for one that is in the calendar. */
+    when: maybe(fc.oneof(fc.constant('all day' as const), times)),
   }),
   tickTodo: fc.record({ which }),
   tickOnHome: fc.record({ which }),
@@ -221,6 +234,7 @@ export type Action = { [N in Name]: { do: N } & Made<N> }[Name]
 /** How often each action is drawn, against the others. Adding comes up most, so there is something to act on. */
 const WEIGHTS: Record<Name, number> = {
   addTodo: 6,
+  enterTodo: 4,
   editTodo: 4,
   tickTodo: 4,
   tickOnHome: 2,
@@ -286,16 +300,16 @@ function named(wanted: string, taken: string[]): { typed: string; saved: string 
 }
 
 /**
- * The name Undo would give back, while its message may still be on screen. It counts as taken: a deleted to-do's
+ * The names Undo would give back, while its message may still be on screen. They count as taken: a deleted to-do's
  * name is free again, but a second one given it would have a twin once Undo brought the first back, and the rows
  * are told apart by name.
  */
-function undoName(model: Model, list: Undo['list']): string[] {
-  const before = model.undo?.list === list ? model.undo.before : undefined
-  if (!before) return []
-  const name = 'title' in before ? before.title : 'name' in before ? before.name : undefined
-  return typeof name === 'string' ? [name] : []
-}
+const undoNames = (model: Model): string[] =>
+  (model.undo ?? []).flatMap(({ before }) => {
+    if (!before) return []
+    const name = 'title' in before ? before.title : 'name' in before ? before.name : undefined
+    return typeof name === 'string' ? [name] : []
+  })
 
 /** An amount as someone might type it. Every way of typing it stands for the same sum. */
 function typed(amount: number, code: Currency, how: Typing): string {
@@ -336,11 +350,23 @@ const rowOf = (page: Page, name: string) =>
     .getByRole('listitem')
     .filter({ has: page.getByRole('button', { name: `Delete ${name}`, exact: true }) })
 
-const todoTitles = (model: Model) => [...model.saved.todos.map((todo) => todo.title), ...undoName(model, 'todos')]
+/**
+ * The names to-dos and plans have between them. A to-do that is in the calendar takes its plan's, so one of each
+ * can't be given the same name without two rows of a screen ending up with it.
+ */
+const titles = ({ saved, ...model }: Model) => [
+  ...saved.todos.flatMap((todo) => [todo.title, asShown(saved, todo).title]),
+  ...saved.plans.map((plan) => plan.title),
+  ...undoNames({ saved, ...model }),
+]
+/** Every to-do as the screens show it. */
+const todosShown = ({ saved }: Model) => saved.todos.map((todo) => asShown(saved, todo))
+/** A to-do as it is saved, to change it in the model. */
+const stored = ({ saved }: Model, { id }: Todo) => saved.todos.find((todo) => todo.id === id)
 
 function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
   const { page, model } = phone
-  const { typed: text, saved: title } = named(made.title, todoTitles(model))
+  const { typed: text, saved: title } = named(made.title, titles(model))
   const shopping = made.list === 'shopping'
   const due = made.due === undefined || shopping ? undefined : addDays(TODAY, made.due)
   return {
@@ -370,21 +396,54 @@ function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
   }
 }
 
+function enterTodo(phone: Phone, made: Made<'enterTodo'>): Step {
+  const { page, model } = phone
+  const { typed: text, saved: title } = named(made.title, titles(model))
+  const date = made.due === undefined ? TODAY : addDays(TODAY, made.due)
+  return {
+    words: `On To-dos, add ${quote(title)} to ${listName(made.list)} and enter it into the calendar on ${date}, ${whenWords(made.when)}`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      await page.getByRole('button', { name: 'Add to a list' }).click()
+      const form = sheet(page, 'Add')
+      await form
+        .getByRole('group', { name: 'List' })
+        .getByRole('button', { name: listName(made.list), exact: true })
+        .click()
+      await write(form.getByLabel('To-do', { exact: true }), text)
+      await form.getByRole('switch', { name: 'Enter into calendar?' }).click()
+      if (made.due !== undefined) await pickDate(form.getByRole('button', { name: /^Due, / }), date)
+      await setWhen(page, true, made.when)
+      await glance(page)
+      await form.getByRole('button', { name: 'Add to-do' }).click()
+      const span = made.when === 'all day' ? {} : made.when
+      const todo = { id: NEW_ID, list: made.list, title, due: date, createdAt: NEW_TIME }
+      change(model, 'todos', undefined, todo, false)
+      change(model, 'plans', undefined, { id: NEW_ID, owner: made.list, title, date, ...span }, false)
+    },
+  }
+}
+
 function editTodo(phone: Phone, made: Made<'editTodo'>): Step | null {
   const { page, model } = phone
-  const todo = at(model.saved.todos, made.which)
+  const todo = at(todosShown(model), made.which)
   if (!todo) return null
-  const others = todoTitles(model).filter((title) => title !== todo.title)
+  const event = eventOf(model.saved, todo)
+  const others = titles(model).filter((title) => title !== todo.title)
   const renamed = made.title === undefined || made.title.trim() === '' ? undefined : named(made.title, others)
   const title = renamed?.saved ?? todo.title
   const onList = made.list ?? todo.list
-  const due = made.due === 'keep' ? todo.due : made.due === 'none' ? undefined : addDays(TODAY, made.due)
+  /* One that is in the calendar isn't offered "No date". */
+  const newDay = event && made.due === 'none' ? 'keep' : made.due
+  const due = newDay === 'keep' ? todo.due : newDay === 'none' ? undefined : addDays(TODAY, newDay)
+  const when = event && onList !== 'shopping' ? made.when : undefined
   const kept = onList === 'shopping' ? undefined : due
   const { due: _old, ...rest } = todo
   const changes = [
     made.title !== undefined && (renamed ? `call it ${quote(title)}` : 'clear its name'),
     made.list !== undefined && `put it on ${listName(onList)}`,
-    onList !== 'shopping' && made.due !== 'keep' && (due ? `make it due ${due}` : 'take its date off'),
+    onList !== 'shopping' && newDay !== 'keep' && (due ? `make it due ${due}` : 'take its date off'),
+    when && `set it ${whenWords(when)}`,
   ].filter(Boolean)
   return {
     words: `On To-dos, open ${quote(todo.title)}, ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
@@ -398,7 +457,7 @@ function editTodo(phone: Phone, made: Made<'editTodo'>): Step | null {
           .getByRole('button', { name: listName(onList), exact: true })
           .click()
       if (made.title !== undefined) await write(form.getByRole('textbox'), renamed?.typed ?? made.title)
-      if (onList !== 'shopping' && made.due !== 'keep') {
+      if (onList !== 'shopping' && newDay !== 'keep') {
         const field = form.getByRole('button', { name: /^Due, / })
         if (due) await pickDate(field, due)
         else {
@@ -406,16 +465,27 @@ function editTodo(phone: Phone, made: Made<'editTodo'>): Step | null {
           await sheet(page, 'Due').getByRole('button', { name: 'No date' }).click()
         }
       }
+      if (event && when) await setWhen(page, event.start === undefined, when)
       await glance(page)
       await form.getByRole('button', { name: 'Save', exact: true }).click()
-      change(model, 'todos', todo, { ...rest, list: onList, title, ...(kept && { due: kept }) }, false)
+      const before = stored(model, todo)
+      /* On the Groceries list it is a new item that has left its event behind, which can be taken back. */
+      if (event && onList === 'shopping')
+        return change(model, 'todos', before, { ...rest, id: NEW_ID, list: onList, title }, true)
+      change(model, 'todos', before, { ...rest, list: onList, title, ...(kept && { due: kept }) }, false)
+      if (!event || onList === 'shopping' || !kept) return
+      const { start, end, ...same } = event
+      const span = when === 'all day' ? {} : (when ?? (start === undefined ? {} : { start, end }))
+      /* It moves to the other person with the to-do, unless it is for both. */
+      const whose = event.owner === 'both' || onList === todo.list ? event.owner : onList
+      change(model, 'plans', event, { ...same, owner: whose, title, date: kept, ...span }, false)
     },
   }
 }
 
 function tickTodo(phone: Phone, made: Made<'tickTodo'>, onHome = false): Step | null {
   const { page, model } = phone
-  const todo = at(onHome ? dueNow(model.saved.todos) : model.saved.todos.filter(isOpen), made.which)
+  const todo = at(onHome ? dueNow(todosShown(model)) : todosShown(model).filter(isOpen), made.which)
   if (!todo) return null
   return {
     words: `On ${onHome ? 'Home' : 'To-dos'}, tick off ${quote(todo.title)}`,
@@ -424,7 +494,7 @@ function tickTodo(phone: Phone, made: Made<'tickTodo'>, onHome = false): Step | 
       await main(page)
         .getByRole('button', { name: `Tick off ${todo.title}`, exact: true })
         .click()
-      change(model, 'todos', todo, { ...todo, doneAt: NEW_TIME }, true)
+      change(model, 'todos', stored(model, todo), { ...todo, doneAt: NEW_TIME }, true)
     },
   }
 }
@@ -432,7 +502,7 @@ function tickTodo(phone: Phone, made: Made<'tickTodo'>, onHome = false): Step | 
 function untickTodo(phone: Phone, made: Made<'untickTodo'>): Step | null {
   const { page, model } = phone
   const todo = at(
-    model.saved.todos.filter((one) => !isOpen(one)),
+    todosShown(model).filter((one) => !isOpen(one)),
     made.which,
   )
   if (!todo) return null
@@ -445,14 +515,14 @@ function untickTodo(phone: Phone, made: Made<'untickTodo'>): Step | null {
         .getByRole('button', { name: `Untick ${todo.title}`, exact: true })
         .click()
       /* No message, so the one before it, and its Undo, stay. */
-      change(model, 'todos', todo, open_, false)
+      change(model, 'todos', stored(model, todo), open_, false)
     },
   }
 }
 
 function deleteTodo(phone: Phone, made: Made<'deleteTodo'>): Step | null {
   const { page, model } = phone
-  const todo = at(model.saved.todos, made.which)
+  const todo = at(todosShown(model), made.which)
   if (!todo) return null
   return {
     words: `On To-dos, ${made.swipe ? 'swipe' : 'open'} ${quote(todo.title)} ${made.swipe ? 'left and tap its bin' : 'and tap Delete'}`,
@@ -466,7 +536,7 @@ function deleteTodo(phone: Phone, made: Made<'deleteTodo'>): Step | null {
         await row.getByRole('button').nth(1).click()
         await sheet(page, 'Details').getByRole('button', { name: 'Delete', exact: true }).click()
       }
-      change(model, 'todos', todo, undefined, true)
+      change(model, 'todos', stored(model, todo), undefined, true)
     },
   }
 }
@@ -502,11 +572,9 @@ async function setWhen(page: Page, allDay: boolean, when: 'all day' | { start: n
 const whenWords = (when: 'all day' | { start: number; end: number }) =>
   when === 'all day' ? 'all day' : `from ${clock(when.start)} to ${clock(when.end)}`
 
-const planTitles = (model: Model) => [...model.saved.plans.map((plan) => plan.title), ...undoName(model, 'plans')]
-
 function addPlan(phone: Phone, made: Made<'addPlan'>): Step {
   const { page, model } = phone
-  const { typed: text, saved: title } = named(made.title, planTitles(model))
+  const { typed: text, saved: title } = named(made.title, titles(model))
   const date = addDays(TODAY, made.days)
   return {
     words:
@@ -562,7 +630,7 @@ function editPlan(phone: Phone, made: Made<'editPlan'>): Step | null {
   const { page, model } = phone
   const plan = at(model.saved.plans, made.which)
   if (!plan) return null
-  const others = planTitles(model).filter((title) => title !== plan.title)
+  const others = titles(model).filter((title) => title !== plan.title)
   const renamed = made.title === undefined ? undefined : named(made.title, others)
   const date = made.days === undefined ? plan.date : addDays(TODAY, made.days)
   const { start: _start, end: _end, ...rest } = plan
@@ -604,7 +672,7 @@ function deletePlan(phone: Phone, made: Made<'deletePlan'>): Step | null {
     run: async () => {
       if (!(await openPlan(phone, plan))) return 'skipped'
       await sheet(page, 'Edit plan').getByRole('button', { name: 'Delete', exact: true }).click()
-      change(model, 'plans', plan, undefined, true)
+      forgetPlan(model, plan)
     },
   }
 }
@@ -614,7 +682,7 @@ function deletePlan(phone: Phone, made: Made<'deletePlan'>): Step | null {
 const isExpense = (entry: MoneyEntry): entry is Expense => entry.kind === 'expense'
 const expenseTitles = (model: Model) => [
   ...model.saved.money.filter(isExpense).map((expense) => expense.title),
-  ...undoName(model, 'money'),
+  ...undoNames(model),
 ]
 const groupWords = (model: Model) => (groupShown(model) ? ` (in ${quote(groupShown(model)?.name ?? '')})` : '')
 
@@ -872,11 +940,7 @@ function addedBy(phone: Phone, made: Made<'addedBy'>): Step | null {
   }
 }
 
-const groupNames = (model: Model) => [
-  'Home',
-  ...model.saved.groups.map((group) => group.name),
-  ...undoName(model, 'groups'),
-]
+const groupNames = (model: Model) => ['Home', ...model.saved.groups.map((group) => group.name), ...undoNames(model)]
 
 /** Opens the list of groups from the button on Money that names the one shown. */
 async function openGroups(phone: Phone) {
@@ -1139,6 +1203,8 @@ function stepFor(phone: Phone, made: Action): Step | null {
   switch (made.do) {
     case 'addTodo':
       return addTodo(phone, made)
+    case 'enterTodo':
+      return enterTodo(phone, made)
     case 'editTodo':
       return editTodo(phone, made)
     case 'tickTodo':

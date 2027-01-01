@@ -86,8 +86,8 @@ export const TODAY: IsoDate = '2027-01-14'
 export const NEW_ID = ''
 export const NEW_TIME = -1
 
-/** One change that the message on screen offers to undo: the item as it is now, and as it was before. */
-export interface Undo {
+/** One thing that the message on screen offers to undo: the item as it is now, and as it was before. */
+interface Undo {
   list: keyof Lists
   now?: { id: string }
   before?: { id: string }
@@ -103,8 +103,8 @@ export interface Model {
   day: IsoDate
   /** The group Money was last asked to show. Missing for Home. It may no longer exist, and Money then shows Home. */
   group?: { id: string }
-  /** What Undo would take back, while its message may still be on screen. */
-  undo?: Undo
+  /** Everything Undo would take back, while its message may still be on screen. */
+  undo?: Undo[]
 }
 
 export const newModel = (me: Person): Model => ({
@@ -148,17 +148,39 @@ export function change<K extends keyof Lists>(
   undoable: boolean,
 ) {
   swap(model, list, before, now)
-  if (undoable) model.undo = { list, before, now }
+  if (undoable) model.undo = [{ list, before, now }]
 }
 
-/** Takes back the change Undo was offered for: only the item it touched goes back, whatever has happened to it since. */
+/** Takes back the change Undo was offered for: only what it touched goes back, whatever has happened to it since. */
 export function undo(model: Model) {
-  if (!model.undo) return
-  const { list, before, now } = model.undo
-  const id = now?.id ?? before?.id
-  const kept = (model.saved[list] as { id: string }[]).filter((item) => item.id !== id)
-  model.saved = { ...model.saved, [list]: before ? [...kept, before] : kept }
+  for (const { list, before, now } of model.undo ?? []) {
+    const id = now?.id ?? before?.id
+    const kept = (model.saved[list] as { id: string }[]).filter((item) => item.id !== id)
+    model.saved = { ...model.saved, [list]: before ? [...kept, before] : kept }
+  }
   model.undo = undefined
+}
+
+/* To-dos that are in the calendar. Each shares its id with its plan, and is shown with the plan's title and day. */
+
+/** The plan a to-do is in the calendar as, if it is. */
+export const eventOf = (saved: Saved, todo: Todo): Plan | undefined =>
+  todo.list === 'shopping' ? undefined : saved.plans.find((plan) => plan.id === todo.id)
+
+/** A to-do as the screens should show it. It is also how it is saved once it is ticked, or its plan is deleted. */
+export function asShown(saved: Saved, todo: Todo): Todo {
+  const event = eventOf(saved, todo)
+  return event ? { ...todo, title: event.title, due: event.date } : todo
+}
+
+/** Deletes a plan. The to-do that was in the calendar as it keeps the plan's title and day, and Undo takes back both. */
+export function deletePlan(model: Model, plan: Plan) {
+  const todo = model.saved.todos.find((one) => eventOf(model.saved, one) === plan)
+  const kept = todo && asShown(model.saved, todo)
+  change(model, 'plans', plan, undefined, true)
+  if (!todo || !kept || (kept.title === todo.title && kept.due === todo.due)) return
+  swap(model, 'todos', todo, kept)
+  model.undo?.push({ list: 'todos', before: todo, now: kept })
 }
 
 /**
@@ -166,6 +188,9 @@ export function undo(model: Model) {
  * A new item is matched to the one saved item the model hasn't seen. Anything else is left for the comparison to catch.
  */
 export function learn(model: Model, saved: Saved) {
+  /* Added together, so they have to have been given the same id. */
+  const entered = model.saved.todos.find((todo) => todo.id === NEW_ID)
+  const event = model.saved.plans.find((plan) => plan.id === NEW_ID)
   for (const list of ['todos', 'groups', 'money', 'plans'] as const) {
     const known = new Set(model.saved[list].map((item) => item.id))
     const unknown = saved[list].filter((item) => !known.has(item.id))
@@ -176,6 +201,7 @@ export function learn(model: Model, saved: Saved) {
       if ('createdAt' in item && 'createdAt' in match && sensibleTime(match.createdAt)) item.createdAt = match.createdAt
     }
   }
+  if (entered && event) event.id = entered.id
   for (const todo of model.saved.todos) {
     const doneAt = saved.todos.find((item) => item.id === todo.id)?.doneAt
     if (todo.doneAt === NEW_TIME && sensibleTime(doneAt)) todo.doneAt = doneAt

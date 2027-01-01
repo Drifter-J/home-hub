@@ -2,10 +2,13 @@ import { expect, type Page } from '@playwright/test'
 import { expectFitsPhone } from '../../flows/flow.ts'
 import {
   LISTS,
+  TODAY,
+  asShown,
   balanceWords,
   clock,
   dayWords,
   dueNow,
+  eventOf,
   groupShown,
   inOrder,
   isOpen,
@@ -60,7 +63,7 @@ const main = (page: Page) => page.getByRole('main')
 /** Home lists every open to-do that is due today or late. */
 async function homeShows(page: Page, model: Model) {
   const due = main(page).getByRole('region', { name: 'Due today' })
-  const todos = dueNow(model.saved.todos)
+  const todos = dueNow(model.saved.todos.map((todo) => asShown(model.saved, todo)))
   await expect(due.getByRole('listitem'), 'Home lists what is due').toHaveCount(todos.length)
   for (const todo of todos)
     await expect(due.getByRole('button', { name: `Tick off ${todo.title}`, exact: true })).toBeVisible()
@@ -68,7 +71,7 @@ async function homeShows(page: Page, model: Model) {
 
 /** To-dos counts what is left on each list, then what was finished today, and has a row for every one. */
 async function todosShows(page: Page, model: Model) {
-  const { todos } = model.saved
+  const todos = model.saved.todos.map((todo) => asShown(model.saved, todo))
   const done = todos.filter((todo) => !isOpen(todo))
   await expect(main(page).getByRole('heading', { level: 2 }), 'To-dos counts each list').toHaveText([
     ...LISTS.map((list) => `${listName(list)} · ${todos.filter((todo) => todo.list === list && isOpen(todo)).length}`),
@@ -76,10 +79,13 @@ async function todosShows(page: Page, model: Model) {
   ])
   for (const todo of todos) {
     const tick = `${isOpen(todo) ? 'Tick off' : 'Untick'} ${todo.title}`
-    await expect(
-      main(page).getByRole('button', { name: tick, exact: true }),
-      `To-dos shows “${todo.title}”`,
-    ).toBeVisible()
+    const circle = page.getByRole('button', { name: tick, exact: true })
+    await expect(main(page).locator(circle), `To-dos shows “${todo.title}”`).toBeVisible()
+    /* One that is in the calendar at a time says so, until it is late or done. */
+    const start = eventOf(model.saved, todo)?.start
+    if (start === undefined || !isOpen(todo) || (todo.due ?? TODAY) < TODAY) continue
+    const row = main(page).getByRole('listitem').filter({ has: circle })
+    await expect(row, `To-dos says when “${todo.title}” is`).toContainText(`, ${clock(start)}`)
   }
 }
 

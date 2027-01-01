@@ -4,6 +4,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
 import { cardClass, ownerSelected, selectedClass } from './styles'
@@ -108,6 +109,27 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       {label}
       {children}
     </label>
+  )
+}
+
+/** A row of a well that is on or off: its words, and a switch at the end. */
+export function SwitchRow({
+  label,
+  checked,
+  onChange,
+  className,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  className?: string
+}) {
+  const id = useId()
+  return (
+    <div className={cn('flex h-11 items-center justify-between', className)}>
+      <span id={id}>{label}</span>
+      <Switch aria-labelledby={id} checked={checked} onCheckedChange={onChange} />
+    </div>
   )
 }
 

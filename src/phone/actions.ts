@@ -1,4 +1,5 @@
 import { newId, updateHub } from '@/shared/data/store'
+import { caughtUp } from '@/shared/data/todos'
 import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from '@/shared/data/types'
 import { undoChange } from '@/shared/data/undo'
 
@@ -29,11 +30,37 @@ const put = <T extends { id: string }>(items: T[], item: T) =>
   items.some((i) => i.id === item.id) ? items.map((i) => (i.id === item.id ? item : i)) : [...items, item]
 const without = <T extends { id: string }>(items: T[], id: string) => items.filter((i) => i.id !== id)
 
+/** Adds or changes a to-do. Give `event` to save its plan in the calendar with it: the two share an id. */
 export const saveTodo = (
   todo: Omit<Todo, 'id' | 'createdAt'> & Partial<Pick<Todo, 'id' | 'createdAt'>>,
   say: Say,
-  done?: string,
-) => change((d) => ({ ...d, todos: put(d.todos, { id: newId(), createdAt: Date.now(), ...todo }) }), say, done)
+  event?: Omit<Plan, 'id'>,
+) =>
+  change((d) => {
+    const saved = { id: newId(), createdAt: Date.now(), ...todo }
+    return {
+      ...d,
+      todos: put(d.todos, saved),
+      plans: event ? put(d.plans, { ...event, id: saved.id }) : d.plans,
+    }
+  }, say)
+/**
+ * Puts a to-do that is in the calendar on the Groceries list, where nothing has a date. Its event stays. The item
+ * gets an id of its own, or it would follow the event again if it ever came back to a person's list.
+ */
+export const moveToShopping = (id: string, title: string, say: Say) =>
+  change(
+    (d) => ({
+      ...d,
+      todos: d.todos.map((t) => {
+        if (t.id !== id) return t
+        const { due: _due, ...item } = t
+        return { ...item, id: newId(), list: 'shopping', title }
+      }),
+    }),
+    say,
+    'Moved to Groceries',
+  )
 export const deleteTodo = (id: string, say: Say, done?: string) =>
   change((d) => ({ ...d, todos: without(d.todos, id) }), say, done)
 export const tickTodo = (id: string, ticked: boolean, say: Say, done?: string) =>
@@ -42,7 +69,7 @@ export const tickTodo = (id: string, ticked: boolean, say: Say, done?: string) =
       ...d,
       todos: d.todos.map((t) => {
         if (t.id !== id) return t
-        const { doneAt: _old, ...open } = t
+        const { doneAt: _old, ...open } = caughtUp(t, d.plans)
         return ticked ? { ...open, doneAt: Date.now() } : open
       }),
     }),
@@ -68,8 +95,17 @@ export const deleteGroup = (id: string, say: Say, done?: string) =>
 
 export const savePlan = (plan: Omit<Plan, 'id'> & { id?: string }, say: Say, done?: string) =>
   change((d) => ({ ...d, plans: put(d.plans, { id: newId(), ...plan }) }), say, done)
+/** Deletes a plan. A to-do that was in the calendar as this plan stays, with the plan's last title and day. */
 export const deletePlan = (id: string, say: Say, done?: string) =>
-  change((d) => ({ ...d, plans: without(d.plans, id) }), say, done)
+  change(
+    (d) => ({
+      ...d,
+      todos: d.todos.map((t) => (t.id === id ? caughtUp(t, d.plans) : t)),
+      plans: without(d.plans, id),
+    }),
+    say,
+    done,
+  )
 
 export const saveSettings = (settings: Settings, say: Say, done?: string) =>
   change((d) => ({ ...d, settings }), say, done)

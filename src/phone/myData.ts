@@ -1,5 +1,5 @@
 import { plainAmount } from '@/shared/data/money'
-import { listName } from '@/shared/data/todos'
+import { listName, shownTodos } from '@/shared/data/todos'
 import type { HubData, MoneyEntry } from '@/shared/data/types'
 import { clockFromMinutes, type IsoDate } from '@/shared/dates'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
@@ -39,7 +39,7 @@ export function myData(data: HubData, me: Person, email: string | null, now: Dat
   const mine = {
     exportedAt: now.toISOString(),
     account: { name: ownerName[me], email: email ?? undefined },
-    todos: data.todos
+    todos: shownTodos(data.todos, data.plans)
       .filter((todo) => todo.list === me || todo.list === 'shopping')
       .map((todo) => ({
         list: listName[todo.list],
