@@ -75,7 +75,7 @@ Without it, CI applies no migrations and doesn't publish the app.
 
 ## Storybook's link
 
-Every pull request that changes code gets a comment with a link to its Storybook, and `main` has one too. They are Cloudflare previews, behind a sign-in. Setting it up is done once:
+Every pull request that changes code gets a comment with a link to its Storybook, and `main` has one too. They are Cloudflare previews, behind a sign-in. A pull request titled `build(deps-dev)`, which updates a package that isn't in the app, gets no link. Setting it up is done once:
 
 1. In Cloudflare, open **Workers & Pages → home-hub-storybook → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses.
 2. Create an API token with one permission, **Account → Workers Scripts → Edit**, for this account only.
@@ -92,7 +92,7 @@ Until the sign-in is there, CI refuses to publish: only a blank page goes up, an
 
 **[Watch the tutorials](https://main-home-hub-tutorials.dev-jaye-p.workers.dev)**: one page that plays a video of each thing the app does. CI records them again each time code reaches `main`, and publishes them at that same address, behind a sign-in. It shows a blank page until the first run on `main` that has the sign-in.
 
-A pull request that changes what a video can show is recorded too, and gets a comment with a link to its own page, behind the same sign-in. One that changes only stories, unit tests, the database's files or the guides is not: recording takes about nine minutes, three times as long as the slowest other check.
+A pull request that changes what a video can show is recorded too, and gets a comment with a link to its own page, behind the same sign-in. One that changes only stories, unit tests, the database's files or the guides is not, and neither is one titled `build(deps-dev)`: recording takes about nine minutes, three times as long as the slowest other check.
 
 Setting it up is done once. In Cloudflare, open **Workers & Pages → home-hub-tutorials → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses. The GitHub secrets are the same two as Storybook's.
 
