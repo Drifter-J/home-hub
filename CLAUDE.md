@@ -18,11 +18,11 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run storybook`: every part, phone screen, wall card and design value on a page of its own, at http://localhost:6006
 - `npm run build:storybook`: the same as a built site, in `dist-storybook/`
 - `npm run format`: fix formatting
-- `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
-- `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
-- `npm run deploy:account`: publish the server function that deletes an account. Apply new migrations first.
+- `npm run deploy:google`: publish the two Google Calendar server functions by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
+- `npm run deploy:quote`: publish the quote of the day server function by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
+- `npm run deploy:account`: publish the server function that deletes an account by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
-- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations first; this command doesn't. Neither publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
+- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations and publishes every server function first; this command does neither. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
 React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook, Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
