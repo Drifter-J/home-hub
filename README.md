@@ -31,7 +31,7 @@ The other commands, and how the code is laid out, are in [CLAUDE.md](CLAUDE.md).
 
 4. Once the checks pass, choose **Squash and merge** on GitHub. The pull request's title and description become the commit message on `main`, so write the title to the [commit rules](.claude/rules/commits.md).
 
-A change to only guides, mockups or files in `.github/` gets four stand-in checks from `ci-guides.yml`, which pass at once. Changing `ci.yml` or `ci-guides.yml` itself runs the real ones.
+A change to only guides, mockups or files in `.github/` gets five stand-in checks from `ci-guides.yml`, which pass at once. Changing `ci.yml` or `ci-guides.yml` itself runs the real ones.
 
 ### Stacked pull requests
 
@@ -133,7 +133,7 @@ Setting it up is done once:
    gh label create needs-human --description "The factory stopped and is waiting for a person"
    ```
 
-5. In the ruleset for `main`, require the status checks `Build`, `Flows`, `Looks` and `Coverage`. Then GitHub itself refuses to merge while one is failing, whoever asks. A change that CI has nothing to check in still gets them, from `ci-guides.yml`.
+5. In the ruleset for `main`, require the status checks `Lint`, `Build`, `Flows`, `Looks` and `Coverage`. Then GitHub itself refuses to merge while one is failing, whoever asks. A change that CI has nothing to check in still gets them, from `ci-guides.yml`.
 
 Until the first three are there, every factory job fails at once and says what is missing.
 
