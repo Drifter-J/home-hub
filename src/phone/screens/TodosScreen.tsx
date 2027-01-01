@@ -164,7 +164,7 @@ function ListCard({
   onOpen: (id: string) => void
 }) {
   return (
-    <section aria-label={listName[list]} className="grid gap-2 pt-1">
+    <section aria-label={listName[list]} className="grid gap-2">
       <h2 className="px-1 text-label font-semibold text-ink-quiet">
         <span className={cn('font-bold', ownerText[listOwner(list)])}>{listName[list]}</span> · {todos.length}
       </h2>
