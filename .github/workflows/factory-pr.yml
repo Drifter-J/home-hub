@@ -4,7 +4,9 @@ run-name: Factory ${{ github.event.workflow_run.head_branch || github.event.pull
 # Takes a factory pull request from "CI has finished" to merged, or to the owner. Each run does one step and stops:
 # what it pushes starts CI, and CI finishing starts the next run.
 #
+#   clashes with main          -> the builder has another go, five at most
 #   CI failed, only Looks      -> take CI's new pictures into the commit, unjudged
+#   CI failed, Looks and more  -> the same the first time, then as below
 #   CI failed, anything else   -> the builder has another go, five at most
 #   CI passed, not reviewed    -> a separate model reviews it, then the same as below
 #   reviewed, changes needed   -> the builder has another go, five at most
@@ -67,6 +69,7 @@ jobs:
       issue: ${{ steps.plan.outputs.issue }}
       pr: ${{ steps.plan.outputs.pr }}
       sha: ${{ steps.plan.outputs.sha }}
+      failed: ${{ steps.plan.outputs.failed }}
     steps:
       - &scripts
         name: Fetch the factory's scripts from main
@@ -101,7 +104,7 @@ jobs:
           EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
         run: bash .github/factory/plan.sh
 
-  # Only Looks failed: take the pictures CI drew. A plain script with the factory's token. It copies pictures and
+  # Looks failed: take the pictures CI drew. A plain script with the factory's token. It copies pictures and
   # runs nothing. If no picture differs, Looks failed for another reason and the builder gets it.
   pictures:
     name: Take CI's pictures
@@ -138,6 +141,7 @@ jobs:
           ISSUE: ${{ needs.plan.outputs.issue }}
           PR: ${{ needs.plan.outputs.pr }}
           SHA: ${{ needs.plan.outputs.sha }}
+          FAILED: ${{ needs.plan.outputs.failed }}
         run: bash .github/factory/pictures.sh
 
   # A separate model run that was not there for the build. It gets a folder holding the owner's words, triage's reading
@@ -224,7 +228,7 @@ jobs:
           COST: ${{ needs.review.outputs.cost }}
         run: bash .github/factory/verdict.sh
 
-  # Another go by the builder, for a failed check or a review that asked for changes. The job that sent it here
+  # Another go by the builder, for a clash with main, a failed check or a review that asked for changes. The job that sent it here
   # has already counted the go, and stops at five.
   fix:
     name: Put it right
@@ -260,6 +264,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      # To start this workflow again when the pull request clashes with main.
+      actions: write
     steps:
       - *scripts
       - *check-app
@@ -278,6 +284,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR: ${{ needs.plan.outputs.pr }}
           SHA: ${{ needs.plan.outputs.sha }}
+          DISPATCH_TOKEN: ${{ github.token }}
         run: bash .github/factory/merge.sh
 
   # A job that failed or ran out of time or turns: label the issue and tell the owner, so nothing waits unseen.

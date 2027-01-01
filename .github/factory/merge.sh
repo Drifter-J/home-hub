@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The last step, and the only one that can merge. It trusts no earlier job: it reads the pull request, CI's checks
 # and the review's status from GitHub again, and does nothing unless all of them hold. Runs no model.
-# Needs PR and SHA, the commit the earlier jobs looked at.
+# Needs PR and SHA, the commit the earlier jobs looked at, and DISPATCH_TOKEN (this run's, to start the next one).
 . "$(dirname "$0")/lib.sh"
 number "$PR"
 need_bot
+: "${DISPATCH_TOKEN:?}"
 
 pr_json=$(gh api "repos/$REPO/pulls/$PR")
 branch=$(jq -r .head.ref <<<"$pr_json")
@@ -45,13 +46,22 @@ if has "$names" hold; then
 fi
 
 # The commit on main is named after the pull request, as when a person squashes one. `sha` makes GitHub refuse if
-# the branch has moved since the checks above.
-if refusal=$(gh api --method PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$sha" \
-  -f commit_title="$title (#$PR)" --jq .message 2>&1); then
-  not_working "$issue"
-  say "Merged #$PR. CI publishes it from main."
-  exit 0
-fi
+# the branch has moved since the checks above. It also refuses when another merge lands at the same moment, so this
+# has three tries.
+for try in 1 2 3; do
+  if refusal=$(gh api --method PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$sha" \
+    -f commit_title="$title (#$PR)" --jq .message 2>&1); then
+    not_working "$issue"
+    say "Merged #$PR. CI publishes it from main."
+    exit 0
+  fi
+  # Another pull request got to the same lines first. The next run sees that too, and gives it to the builder.
+  if clashes "$PR"; then
+    GH_TOKEN=$DISPATCH_TOKEN gh workflow run factory-pr.yml --repo "$REPO" -f issue="$issue"
+    leave "it clashes with main, so the builder is asked to put that right."
+  fi
+  [ "$try" = 3 ] || sleep "${PAUSE:-5}"
+done
 
 # Main has moved on and GitHub wants the branch level with it. Bringing it level starts CI and the review again.
 behind=$(gh api "repos/$REPO/compare/main...$sha" --jq .behind_by)

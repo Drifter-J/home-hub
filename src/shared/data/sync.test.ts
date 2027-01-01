@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { trackListeners } from '../../../tests/units/listeners'
 import type { Answer, Asked } from '../../../tests/units/supabase'
-import type { Todo } from './types'
+import type { Group, HubData, MoneyEntry, Todo } from './types'
 
 let forget = () => {}
 const pretend = await vi.hoisted(() => import('../../../tests/units/supabase'))
@@ -173,6 +173,103 @@ describe('sending changes', () => {
       problem: 'A change couldn’t be saved, so it was undone.',
       refused: 1,
     })
+  })
+})
+
+describe('a full phone', () => {
+  /** The phone has no room left for anything saved under these names. */
+  const full = (...names: string[]) => {
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, name, value) {
+      if (names.includes(name)) throw new Error('full')
+      setItem.call(this, name, value)
+    })
+  }
+
+  it('refuses a change it can’t keep until it is sent, and leaves what was waiting alone', async () => {
+    const { store, titles, add, sent } = await open()
+    server.answer = only('todos', 'upsert', offline)
+    add(todo('a'))
+    await settle()
+    const tries = sent().length
+    const waiting = localStorage.getItem('hub-pending-v1')
+    full('hub-pending-v1')
+    expect(add(todo('b'))).toBe(false)
+    await settle()
+    expect(titles()).toEqual(['a'])
+    expect(now(store.useSync).waiting).toBe(1)
+    expect(localStorage.getItem('hub-pending-v1')).toBe(waiting)
+    expect(sent()).toHaveLength(tries)
+  })
+
+  it('still shows a change after a restart offline when only the copy had no room for it', async () => {
+    const { add } = await open()
+    server.answer = () => offline
+    full('hub-data-v1')
+    expect(add(todo('a'))).toBe(true)
+    await settle()
+    vi.resetModules()
+    const { titles } = await load()
+    expect(titles()).toEqual(['a'])
+  })
+})
+
+describe('an expense saved again into a group made after it', () => {
+  const shares = { mel: 1600, jay: 1600 }
+  const facts = {
+    title: 'Ramen',
+    date: '2027-01-14',
+    createdAt: 1,
+    pence: 3200,
+    paidBy: 'jay',
+    currency: 'JPY',
+  } as const
+  const ramen: MoneyEntry = { ...facts, kind: 'expense', id: 'm', shares }
+  const trip: Group = { id: 'g', name: 'Japan', currency: 'JPY', createdAt: 1 }
+
+  /** Each call is one save on this phone, with no connection. */
+  async function offlineWith(groups: unknown[] = []) {
+    const app = await load()
+    server.rows.members = { role: 'jaye' }
+    server.rows.groups = groups
+    server.session(JAY)
+    await settle()
+    server.answer = () => offline
+    const save = (change: Partial<HubData>) => {
+      let kept = false
+      act(() => void (kept = app.store.updateHub((old) => ({ ...old, ...change }))))
+      return kept
+    }
+    const money = () => now(() => app.store.useHub((d) => d.money))
+    return { ...app, save, money }
+  }
+  const inTrip = { ...ramen, group: 'g' }
+
+  it('is refused while it would be sent before the group, and saved once both have arrived', async () => {
+    const { store, save, money } = await offlineWith()
+    expect(save({ money: [ramen] })).toBe(true)
+    expect(save({ groups: [trip] })).toBe(true)
+    /* Still a new group, whatever else is done to it before it is sent. */
+    expect(save({ groups: [{ ...trip, name: 'Tokyo' }] })).toBe(true)
+    expect(save({ groups: [] })).toBe(true)
+    expect(save({ groups: [trip] })).toBe(true)
+    expect(save({ money: [inTrip] })).toBe(false)
+    expect(money()).toEqual([ramen])
+    expect(now(store.useSync)).toEqual({ waiting: 2, problem: null, refused: 0 })
+    server.answer = () => undefined
+    await settle(retried)
+    expect(save({ money: [inTrip] })).toBe(true)
+    await settle()
+    expect(server.rows.money).toMatchObject([{ id: 'm', group_id: 'g' }])
+    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
+  })
+
+  it('is saved when the group was only renamed, as the database has it already', async () => {
+    const { save, money } = await offlineWith([{ ...trip, created_at: new Date(1).toISOString() }])
+    expect(save({ money: [ramen] })).toBe(true)
+    expect(save({ groups: [{ ...trip, name: 'Tokyo' }] })).toBe(true)
+    expect(save({ money: [inTrip] })).toBe(true)
+    expect(money()).toEqual([inTrip])
   })
 })
 
@@ -606,6 +703,7 @@ describe('without online accounts', () => {
     const { store } = await load()
     expect(await store.signIn('someone@example.com', 'x')).toBeNull()
     expect(await store.claimRole('jay')).toBeNull()
+    expect(await store.deleteAccount('x', true)).toBeNull()
     await store.signOut()
     expect(now(store.useAuth)).toEqual({ status: 'local' })
   })

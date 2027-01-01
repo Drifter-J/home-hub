@@ -58,6 +58,9 @@ export const SigningIn: Story = {
   },
 }
 
+/** Straight after deleting an account. */
+export const AccountDeleted: Story = { ...SignedOut, args: { auth: { status: 'signedOut', deleted: true } } }
+
 /** The first time: the account says, once, which person it is. */
 export const ConfirmPerson: Story = {
   ...SignedOut,

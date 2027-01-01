@@ -41,32 +41,5 @@ if [ -n "$pr" ]; then
   exit 0
 fi
 
-wait_for() {
-  say "$1"
-  # Said once, and only to a person's own click: the hourly sweep asks again without a word.
-  if [ "$EVENT" = issues ]; then
-    printf '%s\n' '<!-- factory:queued -->' "$1 The hourly sweep starts this one when there is room." | comment "$ISSUE"
-  fi
-  exit 0
-}
-
-# One issue at a time: a draft pull request is one the factory is still working on.
-others=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" | jq -rs --arg bot "$BOT" \
-  '.[][] | select(.draft and .user.login == $bot and (.head.ref | test("^factory/issue-[1-9][0-9]*$"))) | .head.ref | ltrimstr("factory/issue-")')
-for other in $others; do
-  theirs=$(labels "$other")
-  if has "$theirs" factory && ! has "$theirs" needs-human; then
-    wait_for "Waiting: the factory is still working on #$other."
-  fi
-done
-
-# At most five builds a day, counted from the comments that start them.
-since=$(jq -rn 'now - 86400 | todate')
-starts=$(gh api --paginate "repos/$REPO/issues/comments?since=$since&per_page=100" | jq -s --arg bot "$BOT" --arg since "$since" \
-  '[.[][] | select(.user.login == $bot and .created_at >= $since and (.body | startswith("<!-- factory:start -->")))] | length')
-if [ "$starts" -ge "$MAX_STARTS_A_DAY" ]; then
-  wait_for "Waiting: the factory has started $starts builds in the last 24 hours, and $MAX_STARTS_A_DAY is the most."
-fi
-
 working "$ISSUE"
 out go triage

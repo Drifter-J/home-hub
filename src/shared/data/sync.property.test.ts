@@ -187,23 +187,13 @@ async function evening() {
     await settle()
   }
 
-  /*
-   * One thing is left out for now, because it finds a fault that is waiting for its own fix. When it is fixed,
-   * take this away, and the rules will check it from then on.
-   *
-   * This phone doesn't put an entry in a group while that group waits behind the entry in the queue.
-   * Otherwise: with no connection, an entry is saved, then a group is made, then the entry is saved again
-   * into that group; the entry keeps its place, ahead of the group; the database turns it away; and it ends
-   * up in Home with a message blaming the other phone. No screen moves an entry today.
-   */
-  function tooSoon(step: Action): boolean {
-    if (step.does !== 'save' || step.on !== 'here' || step.what.table !== 'money') return false
+  /** Whether a group waits behind an entry in the queue, so that an entry saved again into it would be sent first. */
+  function groupWaitsBehind(id: string, wanted: string | undefined): boolean {
     const queue = JSON.parse(localStorage.getItem('hub-pending-v1') ?? '[]') as {
       table: string
       kind: string
       id: string
     }[]
-    const { id, group: wanted } = step.what.item
     const place = queue.findIndex((one) => one.table === 'money' && one.id === id)
     return (
       place >= 0 && queue.findIndex((one) => one.table === 'groups' && one.kind === 'save' && one.id === wanted) > place
@@ -211,6 +201,15 @@ async function evening() {
   }
 
   const change = (apply: (old: HubData) => HubData) => expect(store.updateHub(apply)).toBe(true)
+  /** The one change this phone may refuse is an entry that would be sent before its group. Then nothing changes. */
+  function changeEntry(id: string, apply: (old: HubData) => HubData) {
+    const before = shown()
+    const wanted = apply(before).money.find((one) => one.id === id)?.group
+    const waitsBehind = groupWaitsBehind(id, wanted)
+    if (store.updateHub(apply)) return
+    expect(waitsBehind).toBe(true)
+    expect(shown()).toBe(before)
+  }
   const put = <T extends { id: string }>(items: T[], item: T) =>
     items.some((one) => one.id === item.id) ? items.map((one) => (one.id === item.id ? item : one)) : [...items, item]
 
@@ -225,24 +224,26 @@ async function evening() {
   }
 
   async function perform(step: Action) {
-    if (tooSoon(step)) return
     switch (step.does) {
       case 'save': {
         const { table, item } = step.what
         if (table === 'todos' || table === 'plans') last[step.on].set(item.id, item)
         if (step.on === 'here') {
-          change((old) => {
-            if (table !== 'money') return { ...old, [table]: put<Item>(old[table], item) }
-            /*
-             * As the screens do: an entry goes in a group this phone shows, and keeps who added it. One this
-             * phone deleted only comes back by Undo, which brings it back as it was.
-             */
-            const was = old.money.find((one) => one.id === item.id)
-            const entry = was ? item : (deleted.get(item.id) ?? item)
-            const known = old.groups.some((one) => one.id === entry.group)
-            const addedBy = was?.addedBy ?? entry.addedBy ?? 'jay'
-            return { ...old, money: put(old.money, { ...(known ? entry : atHome(entry)), addedBy }) }
-          })
+          if (table !== 'money') {
+            change((old) => ({ ...old, [table]: put<Item>(old[table], item) }))
+          } else {
+            changeEntry(item.id, (old) => {
+              /*
+               * As the screens do: an entry goes in a group this phone shows, and keeps who added it. One this
+               * phone deleted only comes back by Undo, which brings it back as it was.
+               */
+              const was = old.money.find((one) => one.id === item.id)
+              const entry = was ? item : (deleted.get(item.id) ?? item)
+              const known = old.groups.some((one) => one.id === entry.group)
+              const addedBy = was?.addedBy ?? entry.addedBy ?? 'jay'
+              return { ...old, money: put(old.money, { ...(known ? entry : atHome(entry)), addedBy }) }
+            })
+          }
         } else if (table === 'money') {
           /* The database would turn away an entry in a group that isn't there, so the other phone can't have saved one. */
           const known = rows('groups').some((one) => one.id === item.group)

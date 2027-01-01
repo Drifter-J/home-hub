@@ -18,11 +18,11 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run storybook`: every part, phone screen, wall card and design value on a page of its own, at http://localhost:6006
 - `npm run build:storybook`: the same as a built site, in `dist-storybook/`
 - `npm run format`: fix formatting
-- `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
-- `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
-- `npm run deploy:account`: publish the server function that deletes an account. Apply new migrations first.
+- `npm run deploy:google`: publish the two Google Calendar server functions by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
+- `npm run deploy:quote`: publish the quote of the day server function by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
+- `npm run deploy:account`: publish the server function that deletes an account by hand. Only if CI can't: it does this when a change reaches `main`. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
-- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations first; this command doesn't. Neither publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
+- `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations and publishes every server function first; this command does neither. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
 ## Stack
 React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook, Vitest, Oxlint, Oxfmt, Supabase (database, sign-in, live updates).
@@ -95,6 +95,8 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - It never stops to ask a question. Where an issue is unclear it takes the most sensible reading, and where one clashes with a rule here the rule wins. It writes what it assumed at the top of the pull request.
 - It stops for a person only when the work can't be done without a database migration or anything else under `supabase/`, a secret or an account setting, a new package, or a change under `scripts/`, `.github/` or `.claude/`, to this file, or to a `wrangler.jsonc`, `.npmrc`, `.gitignore` or `.env` file. It also stops after five failed goes at putting right what CI or the review found.
 - When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. The reviewer looks at them before it merges.
+- It builds every labelled issue at once, with no limit on how many or how many a day. When one clashes with another that merged first, the builder puts its work on top of the new `main` and settles it, as one of its five goes. An hourly sweep picks up any whose run was lost.
+- When Looks fails, it adds CI's new pictures to the commit and shows them in the description. If other checks failed too, it does that once, before it puts them right. The reviewer looks at them before it merges.
 - One issue at a time, and five builds a day. An hourly sweep starts whatever had to wait.
 - The factory's GitHub App can't change workflows. Keep it that way: a person changes the factory.
 

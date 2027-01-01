@@ -75,8 +75,11 @@ export async function signInWall(context: BrowserContext, quote: QuoteReply | nu
   })
 }
 
-/** Signs Jay in and answers everything the app asks. Google starts off not connected. */
-export async function signInJay(context: BrowserContext) {
+/** The password the pretend server takes. */
+export const PASSWORD = 'not-a-real-one'
+
+/** Signs Jay in and answers everything the app asks. Google starts off not connected. `alone` is with Mel gone. */
+export async function signInJay(context: BrowserContext, { alone = false } = {}) {
   const user = await account(context, 'jay', 'eyJzdWIiOiJqYXkifQ')
   const status = {
     id: true,
@@ -86,12 +89,28 @@ export async function signInJay(context: BrowserContext) {
     problem: null as string | null,
   }
   let tentative = true
+  const deleted: unknown[] = []
 
   await context.route(`${SERVER}/**`, async (route) => {
     const request = route.request()
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers })
-    const path = new URL(request.url()).pathname
-    if (path.endsWith('/members')) return json(route, { role: 'jaye' })
+    const { pathname: path, searchParams } = new URL(request.url())
+    if (path.endsWith('/members')) {
+      if (searchParams.has('user_id')) return json(route, { role: 'jaye' })
+      const mel = { user_id: 'mel', role: 'meldee', test: false }
+      return json(route, [{ user_id: 'jay', role: 'jaye', test: false }, ...(alone ? [] : [mel])])
+    }
+    if (path.endsWith('/auth/v1/token')) {
+      const { password } = request.postDataJSON() as { password: string }
+      if (password !== PASSWORD)
+        return route.fulfill({ status: 400, json: { error_code: 'invalid_credentials', msg: 'No' }, headers })
+      const session = { access_token: 'a.eyJzdWIiOiJqYXkifQ.c', refresh_token: 'r', token_type: 'bearer' }
+      return json(route, { ...session, expires_in: 86_400, user })
+    }
+    if (path.endsWith('/functions/v1/account')) {
+      deleted.push(request.postDataJSON())
+      return json(route, { done: true })
+    }
     if (path.endsWith('/google_status')) return json(route, status)
     if (path.endsWith('/plans'))
       return json(
@@ -136,6 +155,8 @@ export async function signInJay(context: BrowserContext) {
   })
 
   return {
+    /** What the app asked the server to delete. */
+    deleted,
     /** Mel accepts the invitation in Google Calendar, and the server has synced it. */
     accept: () => {
       tentative = false

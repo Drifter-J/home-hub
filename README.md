@@ -47,13 +47,13 @@ Then change that pull request's target to `main` on GitHub before merging it.
 
 ## Publishing the app
 
-Merging a pull request applies any new migrations to the real database, then publishes the app to Cloudflare, once every check on `main` has passed. There is nothing to run.
+Merging a pull request applies any new migrations to the real database, publishes the server functions to Supabase, then publishes the app to Cloudflare, once every check on `main` has passed. There is nothing to run.
 
-- It publishes only when the built app, or its Cloudflare setup in `wrangler.jsonc`, differs from the live one. A change to tests, stories, CI, scripts, migrations or the server functions publishes nothing, and neither does one to guides or mockups, which starts no checks at all.
-- If a check or a migration fails on `main`, the live app stays as it was.
-- To go back to an older version, open that commit's CI run on `main` and choose **Re-run all jobs**. Only the app goes back: the database keeps its newer migrations.
+- It publishes the app only when the built app, or its Cloudflare setup in `wrangler.jsonc`, differs from the live one. A change to tests, stories, CI, scripts, migrations or the server functions leaves the live app alone, and so does one to guides or mockups, which starts no checks at all.
+- If a check, a migration or publishing a server function fails on `main`, the live app stays as it was.
+- To go back to an older version, open that commit's CI run on `main` and choose **Re-run all jobs**. The app goes back, and so do the server functions if that commit's CI published them. The database keeps its newer migrations.
 - Migrations go on before the new app is published, so the app that is already open must still work with them. Put one that would break it in a later pull request of its own, and merge that once the new app is published and open everywhere.
-- The server functions are still published by hand. If one needs a new migration, publish it after the migration has been applied.
+- Server functions go out before the new app too, so they must still work with the app that is already open. CI doesn't run `npm run test:locks`: run it yourself after a change to who a function lets in.
 - `npm run deploy` still publishes from this computer, if CI can't.
 
 Setting it up is done once. The Cloudflare secrets are the same two as Storybook's, below. The build also needs to know the database, from the same two public values as `.env`:
@@ -65,13 +65,13 @@ gh variable set VITE_SUPABASE_KEY
 
 Without them, CI refuses to publish: the app would build, but save nothing online.
 
-To apply migrations, CI needs a Supabase access token. Make one in the Supabase dashboard under **Account → Access Tokens**, then save it as a GitHub secret:
+To apply migrations and publish the server functions, CI needs a Supabase access token. If its permissions are limited, it also needs `edge_functions_write`. Make one in the Supabase dashboard under **Account → Access Tokens**, then save it as a GitHub secret:
 
 ```sh
 gh secret set SUPABASE_ACCESS_TOKEN
 ```
 
-Without it, CI applies no migrations and doesn't publish the app.
+Without it, CI applies no migrations and publishes neither the server functions nor the app.
 
 ## Storybook's link
 
@@ -118,7 +118,7 @@ Setting it up is done once:
    gh secret set FACTORY_APP_PRIVATE_KEY < the-key-file.pem
    ```
 
-3. Save a token for your Claude subscription. `claude setup-token` makes one. The factory then uses the same allowance as your own Claude Code, so a busy day here leaves less for you, and the factory waits when it runs out.
+3. Save a token for your Claude subscription. `claude setup-token` makes one. The factory then uses the same allowance as your own Claude Code, so a busy day here leaves less for you. When it runs out, whatever is being built stops with `needs-human`: take that label off once there is allowance again.
 
    ```sh
    claude setup-token
@@ -141,7 +141,7 @@ Until the first three are there, every factory job fails at once and says what i
 Three things to know:
 
 - Only the repository's owner and people given write access can start it, or let it carry on, and it reads nobody else's words. The repository is public, so issues and comments from other people are never shown to a model.
-- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. The most a day can use is five builds, each with five more goes and a review of each.
+- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. Every labelled issue is built at once, and nothing limits how many a day: each can use one build, five more goes and a review of each. Label fewer at a time to leave more for yourself.
 - To stop it, take the `factory` label off the issue. To stop everything, turn off the three Factory workflows under **Actions**.
 
 ## How `main` is protected
