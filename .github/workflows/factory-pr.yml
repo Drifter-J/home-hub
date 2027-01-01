@@ -21,7 +21,7 @@ on:
   workflow_run:
     workflows: [CI, CI for guides]
     types: [completed]
-  # The owner approved: the way to accept new pictures.
+  # Someone with write access approved: the way to accept new pictures.
   pull_request_review:
     types: [submitted]
   # From the hourly sweep, and from `factory-start.yml` when a person lets a stopped one carry on.
@@ -54,7 +54,8 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'factory/issue-')) ||
       (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' &&
-      github.event.review.user.login == github.repository_owner &&
+      github.event.review.user.type == 'User' &&
+      contains(fromJSON('["OWNER", "COLLABORATOR"]'), github.event.review.author_association) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'factory/issue-'))) }}
     runs-on: ubuntu-latest
@@ -96,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BRANCH: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref || format('factory/issue-{0}', inputs.issue) }}
           EVENT: ${{ github.event_name }}
+          REVIEWER: ${{ github.event.review.user.login }}
           EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
         run: bash .github/factory/plan.sh
 
@@ -247,7 +249,7 @@ jobs:
 
   # The only job that can merge. A plain script that checks everything again for itself: see `merge.sh`.
   # Without `auto` on the issue it makes the pull request ready and asks for the owner's review, nothing more.
-  # With `auto` it squash-merges, unless a picture changed: then it merges only once the owner has approved.
+  # With `auto` it squash-merges, unless a picture changed: then it merges only once a person with write access has approved.
   merge:
     name: Merge or hand over
     needs: [plan, verdict]
