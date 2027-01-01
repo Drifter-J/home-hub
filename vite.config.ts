@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { hmr: process.env.COVERAGE !== '1' },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts', 'scripts/**/*.test.mjs'],
     coverage: {
       provider: 'custom',
       customProviderModule: 'tests/coverage/provider.mjs',
