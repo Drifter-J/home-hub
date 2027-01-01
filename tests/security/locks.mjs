@@ -379,6 +379,36 @@ try {
     check(`${name} is given the quote`, given || asked.error?.context?.status === 502, String(asked.error))
   }
 
+  // 4d. Deleting an account: nobody but the server runs it, and a test account takes nothing of the household's
+  const whoever = made[0]
+  for (const [name, who] of Object.entries({ stranger, nobody, person, wall }))
+    check(
+      `${name} can't run delete_account`,
+      (await who.rpc('delete_account', { who: whoever, everything: true })).error?.code === '42501',
+    )
+  for (const [name, who] of Object.entries({ stranger, nobody, wall })) {
+    const asked = await who.functions.invoke('account', { body: { action: 'delete', everything: true } })
+    check(`${name} can't ask to delete an account`, asked.error?.context?.status === 403, String(asked.error))
+  }
+  const leaver = await account('jaye')
+  const leaverId = made.at(-1)
+  const theirs = { ...todo(), list: 'jaye' }
+  await admin.from('todos').insert(theirs).throwOnError()
+  const count = async (table) =>
+    (await admin.from(table).select('*', { count: 'exact', head: true }).throwOnError()).count
+  const members = async () =>
+    (await admin.from('members').select('user_id').eq('test', false).throwOnError()).data.length
+  const [moneyBefore, realBefore] = [await count('money'), await members()]
+  const left4d = await leaver.functions.invoke('account', { body: { action: 'delete', everything: true } })
+  check('a person can delete their own account', left4d.data?.done === true, String(left4d.error))
+  const found = await admin.auth.admin.getUserById(leaverId)
+  check('the deleted account is gone', !found.data?.user)
+  check('a deleted account can read nothing', refused(await leaver.from('todos').select('*')))
+  const kept = await admin.from('todos').select('id').eq('id', theirs.id)
+  check("a test account leaving keeps the household's to-dos", kept.data?.length === 1)
+  check("a test account leaving keeps the household's money", (await count('money')) === moneyBefore)
+  check('a test account leaving keeps the real accounts', (await members()) === realBefore)
+
   // 5. Live updates: the wall hears about to-dos, but nothing at all about money, not even deletes.
   // Two channels: once money is out of live updates, a channel that also asks for money hears nothing.
   const heard = []
