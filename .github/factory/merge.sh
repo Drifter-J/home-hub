@@ -28,24 +28,17 @@ has "$names" needs-human && leave "it is waiting for the owner."
 [ "$(checks_state "$sha")" = pass ] || leave "CI hasn't passed on ${sha:0:7}."
 [ "$(review_state "$sha")" = success ] || leave "the review hasn't passed on ${sha:0:7}."
 
-pictures=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" | jq -s \
-  '[.[][] | select([.filename, .previous_filename // ""] | any(startswith("tests/looks/pictures/")))] | length')
+if [ "$(jq -r .draft <<<"$pr_json")" = true ]; then
+  gh pr ready "$PR" --repo "$REPO"
+fi
 
-# Without `auto`, or with new pictures, a person with write access decides. Asking for the owner's review is what tells them.
-if ! has "$names" auto || [ "$pictures" -gt 0 ]; then
-  if [ "$(jq -r .draft <<<"$pr_json")" = true ]; then
-    gh pr ready "$PR" --repo "$REPO"
-  fi
+# With `hold`, a person with write access decides. Asking for the owner's review is what tells them.
+if has "$names" hold; then
   verdict=$(people_say "$PR" "$sha")
   if [ "$verdict" = none ] && ! jq -e --arg owner "$OWNER" '[.requested_reviewers[].login] | index($owner)' <<<"$pr_json" >/dev/null; then
     gh api --method POST "repos/$REPO/pulls/$PR/requested_reviewers" -f "reviewers[]=$OWNER" --silent
   fi
-  has "$names" auto || leave "CI and the review have passed, and a person merges it."
-  [ "$verdict" = approved ] || leave "it changes pictures, so it waits for a person to approve ${sha:0:7}."
-fi
-
-if [ "$(jq -r .draft <<<"$pr_json")" = true ] && [ "$pictures" -eq 0 ]; then
-  gh pr ready "$PR" --repo "$REPO"
+  [ "$verdict" = approved ] || leave "its issue has the hold label, so it waits for a person to approve ${sha:0:7}."
 fi
 
 # The commit on main is named after the pull request, as when a person squashes one. `sha` makes GitHub refuse if

@@ -100,9 +100,9 @@ Until the sign-in is there, CI refuses to publish: only a blank page goes up, an
 
 ## The factory
 
-Put the `factory` label on an issue and GitHub builds it, reviews it and opens a pull request, with nobody watching. Add `auto` as well and it merges the pull request itself, which publishes the app. [CLAUDE.md](CLAUDE.md) says what it does and what it stops for. The workflows are `.github/workflows/factory-*.yml`, and their prompts and scripts are in `.github/factory/`.
+Put the `factory` label on an issue and GitHub builds it, reviews it and merges it, which publishes the app, with nobody watching. Add `hold` as well and it waits for your approval before it merges. [CLAUDE.md](CLAUDE.md) says what it does and what it stops for. The workflows are `.github/workflows/factory-*.yml`, and their prompts and scripts are in `.github/factory/`.
 
-It tells you things the way GitHub always does: it asks for your review when a pull request is ready, and mentions you when it stops. Turn on notifications in the GitHub phone app to get both away from your desk.
+It tells you things the way GitHub always does: it asks for your review when a pull request with `hold` is ready, and mentions you when it stops. Turn on notifications in the GitHub phone app to get both away from your desk.
 
 Setting it up is done once:
 
@@ -129,7 +129,7 @@ Setting it up is done once:
 
    ```sh
    gh label create factory --description "Start the factory on this issue"
-   gh label create auto --description "The factory may merge this itself"
+   gh label create hold --description "The factory waits for a person to approve before it merges this"
    gh label create needs-human --description "The factory stopped and is waiting for a person"
    ```
 
@@ -140,7 +140,7 @@ Until the first three are there, every factory job fails at once and says what i
 Three things to know:
 
 - Only the repository's owner and people given write access can start it, or let it carry on, and it reads nobody else's words. The repository is public, so issues and comments from other people are never shown to a model.
-- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. The most a day can use is five builds, each with two more goes and a review of each.
+- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. The most a day can use is five builds, each with five more goes and a review of each.
 - To stop it, take the `factory` label off the issue. To stop everything, turn off the three Factory workflows under **Actions**.
 
 ## How `main` is protected

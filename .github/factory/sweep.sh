@@ -44,8 +44,8 @@ for issue in $issues; do
     say "#$issue: changed in the last 15 minutes."
     continue
   fi
-  # A pull request that is ready waits for the owner. Only one that may merge itself is looked at again.
-  if jq -e '.draft' <<<"$pr_json" >/dev/null || has "$(labels "$issue")" auto; then
+  # A ready pull request whose issue has `hold` waits for a person. Any other is looked at again.
+  if jq -e '.draft' <<<"$pr_json" >/dev/null || ! has "$(labels "$issue")" hold; then
     gh workflow run factory-pr.yml --repo "$REPO" -f issue="$issue"
     say "#$issue: asked to look at #$(jq -r .number <<<"$pr_json") again."
   fi
