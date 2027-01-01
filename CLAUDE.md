@@ -13,6 +13,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
 - `npm run test:looks`: takes a picture of every Storybook story and compares it with the accepted one. CI compares with `tests/looks/pictures/`, and any difference fails it. On a Mac, letters are drawn slightly differently, so it compares with that computer's own earlier pictures in `tests/looks/pictures-here/` (add `-- --update-snapshots` to renew them). Run it after changing a part or `index.css`.
 - `npm run accept:looks`: when CI's Looks job fails on a change you meant, fetches the pictures it drew for this commit. Look at each one, then commit them.
+- `npm run explore`: Bombadil presses and types its way round the phone app for ten minutes (`-- 3` for three), checking the rules in `tests/explore/spec.ts` after every step. Data stays in its browser, and weather and trains are sample answers. CI runs it on `main` once a day, and it never blocks publishing.
 - `npm run storybook`: every part and design value on a page of its own, at http://localhost:6006
 - `npm run build:storybook`: the same as a built site, in `dist-storybook/`
 - `npm run format`: fix formatting
@@ -35,6 +36,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `src/index.css`: every colour, named by job, and shared design value. People are numbers there: `src/shared/people.ts` says who is who.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/looks/`: the picture test, and the accepted pictures. Stories are found by themselves.
+- `tests/explore/`: the explorer. `spec.ts` has its rules and what it may do, `live-server.mjs` its sample weather and trains, and `run.mjs` builds and serves the app for it. It runs daily on `main` and never blocks publishing. Each real finding gets a fix and a test that repeats it.
 - `tests/units/`: pretend services for the unit tests, and made-up data for the rules in `*.property.test.ts`. `tests/coverage/`: adds what the flows ran to the unit tests' coverage.
 - `supabase/functions/`: the Google Calendar sync and the quote of the day, which run on Supabase's servers. `_shared/events.ts` turns events into plans, `_shared/sync.ts` decides what to send and save, `_shared/quote.ts` holds the quote's rules. All three are plain and tested; only `database.ts`, `google.ts` and each function's `index.ts` touch the network.
 - `design/`: approved mockups. Match them. `design/refresh.html` is the main one for how screens look, with the component tiers. `design/todos.html` is the one for To-dos. `design/user-flows.html` is the one for which flows exist. `design/dotted-scenes.html` is the one for the wall's dotted scenes. They are references, not code to copy.

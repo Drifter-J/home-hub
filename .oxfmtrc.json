@@ -23,6 +23,8 @@
     "dist-test-sync",
     "dist-test-shared",
     "dist-storybook",
+    "dist-explore",
+    "explore-results",
     "test-results-looks",
     "test-results",
     "/coverage",
