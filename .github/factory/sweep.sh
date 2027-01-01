@@ -29,8 +29,8 @@ for issue in $issues; do
     # One start an hour, oldest first. Its gate still says no while another is being built or the day is full.
     if [ "$started" = no ]; then
       # Its gate would refuse this one every hour, and the ones behind it would never start.
-      if ! let_in_by_owner "$issue"; then
-        say "#$issue: the owner didn't put \`factory\` on it."
+      if ! let_in "$issue"; then
+        say "#$issue: nobody with write access put \`factory\` on it."
         continue
       fi
       gh workflow run factory-start.yml --repo "$REPO" -f issue="$issue"
