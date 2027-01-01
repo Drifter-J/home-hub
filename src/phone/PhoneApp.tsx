@@ -12,7 +12,7 @@ import { HomeScreen } from './screens/HomeScreen'
 import { MoneyScreen } from './screens/MoneyScreen'
 import { MoreScreen } from './screens/MoreScreen'
 import { TodosScreen } from './screens/TodosScreen'
-import { useRoute } from './route'
+import { groupInAddress, moneyAddress, useRoute } from './route'
 import { Toasts } from './shell'
 
 const TABS = [
@@ -42,8 +42,9 @@ function WhoAreYou() {
 export default function PhoneApp() {
   const me = useMe()
   const [tab = ''] = useRoute()
-  /* Kept here so a look at another tab doesn't put Money back on Home. Opening the app does. */
-  const [moneyGroup, setMoneyGroup] = useState<string | undefined>()
+  const current = TABS.some((t) => t.path === tab) ? tab : ''
+  /* Kept here so a look at another tab doesn't put Money back on Home. Opening the app does, unless its address names a group. */
+  const [moneyGroup, setMoneyGroup] = useState(groupInAddress)
   const auth = useAuth()
   // The one place the accent is set. It goes on the page itself, not on an element of ours,
   // because sheets are drawn outside the app's own element and need it too.
@@ -54,6 +55,11 @@ export default function PhoneApp() {
       delete document.documentElement.dataset.person
     }
   }, [me])
+  /* While Money is on screen the address names its group, so refreshing the page stays in it. The address is replaced,
+     not added to, so Back still goes to the tab before. */
+  useEffect(() => {
+    if (current === 'money') history.replaceState(history.state, '', moneyAddress(moneyGroup))
+  }, [current, moneyGroup])
   if (!me && auth.status === 'ready')
     return (
       <FrontPage
@@ -69,7 +75,6 @@ export default function PhoneApp() {
       </FrontPage>
     )
   if (!me) return <WhoAreYou />
-  const current = TABS.some((t) => t.path === tab) ? tab : ''
 
   return (
     <Toasts>
@@ -93,7 +98,7 @@ export default function PhoneApp() {
           {TABS.map(({ path, label, Icon }) => (
             <li key={path} className="min-w-0 flex-1">
               <a
-                href={`#/${path}`}
+                href={path === 'money' ? moneyAddress(moneyGroup) : `#/${path}`}
                 aria-current={path === current ? 'page' : undefined}
                 className={cn(
                   'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink focus-ring active:opacity-60',

@@ -622,3 +622,50 @@ test('rename or delete a group', async ({ page, step }) => {
     await expect(sheet.getByRole('button', { name: /^Lisbon/ })).toBeVisible()
   })
 })
+
+test('refresh Money and stay in the group', async ({ page, step }) => {
+  const groups = [
+    { id: 'f', name: 'Older one', currency: 'USD', createdAt: 1 },
+    { id: 'g', name: 'Trip', currency: 'EUR', createdAt: 2 },
+  ]
+  await openPhoneWith(page, { groups }, '/#/calendar')
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+  const sheet = page.getByRole('dialog')
+  const group = page.getByRole('main').getByRole('button', { name: /^Group, / })
+  const pick = async (name: string) => {
+    await group.click()
+    await sheet.getByRole('button', { name }).click()
+    await expect(group).toHaveText(name)
+  }
+
+  await step('Refresh in a group', 'The address names the group, so you are still in it.', async () => {
+    await tabs.getByRole('link', { name: 'Money' }).click()
+    await pick('Older one')
+    await pick('Trip')
+    await expect(page).toHaveURL(/#\/money\?group=g$/)
+    await page.reload()
+    await expect(group).toHaveText('Trip')
+  })
+
+  await step('Go back', 'Changing group is not a step of its own, so Back goes to the tab before.', async () => {
+    await page.goBack()
+    await expect(tabs.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+    await page.goForward()
+    await expect(group).toHaveText('Trip')
+  })
+
+  await step('Refresh in Home', 'Home is Money’s plain address.', async () => {
+    await pick('Home')
+    await expect(page).toHaveURL(/#\/money$/)
+    await page.reload()
+    await expect(group).toHaveText('Home')
+  })
+
+  await step('Refresh on another tab', 'Money was not on screen, so it starts on Home.', async () => {
+    await pick('Trip')
+    await tabs.getByRole('link', { name: 'Calendar' }).click()
+    await page.reload()
+    await tabs.getByRole('link', { name: 'Money' }).click()
+    await expect(group).toHaveText('Home')
+  })
+})

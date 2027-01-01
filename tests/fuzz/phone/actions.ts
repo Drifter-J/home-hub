@@ -1015,10 +1015,10 @@ function reload(phone: Phone): Step {
     words: `Reload the page, look at every tab and come back to ${from}`,
     run: async () => {
       await page.reload()
-      /* The message goes, and each screen starts afresh: the Calendar on today and Money on Home. */
+      /* The message goes, and each screen starts afresh: the Calendar on today, and Money on Home unless it was on screen. */
       model.undo = undefined
       model.day = TODAY
-      model.group = undefined
+      if (from !== 'Money') model.group = undefined
       /* Nothing may be lost. What was saved is compared after every action, and here each screen is too. */
       for (const tab of [...TABS.filter((tab) => tab !== from), from]) {
         await screenShows(page, model)
