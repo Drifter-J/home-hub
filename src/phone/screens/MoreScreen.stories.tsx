@@ -23,7 +23,7 @@ export const SignedIn: Story = { beforeEach: () => given({ tab: 'more', shared: 
 
 /** Changes made offline: the Saving card counts them, and signing out says what would be lost. */
 export const ChangesWaiting: Story = {
-  beforeEach: () => given({ tab: 'more', shared: true, google: SYNCING, sync: { waiting: 2 } }),
+  beforeEach: () => given({ tab: 'more', shared: true, google: SYNCING, sync: { waiting: 2, heldUp: true } }),
 }
 
 /** The database refused a change, which was undone. */

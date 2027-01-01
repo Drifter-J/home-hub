@@ -431,7 +431,7 @@ describe('sharing changes, whatever happens on the way', () => {
       fc.property(fc.array(action.filter(byThisPhoneUnrefused), { maxLength: 40, size: 'medium' }), async (steps) => {
         const end = await play(steps)
         expect(end.live.waiting).toBe(0)
-        expect(end.sync).toEqual({ waiting: 0, problem: null, refused: 0 })
+        expect(end.sync).toEqual({ waiting: 0, heldUp: false, problem: null, refused: 0 })
         expect(end.shown).toStrictEqual(madeUp.inOrder(end.atTheEnd))
         expect(end.held).toStrictEqual(end.shown)
       }),

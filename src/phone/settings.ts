@@ -18,7 +18,7 @@ export interface Saving {
 }
 
 /** What the Saving card says. `shared` is false when this phone keeps everything to itself. */
-export function savingWords(shared: boolean, sync: SyncState, me: Person): Saving {
+export function savingWords(shared: boolean, sync: Pick<SyncState, 'waiting' | 'problem'>, me: Person): Saving {
   if (!shared) return { kind: 'device', headline: 'Everything is saved', detail: 'On this device only.' }
   if (sync.problem) return { kind: 'undone', headline: 'Something wasn’t saved', detail: sync.problem }
   if (sync.waiting === 0)

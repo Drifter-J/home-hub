@@ -1,6 +1,6 @@
 import { CloudAlert, CloudCheck, CloudUpload, Smartphone, Trash2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { setMe, signOut, useAuth, useHub, useSync } from '@/shared/data/store'
@@ -124,13 +124,18 @@ export function MoreScreen({ me }: { me: Person }) {
   const auth = useAuth()
   const sync = useSync()
   const shared = auth.status !== 'local'
+  /* Most saves are over in a blink. Showing one would make the cards change size and move what is being tapped, so
+     a change is only shown as waiting once it is held up, or if it was already waiting when the screen opened. */
+  const [waitingSinceOpened, setWaitingSinceOpened] = useState(sync.waiting > 0)
+  if (waitingSinceOpened && sync.waiting === 0) setWaitingSinceOpened(false)
+  const waiting = sync.heldUp || waitingSinceOpened ? sync.waiting : 0
 
   return (
     <>
       <ScreenTitle summary="This phone and the wall">Settings</ScreenTitle>
       <CardStack>
         {shared ? (
-          <Account me={me} waiting={sync.waiting} />
+          <Account me={me} waiting={waiting} />
         ) : (
           <Card aria-label="Account">
             <Segmented
@@ -150,7 +155,7 @@ export function MoreScreen({ me }: { me: Person }) {
           />
         </WallTimes>
         {shared && <GoogleCalendar />}
-        <SavingCard {...savingWords(shared, sync, me)} />
+        <SavingCard {...savingWords(shared, { waiting, problem: sync.problem }, me)} />
         <YourData me={me} shared={shared} />
         <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
           Open the wall on this device
