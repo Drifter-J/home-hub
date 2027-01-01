@@ -90,10 +90,15 @@ export const fromRow: { [T in Table]: (row: unknown) => HubData[T][number] | nul
 }
 
 /** One change waiting to reach the database. Plain data, so it survives a restart. */
-export type Change =
+export type Change = (
   | { table: Table; kind: 'save'; id: string; row: Fields }
-  | { table: Table; kind: 'delete'; id: string }
+  /* `row` is from a save that was still waiting: see `queueWith`. */
+  | { table: Table; kind: 'delete'; id: string; row?: Fields }
   | { table: 'settings'; kind: 'save'; id: 'settings'; row: Fields }
+) & {
+  /** Only on a group the database hasn't got yet, and kept until it is sent. */
+  isNew?: true
+}
 
 /**
  * The row as the database takes it. It notes by itself which account added a money entry, in `created_by`,
@@ -161,12 +166,15 @@ function moneyChanges(before: MoneyEntry[], after: MoneyEntry[]): Change[] {
 export function changesBetween(before: HubData, after: HubData): Change[] {
   const settings = settingsToRow(after.settings)
   const groups = changesIn('groups', before.groups, after.groups, groupToRow)
+  const hadGroup = new Set(before.groups.map((group) => group.id))
   const settingsChanged = before.settings !== after.settings && !sameRow(settingsToRow(before.settings), settings)
   return [
     ...changesIn('todos', before.todos, after.todos, todoToRow),
     ...changesIn('plans', before.plans, after.plans, planToRow),
     /* The database wants a group before anything in it, and nothing in it before it goes. */
-    ...groups.filter((change) => change.kind === 'save'),
+    ...groups
+      .filter((change) => change.kind === 'save')
+      .map((change): Change => (hadGroup.has(change.id) ? change : { ...change, isNew: true })),
     ...moneyChanges(before.money, after.money),
     ...groups.filter((change) => change.kind === 'delete'),
     ...(settingsChanged ? [{ table: 'settings', kind: 'save', id: 'settings', row: settings } as const] : []),
@@ -179,18 +187,35 @@ const sameItem = (a: Change, b: Change) => a.table === b.table && a.id === b.id
  * Adds new changes to the waiting queue. A newer change to an item replaces an older one still waiting.
  * A save takes the older one's place, so a new group renamed offline is still sent before its expenses.
  * It also keeps any column only the older one had, such as a category taken away, which the newer one leaves out.
- * A delete goes last, after the deletes of what was in it.
+ * A delete goes last, after the deletes of what was in it. It keeps the older one's row, in case it is undone.
  */
 export const queueWith = (queue: Change[], changes: Change[]): Change[] =>
   changes.reduce((waiting, change) => {
     const place = waiting.findIndex((old) => sameItem(change, old))
     const old = waiting[place]
-    if (old && change.kind === 'save') {
-      const row = old.kind === 'save' ? { ...old.row, ...change.row } : change.row
-      return waiting.with(place, { ...change, row })
+    if (change.kind === 'delete') {
+      const others = waiting.filter((one) => !sameItem(change, one))
+      return [...others, old ? { ...change, row: old.row, isNew: old.isNew } : change]
     }
-    return [...waiting.filter((one) => !sameItem(change, one)), change]
+    if (!old) return [...waiting, change]
+    return waiting.with(place, { ...change, row: { ...old.row, ...change.row }, isNew: old.isNew })
   }, queue)
+
+/**
+ * Whether any of these changes, now in the queue, puts a money entry in a new group that is sent after it. An
+ * entry keeps its place when it is saved again, so this happens when its group was made in between. The database
+ * would turn the entry away.
+ */
+export const aheadOfItsGroup = (queue: Change[], changes: Change[]): boolean =>
+  changes.some((change) => {
+    if (change.table !== 'money' || change.kind !== 'save') return false
+    const place = queue.findIndex((one) => sameItem(change, one))
+    return queue
+      .slice(place + 1)
+      .some(
+        (one) => one.table === 'groups' && one.kind === 'save' && one.isNew === true && one.id === change.row.group_id,
+      )
+  })
 
 /**
  * Takes one change off the queue after it was sent. It removes that exact change and nothing else:

@@ -83,8 +83,9 @@ export function Toasts({ children }: { children: ReactNode }) {
             onUndo={
               message.undo &&
               (() => {
-                message.undo?.()
+                /* First, so a message that it couldn't be undone isn't taken away with this one. */
                 setMessage(null)
+                message.undo?.()
               })
             }
           />

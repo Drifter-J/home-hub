@@ -87,6 +87,15 @@ describe('the category of an expense', () => {
       { row: { title: 'Lidl', category: null } },
     ])
   })
+  it('is still taken away when the expense is deleted and brought back before that was sent', () => {
+    const without = { ...EMPTY, money: [expense] }
+    const chosen: HubData = { ...EMPTY, money: [{ ...expense, category: 'Bills' }] }
+    const steps = [chosen, without, EMPTY, without]
+    const queue = steps
+      .slice(1)
+      .reduce<Change[]>((waiting, is, i) => queueWith(waiting, changesBetween(steps[i] ?? EMPTY, is)), [])
+    expect(queue).toMatchObject([{ kind: 'save', row: { title: 'Groceries', category: null } }])
+  })
   it('stays as the database has it when a waiting change says nothing of it', () => {
     const chosen: HubData = { ...EMPTY, money: [{ ...expense, category: 'Bills' }] }
     const { category: _unknown, ...row } = moneyToRow({ ...expense, title: 'Lidl' })

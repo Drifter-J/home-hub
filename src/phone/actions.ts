@@ -22,7 +22,7 @@ function change(apply: (old: HubData) => HubData, say: Say, done?: string) {
   if (!saved) return say(NOT_SAVED, 'failed')
   const [was, became] = [before, after]
   /* Undo takes back only what this change touched, so anything added since is kept. */
-  if (done && was && became) say(done, () => void updateHub((now) => undoChange(now, was, became)))
+  if (done && was && became) say(done, () => change((now) => undoChange(now, was, became), say))
 }
 
 const put = <T extends { id: string }>(items: T[], item: T) =>
