@@ -2,10 +2,10 @@ name: CI for guides
 
 # `ci.yml` starts no run for a pull request that changes only guides, rules, mockups or the parts of `.github/` that
 # CI doesn't use, such as `dependabot.yml`. If main's ruleset requires CI's checks, such a pull request would wait for
-# them for ever. This reports the same four names for it, passed.
+# them for ever. This reports the same five names for it, passed.
 # It reports them only when every changed file is one that `ci.yml` ignores. A pull request that changes anything
 # else as well gets its checks from `ci.yml` alone: the stand-ins are skipped, and a skipped matrix job reports
-# under its own name, not the four.
+# under its own name, not the five.
 on:
   pull_request:
     paths:
@@ -54,7 +54,7 @@ jobs:
     strategy:
       matrix:
         # The names of `ci.yml`'s jobs that run on every pull request.
-        check: [Build, Flows, Looks, Coverage]
+        check: [Lint, Build, Flows, Looks, Coverage]
     steps:
       - name: Nothing to check
         env:
