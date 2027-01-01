@@ -92,7 +92,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `auto` on the issue lets it merge the pull request itself. Without it, it stops at a pull request that is ready, and asks for the owner's review.
 - `needs-human` means it has stopped and mentioned the owner. Either of those people can take the label off the issue to let it carry on.
 - It stops with a question when the issue is unclear. It stops for a person when the work needs a new package, or a change under `supabase/`, `scripts/`, `.github/` or `.claude/`, to this file, or to a `wrangler.jsonc`, `.npmrc`, `.gitignore` or `.env` file. It also stops after two failed goes at putting right what CI or the review found.
-- It never judges pictures. When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. Approving the pull request accepts them, and with `auto` that approval is what merges it.
+- It never judges pictures. When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. Approval by the owner or anyone with write access accepts them, and with `auto` that approval is what merges it.
 - One issue at a time, and five builds a day. An hourly sweep starts whatever had to wait.
 - The factory's GitHub App can't change workflows. Keep it that way: a person changes the factory.
 

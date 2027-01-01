@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Works out the next step for a factory pull request from what GitHub says about it now, not from the event that
 # started this run. So a late, repeated or hand-started run does the right thing. Runs no model.
-# Needs BRANCH and EVENT, and EVENT_SHA when an event names a commit.
+# Needs BRANCH and EVENT, EVENT_SHA when an event names a commit, and REVIEWER when it is a review.
 . "$(dirname "$0")/lib.sh"
 [[ ${BRANCH:-} =~ ^factory/issue-([1-9][0-9]*)$ ]] || die "Not a factory branch."
 issue=${BASH_REMATCH[1]}
@@ -12,6 +12,11 @@ next() {
   say "Next for #$issue: $1. $2"
   exit 0
 }
+
+# The repository is public, so anyone can approve. Only a person with write access counts.
+if [ "$EVENT" = pull_request_review ] && ! can_run "${REVIEWER:?}"; then
+  next none "$REVIEWER doesn't have write access."
+fi
 
 pr_json=$(pull_request "$BRANCH")
 [ -n "$pr_json" ] || next none "It has no open pull request from the factory."
