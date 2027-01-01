@@ -6,7 +6,7 @@ import { YourData } from './YourData'
 const meta = {
   title: 'Your data',
   component: YourData,
-  args: { me: 'jaye' },
+  args: { me: 'jay' },
 } satisfies Meta<typeof YourData>
 export default meta
 type Story = StoryObj<typeof meta>
