@@ -11,6 +11,11 @@
   overflow: hidden;
   line-height: 1.25;
   /*
+   * A word with nowhere to break, such as a web address, is broken where its line ends, and counts as no wider
+   * than a letter when a box works out how narrow it can be. Otherwise it would push its box out through the card.
+   */
+  overflow-wrap: anywhere;
+  /*
    * The date line, then the calendar and to-dos, then one 200px row for each card under them.
    * The top row takes whatever height is left, so a card that is missing gives its space to the calendar.
    */
@@ -162,11 +167,29 @@
   /* Mixed with the card, not see-through, so the now line passes behind a plan and not through its title. */
   background: color-mix(in srgb, var(--c) 16%, var(--card));
   border-radius: 16px;
-  padding: 3px 10px;
+  /* The room either side of the words. */
+  --side: 10px;
+  padding: 3px var(--side);
   overflow: hidden;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/*
+ * The widest time is "00:00 to 00:00?", 128px at this size, as every figure is as wide as the next.
+ * The card is 1080 - 2 x 48 - 28 - 300 = 656 wide, and 656 - 2 x 33 = 590 inside. Less the hours' 72 and two
+ * gaps of 10, the days share 498: 42% for today, 209.16, and 29% each for the next two, 144.42.
+ * With 10 either side and an edge of 1, a plan there had 144.42 - 22 = 122.42 for its time, too little.
+ * With 6 it has 130.42, and today's plans keep their 10.
+ */
+@container (max-width: 150px) {
+  .plan > div {
+    --side: 6px;
+  }
+}
+/* The dashed edge is 1px thicker, and takes that from the room beside the words, not from the words. */
+.plan.tentative > div {
+  padding-inline: calc(var(--side) - 1px);
 }
 .plan b {
   flex: 0 1 auto;
@@ -236,7 +259,7 @@
 /* Sharing the column with a clashing plan. */
 .plan.narrow > div {
   right: 4px;
-  padding-inline: 6px;
+  --side: 6px;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
@@ -274,6 +297,22 @@
 @container (min-height: 92px) {
   .plan.narrow b {
     -webkit-line-clamp: 3;
+  }
+}
+/*
+ * Sharing one of the two narrow columns. "00:00?" is 56px wide. Half a column is 72.21: less the 4 between
+ * the two plans and the edges, 66.21 with 12 of room beside the time, which leaves 54.21. With 8 it is 58.21.
+ * Three plans at once get 41% of the column each, 59.21, which can't hold a time at all, so there it is left out
+ * and the title has the room. The dashed edge still says the plan isn't settled.
+ */
+@container (max-width: 76px) {
+  .plan.narrow > div {
+    --side: 4px;
+  }
+}
+@container (max-width: 64px) {
+  .plan.narrow small {
+    display: none;
   }
 }
 .plan.past {
@@ -360,11 +399,31 @@
   color: var(--ink-quiet);
 }
 
-/* To-dos */
+/*
+ * To-dos. Each list shows three and counts the rest, and the most a list can need is:
+ *   its name, 28, and a gap of 14
+ *   three to-dos 14 apart, each with a title of two lines, 60, over a late badge, 2 + 26: 3 x 88 + 2 x 14 = 292
+ * which is 334. Three lists 32 apart need 3 x 334 + 2 x 32 = 1066.
+ *
+ * The card is as tall as the wall's top row, less its padding and edges, 2 x 33:
+ *   with no quote  1920 - 2 x 48 - 52 (date) - 2 x 200 - 3 x 28 = 1288, so 1222 inside: 156 to spare
+ *   with a quote   1288 - 200 - 28 = 1060, so 994 inside: 72 short
+ * The calendar beside it is in the same row, so it has no height to lend. What gives way beside a quote is one
+ * line of one title: the third to-do in a list keeps its title to one line when it has a date under it, 30 + 28 = 58.
+ * With no date it keeps both lines, 60. A list then needs 28 + 14 + 2 x 88 + 60 + 2 x 14 = 306 at most, and three
+ * need 3 x 306 + 2 x 32 = 982, which leaves 12.
+ */
 .todos {
   display: flex;
   flex-direction: column;
   gap: 32px;
+  /* Measured, so its to-dos can tell whether the quote has taken its row. */
+  container-type: size;
+}
+@container (max-height: 1065px) {
+  .todos li:nth-child(3):has(small) span {
+    -webkit-line-clamp: 1;
+  }
 }
 .todos > div,
 .todos ul {
@@ -555,9 +614,9 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-/* The line's name gives way first when a long status needs the room. */
+/* The line's name gives way first when a long status needs the room. Only when it is gone is the status cut short. */
 .trains h3 i {
-  flex: 0 1 auto;
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -566,7 +625,10 @@
   color: var(--ink-quiet);
 }
 .trains h3 span {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: 14px;
   font-size: 18px;
   line-height: 26px;

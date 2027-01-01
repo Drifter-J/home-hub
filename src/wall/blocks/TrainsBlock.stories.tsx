@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { BADLY_DELAYED, DELAYED, ENDED, NOW, RUNNING, STOPPED } from '../../../.storybook/home'
+import { BADLY_DELAYED, DELAYED, ENDED, LONG_WORD, NOW, RUNNING, STOPPED } from '../../../.storybook/home'
 import { WallPart } from '../../../.storybook/wallPart'
 import type { TrainBoard } from '@/shared/live/hooks'
 import { TrainsBlock } from './TrainsBlock'
@@ -37,6 +37,19 @@ export const NoServiceAnywhere: Story = {
       status: {
         central: STOPPED.status.central,
         mildmay: { level: 'severe', text: 'Suspended', reason: '' },
+      },
+    }),
+  },
+}
+
+/** A reason, a status and a destination that are each one long word stay in their half of the card. */
+export const LongWords: Story = {
+  args: {
+    board: board({
+      trains: { central: [], mildmay: [{ seconds: 240, minutes: 4, to: LONG_WORD }] },
+      status: {
+        central: { level: 'severe', text: 'Suspended', reason: LONG_WORD },
+        mildmay: { level: 'minor', text: LONG_WORD, reason: LONG_WORD },
       },
     }),
   },

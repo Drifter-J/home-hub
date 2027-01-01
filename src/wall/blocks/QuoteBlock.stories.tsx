@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { given, LONG_QUOTE, MEDIUM_QUOTE, NOW, QUOTE } from '../../../.storybook/home'
+import { given, LONG_QUOTE, LONG_WORD, MEDIUM_QUOTE, NOW, QUOTE } from '../../../.storybook/home'
 import { WallPart } from '../../../.storybook/wallPart'
 import { QuoteBlock } from './QuoteBlock'
 
@@ -27,3 +27,6 @@ export const Medium: Story = { beforeEach: () => given({ quote: MEDIUM_QUOTE }) 
 
 /** 91 to 110 characters, the longest the server sends: three lines at 26px. */
 export const Long: Story = { beforeEach: () => given({ quote: LONG_QUOTE }) }
+
+/** A quote and an author that are each one long word: the quote is broken at the line's end, the author cut short. */
+export const LongWord: Story = { beforeEach: () => given({ quote: { quote: LONG_WORD, author: LONG_WORD } }) }
