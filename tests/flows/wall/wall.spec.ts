@@ -15,17 +15,17 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   await phone.setViewportSize({ width: 390, height: 844 })
   const tabs = phone.getByRole('navigation', { name: 'Main' })
   const save = phone.getByRole('button', { name: 'Save' })
-  const addTodo = async (list: 'Shopping' | 'Mel' | 'Jay', title: string, due?: string) => {
+  const addTodo = async (list: 'Groceries' | 'Mel' | 'Jay', title: string, due?: string) => {
     await tabs.getByRole('link', { name: 'To-dos' }).click()
     await phone.getByRole('button', { name: 'Add to a list' }).click()
     const sheet = phone.getByRole('dialog', { name: 'Add' })
     await sheet.getByRole('group', { name: 'List' }).getByRole('button', { name: list }).click()
-    const field = sheet.getByLabel(list === 'Shopping' ? 'Item' : 'To-do', { exact: true })
+    const field = sheet.getByLabel(list === 'Groceries' ? 'Item' : 'To-do', { exact: true })
     await write(field, title)
     if (due) await pickDate(sheet.getByRole('button', { name: /^Due, / }), due)
     await field.press('Enter')
-    /* The sheet stays open after a shopping item, ready for the next one. */
-    if (list === 'Shopping') await sheet.getByRole('button', { name: 'Close' }).click()
+    /* The sheet stays open after a Groceries item, ready for the next one. */
+    if (list === 'Groceries') await sheet.getByRole('button', { name: 'Close' }).click()
     await expect(sheet).toBeHidden()
   }
 
@@ -55,7 +55,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     await openPhone(phone)
     await addTodo('Jay', 'Clean the bathroom', '2027-01-14')
     await addTodo('Mel', 'Fix shelf')
-    for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo('Shopping', item)
+    for (const item of ['Oat milk', 'Eggs', 'Rice']) await addTodo('Groceries', item)
     await expect(todos).toContainText('Clean the bathroom')
     await expect(todos).toContainText('Fix shelf')
     await expect(todos).toContainText('Oat milk')
@@ -78,7 +78,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
   await step('Money stays private', 'Money is only ever on the phones. The wall never shows it.', async () => {
     await tabs.getByRole('link', { name: 'Money' }).click()
     for (const [title, cost] of [
-      ['Groceries', '38.40'],
+      ['Weekly shop', '38.40'],
       ['Dinner at Dishoom', '52'],
     ] as const) {
       await phone.getByRole('button', { name: 'Add expense' }).click()
@@ -90,14 +90,14 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     /* One more to-do, so the wall is known to have heard from the phone after the money went in. */
     await addTodo('Mel', 'Water the plants')
     await expect(todos).toContainText('Water the plants')
-    await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
+    await expect(wall).not.toContainText(/£|Weekly shop|Dishoom|45\.20/)
   })
 
   await step('Switched off and on', 'After a restart the wall shows the same, with nothing cut off.', async () => {
     await page.reload()
     await expect(todos).toContainText('Clean the bathroom')
     await expect(calendar).toContainText('Ramen night')
-    await expect(wall).not.toContainText(/£|Groceries|Dishoom|45\.20/)
+    await expect(wall).not.toContainText(/£|Weekly shop|Dishoom|45\.20/)
     expect(await spillingCards(page)).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import { dueLabel, forList, isOpen, listColour, listName } from '@/shared/data/t
 import type { Todo, TodoList } from '@/shared/data/types'
 import { isoDate } from '@/shared/dates'
 
-/** The wall's order, as `design/refresh.html` draws it: a list each, then the shopping. */
+/** The wall's order, as `design/refresh.html` draws it: a list each, then the groceries. */
 const WALL_LISTS: TodoList[] = ['mel', 'jay', 'shopping']
 
 /**

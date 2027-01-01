@@ -1,7 +1,7 @@
 import type { IsoDate } from '@/shared/dates'
 import type { Owner, Person } from '@/shared/people'
 
-/** A to-do is one person's, or an item on the shared shopping list. */
+/** A to-do is one person's, or an item on the shared Groceries list, which is saved as `shopping`. */
 export type TodoList = Person | 'shopping'
 
 export interface Todo {

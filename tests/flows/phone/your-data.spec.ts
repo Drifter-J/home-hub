@@ -34,7 +34,7 @@ test.describe('with an account', () => {
 
     await step('Delete my account', 'It says what goes and what stays. What you share stays for Mel.', async () => {
       await page.getByRole('button', { name: 'Delete my account' }).click()
-      await expect(sheet.getByText(/Mel keeps shared money, plans for both and the shopping list/)).toBeVisible()
+      await expect(sheet.getByText(/Mel keeps shared money, plans for both and the Groceries list/)).toBeVisible()
       await expectFitsPhone(page)
     })
 

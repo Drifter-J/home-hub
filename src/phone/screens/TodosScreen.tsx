@@ -88,7 +88,7 @@ export function TodoRow({
 
 /**
  * The one sheet that adds and changes. Without `todo` it adds, starting on your own list. The list comes first,
- * because the rest follows it: the shopping list holds items, which have no date.
+ * because the rest follows it: the Groceries list holds items, which have no date.
  */
 function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: () => void }) {
   const say = useSay()
@@ -102,7 +102,7 @@ function TodoSheet({ todo, me, onClose }: { todo?: Todo; me: Person; onClose: ()
     if (!name) return
     const { due: _old, ...rest }: Partial<Todo> = todo ?? {}
     saveTodo({ ...rest, list, title: name, ...(due && !shopping && { due }) }, say)
-    /* Shopping is added several items at a time, so the sheet stays open for the next one. */
+    /* Groceries are added several at a time, so the sheet stays open for the next one. */
     if (todo || !shopping) onClose()
     else setTitle('')
   }

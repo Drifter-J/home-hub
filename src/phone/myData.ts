@@ -1,4 +1,5 @@
 import { plainAmount } from '@/shared/data/money'
+import { listName } from '@/shared/data/todos'
 import type { HubData, MoneyEntry } from '@/shared/data/types'
 import { clockFromMinutes, type IsoDate } from '@/shared/dates'
 import { PEOPLE, ownerName, type Person } from '@/shared/people'
@@ -41,7 +42,7 @@ export function myData(data: HubData, me: Person, email: string | null, now: Dat
     todos: data.todos
       .filter((todo) => todo.list === me || todo.list === 'shopping')
       .map((todo) => ({
-        list: todo.list === 'shopping' ? 'Shopping' : ownerName[todo.list],
+        list: listName[todo.list],
         title: todo.title,
         due: todo.due,
         addedAt: moment(todo.createdAt),

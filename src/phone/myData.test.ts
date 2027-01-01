@@ -51,7 +51,7 @@ it('holds everything of one person’s and everything shared, as the app shows i
     account: { name: 'Jay', email: 'someone@example.com' },
     todos: [
       { list: 'Jay', title: 'Water the plants', due: '2027-01-15', addedAt: START, doneAt: '1970-01-01T00:00:01.000Z' },
-      { list: 'Shopping', title: 'Oat milk', addedAt: START },
+      { list: 'Groceries', title: 'Oat milk', addedAt: START },
     ],
     plans: [
       { who: 'Jay', title: 'Dentist', date: '2027-01-14', start: '10:00', end: '00:00', inGoogleCalendar: true },
