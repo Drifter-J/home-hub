@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { serveLive, type Live } from './live.ts'
 
 export { expect } from '@playwright/test'
@@ -91,14 +91,7 @@ export const test = base.extend<Flow>({
   /* A flow fails if the app throws or logs an error, even when every check on screen passed. */
   noErrors: [
     async ({ context }, provide) => {
-      const errors: string[] = []
-      context.on('weberror', (thrown) => errors.push(thrown.error().message))
-      context.on('console', (message) => {
-        /* The browser logs each request an outside service refuses. Flows take those services down on purpose. */
-        const outside = !message.location().url.startsWith('http://127.0.0.1')
-        const refused = outside && message.text().startsWith('Failed to load resource')
-        if (message.type() === 'error' && !refused) errors.push(message.text())
-      })
+      const errors = watchErrors(context)
       await provide()
       expect(errors).toEqual([])
     },
@@ -153,6 +146,19 @@ export const test = base.extend<Flow>({
     { auto: true },
   ],
 })
+
+/** Every error the app throws or logs in `context` from now on. The list grows as they happen. */
+export function watchErrors(context: BrowserContext): string[] {
+  const errors: string[] = []
+  context.on('weberror', (thrown) => errors.push(thrown.error().message))
+  context.on('console', (message) => {
+    /* The browser logs each request an outside service refuses. Flows take those services down on purpose. */
+    const outside = !message.location().url.startsWith('http://127.0.0.1')
+    const refused = outside && message.text().startsWith('Failed to load resource')
+    if (message.type() === 'error' && !refused) errors.push(message.text())
+  })
+  return errors
+}
 
 /** Today as the app stores it, such as `2027-01-14`, by the home's clock. */
 export const isoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London' }).format(new Date())

@@ -26,6 +26,8 @@
     "dist-explore",
     "explore-results",
     "test-results-looks",
+    "dist-test-fuzz",
+    "test-results-fuzz",
     "test-results",
     "/coverage",
     ".wrangler",
