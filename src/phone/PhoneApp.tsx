@@ -89,15 +89,15 @@ export default function PhoneApp() {
         aria-label="Main"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
       >
-        <ul className="pointer-events-auto flex h-16 items-center rounded-full border border-edge bg-card px-2 shadow-float">
+        <ul className="pointer-events-auto flex h-16 items-center rounded-full glass px-2 shadow-float">
           {TABS.map(({ path, label, Icon }) => (
             <li key={path} className="min-w-0 flex-1">
               <a
                 href={`#/${path}`}
                 aria-current={path === current ? 'page' : undefined}
                 className={cn(
-                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink-quiet focus-ring active:opacity-60',
-                  path === current && 'bg-fill font-bold text-accent',
+                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink focus-ring active:opacity-60',
+                  path === current && 'bg-glass-fill font-bold text-accent',
                 )}
               >
                 <Icon aria-hidden="true" className="size-5.5" />

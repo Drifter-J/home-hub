@@ -36,7 +36,10 @@ const RULES: [name: string, pattern: RegExp][] = [
 const OLD_COLOURS =
   'background|(?:card-|popover-|primary-|secondary-|muted-|accent-)?foreground|popover|primary|secondary|muted|destructive|border(?:-strong)?|input|disabled|ring|me|meldee|jaye|both'
 
-/** Surfaces are solid and text sizes come from the scale. These hold for shadcn/ui parts too. */
+/** The only parts that may be glass: the toast and the tab bar. `glass` itself is in index.css. */
+const GLASS = [join(ROOT, 'phone', 'shell.tsx'), join(ROOT, 'phone', 'PhoneApp.tsx')]
+
+/** Surfaces are solid, glass aside, and text sizes come from the scale. These hold for shadcn/ui parts too. */
 const RULES_FOR_EVERY_FILE: [name: string, pattern: RegExp, allowed: string[]][] = [
   [
     'an old colour name',
@@ -46,6 +49,7 @@ const RULES_FOR_EVERY_FILE: [name: string, pattern: RegExp, allowed: string[]][]
     [],
   ],
   ['glass or blur', /backdrop-blur|backdrop-filter|\bblur-(?:xs|sm|md|lg|xl|\dxl|\[)|filter:\s*blur/, []],
+  ['the glass of the tab bar and toast', /(?<=["'`\s])glass(?=["'`\s])(?=[^\n]*["'`])/, GLASS],
   ['a focus style of its own', /\bfocus-visible[:/]/, []],
   ['a gradient', /\bbg-(?:gradient|linear|radial|conic)\b|(?:linear|radial|conic)-gradient\(/, []],
   ['a text size of its own', /\btext-\[(?:length:)?[\d.]/, OWN_TEXT_SIZES],
@@ -95,6 +99,7 @@ describe('design rules', () => {
       'supports-backdrop-filter:backdrop-blur-xs',
       'backdrop-filter: blur(4px)',
       'blur-sm',
+      'className="rounded-xl glass px-4"',
       'bg-linear-to-b',
       'focus-visible:ring-3',
       'linear-gradient(red, blue)',

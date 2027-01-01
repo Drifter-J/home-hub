@@ -26,7 +26,9 @@ export function BottomSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-h-[92dvh] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
+        /* Never taller than the screen less 88px at the top: the toast sits there while a sheet is open, and that
+           is room for two lines of it. */
+        className="mx-auto max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="h-1 w-9 shrink-0 self-center rounded-full bg-edge-strong" />
         <div className="flex items-start justify-between gap-3">

@@ -118,6 +118,38 @@ jobs:
           path: test-results
           retention-days: 14
 
+  # Random taps on the phone: fast-check makes up sequences of things a person does, and the rules in `tests/fuzz/`
+  # are checked after every one. The sequences are new on every run, so a failure may be older than the change it
+  # stopped. The summary has the seed, and on a failure the shortest sequence that still fails.
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Chosen here and not by the test, so that it is in the summary even if the run is cut short.
+      - name: Choose a seed
+        run: |
+          seed=$(shuf -i 1-2000000000 -n 1)
+          echo "SEED=$seed" >> "$GITHUB_ENV"
+          echo "Seed $seed. To try the same sequences again: \`SEED=$seed npm run test:fuzz\`" >> "$GITHUB_STEP_SUMMARY"
+      - run: npm run test:fuzz
+      # The failing sequence in words, and a trace of it to open with `npx playwright show-trace`.
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: failed-fuzz
+          path: test-results-fuzz
+          retention-days: 14
+
   # A picture of every Storybook story, compared with the last accepted one. Any difference fails, and so does a
   # story with no picture. Nothing here changes the accepted pictures: `npm run accept:looks` fetches the new ones
   # for a person to look at and commit.
@@ -279,7 +311,7 @@ jobs:
   # It is its own job so that the Supabase token is never held while the project's packages run.
   migrate:
     name: Update the database
-    needs: [lint, build, flows, looks, coverage]
+    needs: [lint, build, flows, fuzz, looks, coverage]
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -319,7 +351,7 @@ jobs:
   # It is its own job so that the Cloudflare token is never held while the project's packages run.
   deploy:
     name: Publish the app
-    needs: [lint, build, flows, looks, coverage, migrate]
+    needs: [lint, build, flows, fuzz, looks, coverage, migrate]
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
