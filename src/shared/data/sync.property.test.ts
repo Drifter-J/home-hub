@@ -34,7 +34,7 @@ const { server, ok, offline, refused } = pretend
  * The database is the pretend one, so this proves the app's side of the bargain, not the row rules.
  */
 
-/** This phone is Jaye's. The other one is Meldee's, and the database knows both accounts. */
+/** This phone is Jay's. The other one is Mel's, and the database knows both accounts. */
 const HERE = { user: { id: 'u1' } }
 const MEMBERS = [
   { user_id: 'u1', role: 'jaye' },
@@ -240,7 +240,7 @@ async function evening() {
             const was = old.money.find((one) => one.id === item.id)
             const entry = was ? item : (deleted.get(item.id) ?? item)
             const known = old.groups.some((one) => one.id === entry.group)
-            const addedBy = was?.addedBy ?? entry.addedBy ?? 'jaye'
+            const addedBy = was?.addedBy ?? entry.addedBy ?? 'jay'
             return { ...old, money: put(old.money, { ...(known ? entry : atHome(entry)), addedBy }) }
           })
         } else if (table === 'money') {

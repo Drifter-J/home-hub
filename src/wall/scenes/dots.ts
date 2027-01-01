@@ -2,7 +2,7 @@ import type { Person } from '@/shared/people'
 
 /** What a dot is coloured as. The canvas turns each into a colour from `index.css`. */
 export type Ink = Person | 'goat' | 'ink' | 'quiet'
-export const INKS: Ink[] = ['quiet', 'ink', 'goat', 'meldee', 'jaye']
+export const INKS: Ink[] = ['quiet', 'ink', 'goat', 'mel', 'jay']
 
 /** A column from the left, a row up from the ground, and a radius as a share of the grid. */
 export type Dot = [column: number, row: number, radius: number, ink: Ink]

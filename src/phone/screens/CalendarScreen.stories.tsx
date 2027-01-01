@@ -36,8 +36,8 @@ export const TooManyAtOnce: Story = {
       hub: {
         plans: [
           ...PLANS,
-          { id: 'call', owner: 'jaye', title: 'Call the bank', date: PLANS[0]?.date ?? '', start: 900, end: 960 },
-          { id: 'nap', owner: 'meldee', title: 'Nap', date: PLANS[0]?.date ?? '', start: 915, end: 975 },
+          { id: 'call', owner: 'jay', title: 'Call the bank', date: PLANS[0]?.date ?? '', start: 900, end: 960 },
+          { id: 'nap', owner: 'mel', title: 'Nap', date: PLANS[0]?.date ?? '', start: 915, end: 975 },
         ],
       },
     }),

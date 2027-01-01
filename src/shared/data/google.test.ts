@@ -32,18 +32,18 @@ describe('choosing calendars', () => {
       { id: 'c', name: 'Work', writable: false },
       { damaged: true },
     ],
-    chosen: { meldee: 'a', stranger: 'b' },
+    chosen: { mel: 'a', stranger: 'b' },
   })
   if (!list) throw new Error('The list was refused')
   it('drops anything damaged or unknown', () => {
     expect(list.calendars).toHaveLength(3)
-    expect(list.chosen).toEqual({ meldee: 'a' })
+    expect(list.chosen).toEqual({ mel: 'a' })
   })
   it('needs two different calendars that can be changed', () => {
-    expect(canUse(list, { meldee: 'a', jaye: 'b' })).toBe(true)
-    expect(canUse(list, { meldee: 'a', jaye: 'a' })).toBe(false)
-    expect(canUse(list, { meldee: 'a', jaye: 'c' })).toBe(false)
-    expect(canUse(list, { meldee: 'a' })).toBe(false)
+    expect(canUse(list, { mel: 'a', jay: 'b' })).toBe(true)
+    expect(canUse(list, { mel: 'a', jay: 'a' })).toBe(false)
+    expect(canUse(list, { mel: 'a', jay: 'c' })).toBe(false)
+    expect(canUse(list, { mel: 'a' })).toBe(false)
     expect(canUse(list, {})).toBe(false)
   })
 })

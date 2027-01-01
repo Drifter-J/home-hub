@@ -4,7 +4,7 @@ import { expect, expectFitsPhone, test } from '../flow.ts'
 test.use({ baseURL: SHARED_URL })
 
 test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, step }) => {
-  const meldee = await signInJay(context)
+  const mel = await signInJay(context)
   const tabs = page.getByRole('navigation', { name: 'Main' })
   const google = page.getByRole('region', { name: 'Google Calendar' })
   await page.goto('/')
@@ -56,7 +56,7 @@ test('connect Google Calendar', { tag: '@tutorial' }, async ({ context, page, st
   })
 
   await step('Accepted', 'Once Mel accepts in Google Calendar, it turns solid. It is never shown twice.', async () => {
-    meldee.accept()
+    mel.accept()
     await page.reload()
     const accepted = page.getByRole('button', { name: /^Ramen night\s*12:00 to 14:00 · Both$/ })
     await expect(accepted).toHaveCount(1)

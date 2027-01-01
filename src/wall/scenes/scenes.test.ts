@@ -23,9 +23,9 @@ describe('every scene', () => {
     for (const [, dots] of frames(name))
       for (const [, row, , ink] of onShow(dots)) {
         seen.add(ink)
-        if (ink === 'meldee' || ink === 'jaye') tallest = Math.max(tallest, row)
+        if (ink === 'mel' || ink === 'jay') tallest = Math.max(tallest, row)
       }
-    expect([...seen]).toEqual(expect.arrayContaining(['meldee', 'jaye', 'goat']))
+    expect([...seen]).toEqual(expect.arrayContaining(['mel', 'jay', 'goat']))
     /* The strip is 160 pixels of 4.6: 33 rows above the ground line. Rain, sparks and music may leave it; people may not. */
     expect(tallest).toBeLessThan(33)
   })
@@ -48,7 +48,7 @@ describe('the stories', () => {
 
   it('running: the goat starts behind and gets ahead', () => {
     const lead = (t: number) =>
-      Math.max(...columns(ofInk(play('running', t), 'goat'))) - Math.max(...columns(ofInk(play('running', t), 'jaye')))
+      Math.max(...columns(ofInk(play('running', t), 'goat'))) - Math.max(...columns(ofInk(play('running', t), 'jay')))
     expect(lead(2)).toBeLessThan(0)
     expect(lead(4)).toBeGreaterThan(0)
   })
@@ -57,8 +57,8 @@ describe('the stories', () => {
     const goatAt = (t: number) => Math.min(...columns(ofInk(play('walk', t), 'goat')))
     expect(goatAt(10)).toBe(goatAt(13))
     const dots = play('walk', 15.5)
-    expect(Math.max(...columns(ofInk(dots, 'jaye')))).toBeLessThan(Math.max(...columns(ofInk(dots, 'goat'))))
-    expect(Math.max(...columns(ofInk(dots, 'jaye')))).toBeGreaterThan(60)
+    expect(Math.max(...columns(ofInk(dots, 'jay')))).toBeLessThan(Math.max(...columns(ofInk(dots, 'goat'))))
+    expect(Math.max(...columns(ofInk(dots, 'jay')))).toBeGreaterThan(60)
   })
 
   it('rain: none falls under the umbrella', () => {
@@ -70,9 +70,9 @@ describe('the stories', () => {
 
   it('the train: it takes all three away and leaves the platform empty', () => {
     const waiting = onShow(play('train', 2))
-    expect(ofInk(waiting, 'meldee').length).toBeGreaterThan(0)
+    expect(ofInk(waiting, 'mel').length).toBeGreaterThan(0)
     const gone = onShow(play('train', 16))
-    expect([...ofInk(gone, 'meldee'), ...ofInk(gone, 'jaye'), ...ofInk(gone, 'goat')]).toEqual([])
+    expect([...ofInk(gone, 'mel'), ...ofInk(gone, 'jay'), ...ofInk(gone, 'goat')]).toEqual([])
   })
 
   it('the train: nobody’s feet show under it', () => {
@@ -81,12 +81,11 @@ describe('the stories', () => {
   })
 
   it('dancing: the two swap sides and come back', () => {
-    const meldeeIsLeft = (t: number) =>
-      Math.min(...columns(ofInk(play('dancing', t), 'meldee'))) <
-      Math.min(...columns(ofInk(play('dancing', t), 'jaye')))
-    expect(meldeeIsLeft(1)).toBe(true)
-    expect(meldeeIsLeft(5.2)).toBe(false)
-    expect(meldeeIsLeft(6.2)).toBe(true)
+    const melIsLeft = (t: number) =>
+      Math.min(...columns(ofInk(play('dancing', t), 'mel'))) < Math.min(...columns(ofInk(play('dancing', t), 'jay')))
+    expect(melIsLeft(1)).toBe(true)
+    expect(melIsLeft(5.2)).toBe(false)
+    expect(melIsLeft(6.2)).toBe(true)
   })
 
   it('a quiet night: the goat lies down, lower than it stands', () => {
@@ -97,14 +96,14 @@ describe('the stories', () => {
 
   it('high five: they leave the ground together', () => {
     const feet = (t: number, who: Ink) => Math.min(...rows(ofInk(play('five', t), who)))
-    expect([feet(3.8, 'meldee'), feet(3.8, 'jaye')]).toEqual([7, 7])
-    expect([feet(5, 'meldee'), feet(5, 'jaye')]).toEqual([0, 0])
+    expect([feet(3.8, 'mel'), feet(3.8, 'jay')]).toEqual([7, 7])
+    expect([feet(5, 'mel'), feet(5, 'jay')]).toEqual([0, 0])
   })
 
   it('standing still: the three are in a row on the ground', () => {
     const dots = lineUp()
-    for (const ink of ['meldee', 'jaye', 'goat'] as const) expect(Math.min(...rows(ofInk(dots, ink)))).toBe(0)
-    expect(Math.max(...columns(ofInk(dots, 'meldee')))).toBeLessThan(Math.min(...columns(ofInk(dots, 'jaye'))))
+    for (const ink of ['mel', 'jay', 'goat'] as const) expect(Math.min(...rows(ofInk(dots, ink)))).toBe(0)
+    expect(Math.max(...columns(ofInk(dots, 'mel')))).toBeLessThan(Math.min(...columns(ofInk(dots, 'jay'))))
   })
 })
 

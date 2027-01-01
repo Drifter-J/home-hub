@@ -11,7 +11,7 @@ const { server, offline } = pretend
 
 /** What the phones ask of the server function that syncs with Google Calendar, against a pretend one. */
 const WORKING = { connected: true, ready: true, synced_at: '2027-01-14T10:00:00Z', problem: null }
-const plan: Plan = { id: 'a', owner: 'jaye', title: 'Dentist', date: '2027-01-14' }
+const plan: Plan = { id: 'a', owner: 'jay', title: 'Dentist', date: '2027-01-14' }
 const settle = () => act(() => vi.advanceTimersByTimeAsync(1))
 const actions = () => server.askedGoogle.map((asked) => ('action' in asked ? asked.action : null))
 
@@ -58,7 +58,7 @@ describe('knowing whether Google works', () => {
 describe('syncing after a change', () => {
   const change = async (status: object, next: 'plan' | 'todo') => {
     const { store } = await open('jaye', status)
-    const todo = { id: 'b', list: 'jaye', title: 'Bins', createdAt: 1 } as const
+    const todo = { id: 'b', list: 'jay', title: 'Bins', createdAt: 1 } as const
     act(
       () =>
         void store.updateHub((old) =>
@@ -112,9 +112,9 @@ describe('asking for things', () => {
     const { store } = await open()
     server.google = () => ({ calendars: [{ id: 'm', name: 'Mel', writable: true }], chosen: {} })
     expect((await store.googleCalendars())?.calendars).toHaveLength(1)
-    const picked = { meldee: 'm', jaye: 'j' }
+    const picked = { mel: 'm', jay: 'j' }
     expect(await store.chooseCalendars(picked)).toBe(true)
-    expect(server.askedGoogle.at(-1)).toEqual({ action: 'choose', ...picked })
+    expect(server.askedGoogle.at(-1)).toEqual({ action: 'choose', meldee: 'm', jaye: 'j' })
     expect(await store.disconnectGoogle()).toBe(true)
     server.google = () => null
     expect(await store.googleCalendars()).toBeNull()

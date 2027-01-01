@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
-import { isPerson, type Person } from '@/shared/people'
+import { personFrom, storedName, type Person } from '@/shared/people'
 import { parseCalendars, parseGoogleStatus, type CalendarList, type GoogleStatus } from './google'
 import { EMPTY, isFields, parseHub } from './parse'
 import { outcomeOf, type Answer } from './outcome'
@@ -38,7 +38,7 @@ const TABLES: Table[] = ['todos', 'plans', 'groups', 'money']
 const PRIVATE: Table[] = ['groups', 'money']
 
 export type Role = Person | 'wall'
-const isRole = (value: unknown): value is Role => isPerson(value) || value === 'wall'
+const roleFrom = (value: unknown): Role | null => (value === 'wall' ? value : personFrom(value))
 
 export type AuthState =
   | { status: 'local' }
@@ -393,8 +393,7 @@ async function flush() {
 /** The role the household has allowed this account, read fresh in case it was set after sign-in. */
 async function allowedRole(client: NonNullable<typeof cloud>): Promise<Role | null> {
   const { data } = await client.auth.getUser()
-  const allowed: unknown = data.user?.app_metadata.home_role
-  return isRole(allowed) ? allowed : null
+  return roleFrom(data.user?.app_metadata.home_role)
 }
 
 async function findRole() {
@@ -404,14 +403,14 @@ async function findRole() {
    * Open at once as who we were last time, with the copy saved here, instead of a blank screen until the
    * database answers. The answer below still decides, and the row rules check every request either way.
    */
-  const last = read(ROLE_KEY)
-  if (auth.status === 'loading' && isRole(last)) setAuth({ status: 'ready', role: last })
+  const last = roleFrom(read(ROLE_KEY))
+  if (auth.status === 'loading' && last) setAuth({ status: 'ready', role: last })
   const { data: row, error } = await cloud.from('members').select('role').eq('user_id', userId).maybeSingle()
   /* Signed out while waiting: the answer is about someone who has left. */
   if (userId !== asked) return
   /* Offline at start-up: carry on as who we were last time, with the copy saved here. */
-  const role: unknown = error ? read(ROLE_KEY) : row?.role
-  if (!isRole(role)) {
+  const role = roleFrom(error ? read(ROLE_KEY) : row?.role)
+  if (!role) {
     if (error) return setAuth({ status: 'signedOut', cutOff: true })
     write(ROLE_KEY, null)
     const allowed = await allowedRole(cloud)
@@ -503,7 +502,7 @@ export async function googleConnectUrl(): Promise<string | null> {
 export const googleCalendars = async (): Promise<CalendarList | null> => parseCalendars(await askGoogle('calendars'))
 /** These two say whether it worked. */
 export async function chooseCalendars(picked: Record<Person, string>): Promise<boolean> {
-  const answer = await askGoogle('choose', picked)
+  const answer = await askGoogle('choose', { [storedName.mel]: picked.mel, [storedName.jay]: picked.jay })
   await loadGoogle()
   return answer !== null
 }
@@ -529,8 +528,8 @@ export async function askQuote(): Promise<unknown> {
 export function useMe(): Person | null {
   const state = useAuth()
   const chosen = useSyncExternalStore(subscribe, () => me)
-  if (state.status === 'ready') return isPerson(state.role) ? state.role : null
-  return state.status === 'local' && isPerson(chosen) ? chosen : null
+  if (state.status === 'ready') return state.role === 'wall' ? null : state.role
+  return state.status === 'local' ? personFrom(chosen) : null
 }
 
 /** For the offline-only version. With accounts, who you are comes from signing in. */
@@ -559,7 +558,7 @@ export async function signOut() {
 /** Says once which person, or the wall, this account is. Returns a message to show if it failed. */
 export async function claimRole(role: Role): Promise<string | null> {
   if (!cloud) return null
-  const { error } = await cloud.rpc('claim_role', { wanted: role })
+  const { error } = await cloud.rpc('claim_role', { wanted: role === 'wall' ? role : storedName[role] })
   if (error)
     return error.code === '23505'
       ? 'Another account already has that one.'

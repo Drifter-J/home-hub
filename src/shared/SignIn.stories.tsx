@@ -61,7 +61,7 @@ export const SigningIn: Story = {
 /** The first time: the account says, once, which person it is. */
 export const ConfirmPerson: Story = {
   ...SignedOut,
-  args: { auth: { status: 'needsRole', allowed: 'jaye' } },
+  args: { auth: { status: 'needsRole', allowed: 'jay' } },
 }
 
 export const ConfirmTheWall: Story = {
@@ -75,7 +75,7 @@ export const NotSetUpYet: Story = { ...SignedOut, args: { auth: { status: 'needs
 /** A person's account on the wall screen. */
 export const PersonOnTheWall: Story = {
   ...SignedOut,
-  args: { auth: { status: 'needsRole', allowed: 'meldee' }, as: 'wall' },
+  args: { auth: { status: 'needsRole', allowed: 'mel' }, as: 'wall' },
 }
 
 /** The wall's account on a phone. */

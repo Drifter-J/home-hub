@@ -34,7 +34,7 @@ test('add plans to the calendar', { tag: '@tutorial' }, async ({ page, step }) =
 const NOW = new Date('2027-01-14T10:20:00Z')
 const plan = (id: string, title: string, start?: number, end?: number, date = '2027-01-14') => ({
   id,
-  owner: 'jaye',
+  owner: 'jay',
   title,
   date,
   start,

@@ -95,7 +95,7 @@ const THURSDAY = new Date('2027-01-14T10:20:00Z')
 
 test('tick off what is due', async ({ page, step }) => {
   await page.clock.install({ time: THURSDAY })
-  const todo = (title: string, due: string) => ({ id: title, list: 'jaye', title, due, createdAt: 1 })
+  const todo = (title: string, due: string) => ({ id: title, list: 'jay', title, due, createdAt: 1 })
   const todos = [todo('Fix shelf', '2027-01-14'), todo('Post the parcel', '2027-01-13'), todo('Paint', '2027-01-20')]
   await openPhoneWith(page, { todos }, '/#/todos')
   const list = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('listitem')
@@ -157,7 +157,7 @@ test('tick off what is due', async ({ page, step }) => {
 
 test('change or delete a to-do', async ({ page, step }) => {
   await page.clock.setFixedTime(THURSDAY)
-  const todos = [{ id: 'a', list: 'jaye', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
+  const todos = [{ id: 'a', list: 'jay', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
   await openPhoneWith(page, { todos }, '/#/todos')
   const rows = page.getByRole('main').getByRole('listitem')
   const title = page.getByLabel('To-do', { exact: true })
@@ -200,7 +200,7 @@ test('change or delete a to-do', async ({ page, step }) => {
 
 test('swipe a to-do to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
   const todos = [
-    { id: 'a', list: 'jaye', title: 'Fix shelf', createdAt: 1 },
+    { id: 'a', list: 'jay', title: 'Fix shelf', createdAt: 1 },
     { id: 'b', list: 'shopping', title: 'Eggs', createdAt: 1 },
   ]
   await openPhoneWith(page, { todos }, '/#/todos')

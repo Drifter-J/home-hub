@@ -9,7 +9,7 @@ import { useSay } from '../route'
 import { googleWords } from '../settings'
 
 type Picked = Record<Person, string>
-const NONE: Picked = { meldee: '', jaye: '' }
+const NONE: Picked = { mel: '', jay: '' }
 const noteClass = 'text-summary text-ink-quiet'
 
 type Asking = ReturnType<typeof googleCalendars>
