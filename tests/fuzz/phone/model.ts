@@ -265,7 +265,7 @@ export function shown(pence: number, currency: Currency): string {
   return `${symbol}${grouped}${rest === undefined ? '' : `.${rest}`}`
 }
 
-/** "Jaye owes you £19.20", as the person holding the phone reads it. */
+/** "Jay owes you £19.20", as the person holding the phone reads it. */
 export function owes(pence: number, me: Person, currency: Currency): string {
   const other = ownerName[otherPerson(me)]
   if (pence === 0) return 'Nothing owed'

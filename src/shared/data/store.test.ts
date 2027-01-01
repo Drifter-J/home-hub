@@ -80,7 +80,7 @@ afterEach(() => {
 
 describe('starting up', () => {
   it('opens as who this was last time, without waiting for the database', async () => {
-    saved.set('hub-role', 'jaye')
+    saved.set('hub-role', 'jay')
     expect(isReady(await start(session))).toBe(true)
   })
 
@@ -92,7 +92,7 @@ describe('starting up', () => {
   })
 
   it('stops, and forgets the saved role, if the account no longer has one', async () => {
-    saved.set('hub-role', 'jaye')
+    saved.set('hub-role', 'jay')
     const store = await start(session)
     await answer('members', null)
     expect(isReady(store)).toBe(false)
@@ -100,7 +100,7 @@ describe('starting up', () => {
   })
 
   it('stays closed when nobody is signed in', async () => {
-    saved.set('hub-role', 'jaye')
+    saved.set('hub-role', 'jay')
     expect(isReady(await start(null))).toBe(false)
   })
 })
@@ -125,7 +125,7 @@ describe('fetching', () => {
 
 describe('signing out while an answer is on its way', () => {
   it('does not sign back in when the role arrives', async () => {
-    saved.set('hub-role', 'jaye')
+    saved.set('hub-role', 'jay')
     const store = await start(session)
     fake.onSession?.('SIGNED_OUT', null)
     await settle()

@@ -240,7 +240,7 @@ const cal=(o={})=>hd(o.t||'January',1,o.plus)+sg(['Day','3 days','Month','List']
 const tile=(t,n,tap)=>`<div class="tl ${tap?'t':''}"><b>${n}</b>${t}</div>`;
 const lr=(t,n,col,s,tap)=>`<div class="l b ${tap?'t':''}"><i class="ic" ${c(col)}></i><div>${t}${s?`<small>${s}</small>`:''}</div><em>${n} ›</em></div>`;
 const LATE='<span class="late">2 days late</span>';
-const lists=(o={})=>`<div class="hd"><h4>To-dos</h4></div><div class="tls">${tile('Today',o.today||3,o.tToday)}${tile('Scheduled',8)}${tile('All',13)}${tile('Done','✓',o.tDone)}</div><h5>Lists</h5>${lr('Mel',3,M)}${lr('Jay',4,J,'',o.jaye)}${lr('Both',1,S)}${lr('Shopping',5,S,'Shared',o.shop)}<div class="nw2 ${o.add?'t':''}">+ New to-do</div>`;
+const lists=(o={})=>`<div class="hd"><h4>To-dos</h4></div><div class="tls">${tile('Today',o.today||3,o.tToday)}${tile('Scheduled',8)}${tile('All',13)}${tile('Done','✓',o.tDone)}</div><h5>Lists</h5>${lr('Mel',3,M)}${lr('Jay',4,J,'',o.jay)}${lr('Both',1,S)}${lr('Shopping',5,S,'Shared',o.shop)}<div class="nw2 ${o.add?'t':''}">+ New to-do</div>`;
 const row=(col,t,s,f='')=>`<div class="l k rw ${f}" ${c(col)}><div>${t}${s?`<small>${s}</small>`:''}</div></div>`;
 const JR=(o={})=>[o.noLate?'':row(J,'Return library books',o.late||LATE,o.fLate||''),o.noBath?'':row(J,'Clean the bathroom','Today',o.fBath||''),row(J,'Wash bedding','Sat, every 2 weeks'),row(J,'Pay council tax','Mon')].join('');
 const list=(t,col,b,o={})=>`<div class="bar"><span>‹ Lists</span><b></b><u>⋯</u></div><h4 style="color:${col};margin-bottom:6px">${t}</h4>${b}${o.noNew?'':`<div class="nw2 ${o.add?'t':''}" style="color:${col}">+ New to-do</div>`}`;

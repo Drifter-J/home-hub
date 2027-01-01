@@ -1,7 +1,11 @@
+import { storedName } from '@/shared/people'
 import { EMPTY, isFields, parseGroup, parseMoney, parsePlan, parseSettings, parseTodo, type Fields } from './parse'
 import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from './types'
 
-/** Translates between the app's items and database rows, and works out what changed. */
+/**
+ * Translates between the app's items and database rows, and works out what changed. Rows name people as the
+ * database does, those waiting to be sent included: see `storedName`.
+ */
 export type Table = 'todos' | 'plans' | 'groups' | 'money'
 
 const time = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : undefined)
@@ -10,7 +14,7 @@ const orUndefined = (value: unknown) => value ?? undefined
 
 export const todoToRow = (t: Todo) => ({
   id: t.id,
-  list: t.list,
+  list: t.list === 'shopping' ? t.list : storedName[t.list],
   title: t.title,
   due: t.due ?? null,
   done_at: t.doneAt === undefined ? null : iso(t.doneAt),
@@ -23,7 +27,7 @@ export const todoFromRow = (row: unknown): Todo | null =>
 
 export const planToRow = (p: Plan) => ({
   id: p.id,
-  owner: p.owner,
+  owner: storedName[p.owner],
   title: p.title,
   date: p.date,
   start_min: p.start ?? null,
@@ -51,15 +55,15 @@ export const moneyToRow = (m: MoneyEntry) => ({
   pence: m.pence,
   created_at: iso(m.createdAt),
   title: m.kind === 'expense' ? m.title : null,
-  paid_by: m.kind === 'expense' ? m.paidBy : null,
-  share_meldee: m.kind === 'expense' ? m.shares.meldee : null,
-  share_jaye: m.kind === 'expense' ? m.shares.jaye : null,
-  from_person: m.kind === 'payment' ? m.from : null,
+  paid_by: m.kind === 'expense' ? storedName[m.paidBy] : null,
+  share_meldee: m.kind === 'expense' ? m.shares.mel : null,
+  share_jaye: m.kind === 'expense' ? m.shares.jay : null,
+  from_person: m.kind === 'payment' ? storedName[m.from] : null,
   group_id: m.group ?? null,
   currency: m.currency,
   category: m.kind === 'expense' ? (m.category ?? null) : null,
   /* Not a column: see `rowToSend`. It is here so an entry still waiting to be sent keeps it. */
-  added_by: m.addedBy ?? null,
+  added_by: m.addedBy ? storedName[m.addedBy] : null,
 })
 export const moneyFromRow = (row: unknown): MoneyEntry | null =>
   isFields(row)
@@ -70,7 +74,7 @@ export const moneyFromRow = (row: unknown): MoneyEntry | null =>
         from: row.from_person,
         addedBy: row.added_by,
         group: row.group_id,
-        shares: { meldee: row.share_meldee, jaye: row.share_jaye },
+        shares: { mel: row.share_meldee, jay: row.share_jaye },
       })
     : null
 

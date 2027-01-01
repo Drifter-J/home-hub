@@ -3,7 +3,7 @@ import type { Expense } from '@/shared/data/types'
 import { csvName, moneyCsv } from './moneyCsv'
 
 const expense = (title: string, pence = 1000): Expense => {
-  const shares = { meldee: Math.floor(pence / 2), jaye: Math.ceil(pence / 2) }
+  const shares = { mel: Math.floor(pence / 2), jay: Math.ceil(pence / 2) }
   return {
     kind: 'expense',
     currency: 'GBP',
@@ -12,7 +12,7 @@ const expense = (title: string, pence = 1000): Expense => {
     date: '2027-01-14',
     title,
     pence,
-    paidBy: 'jaye',
+    paidBy: 'jay',
     shares,
   }
 }

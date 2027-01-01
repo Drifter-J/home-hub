@@ -12,8 +12,8 @@ const GRID = 4.6
 const FRAME_MS = 1000 / 24
 
 const COLOUR: Record<Ink, string> = {
-  meldee: `--person-${personNumber.meldee}`,
-  jaye: `--person-${personNumber.jaye}`,
+  mel: `--person-${personNumber.mel}`,
+  jay: `--person-${personNumber.jay}`,
   goat: '--festive',
   ink: '--ink',
   quiet: '--ink-quiet',
@@ -80,7 +80,7 @@ export function DottedScenes({ raining, night }: Outside) {
       height={HEIGHT}
       className="block"
       role="img"
-      aria-label={`${ownerName.meldee}, ${ownerName.jaye} and a goat, made of dots`}
+      aria-label={`${ownerName.mel}, ${ownerName.jay} and a goat, made of dots`}
     />
   )
 }

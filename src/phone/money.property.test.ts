@@ -10,9 +10,9 @@ describe('the shares of an expense being typed in', () => {
   it('always add up to the cost, whoever paid, split in half or owed in full', () =>
     fc.assert(
       fc.property(pence, person, fc.constantFrom('equal' as const, 'full' as const), (cost, paidBy, split) => {
-        const { meldee = NaN, jaye = NaN } = sharesFor(cost, paidBy, split, null) ?? {}
-        expect(meldee + jaye).toBe(cost)
-        expect([meldee, jaye].filter((share) => !Number.isInteger(share) || share < 0)).toEqual([])
+        const { mel = NaN, jay = NaN } = sharesFor(cost, paidBy, split, null) ?? {}
+        expect(mel + jay).toBe(cost)
+        expect([mel, jay].filter((share) => !Number.isInteger(share) || share < 0)).toEqual([])
       }),
     ))
 

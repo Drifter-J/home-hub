@@ -48,9 +48,9 @@ const fresh = () => ({
   asked: [] as Asked[],
   /** Resolves once the household's list of who may be what has answered. */
   userKnown: () => Promise.resolve(),
-  /** What signing in and taking a role answer. */
+  /** What signing in and taking a role answer. `_wanted` is the role asked for. */
   signIn: () => Promise.resolve<Pick<Answer, 'error'>>({ error: null }),
-  claim: () => Promise.resolve<Pick<Answer, 'error'>>({ error: null }),
+  claim: (_wanted?: string) => Promise.resolve<Pick<Answer, 'error'>>({ error: null }),
   /** Tells the app who is signed in. */
   session: (_session: Session) => {},
   /** Sends a live update from another device. */
@@ -154,7 +154,7 @@ export const createClient = () => ({
   from: request,
   channel: () => channel,
   removeChannel: () => Promise.resolve(),
-  rpc: () => server.claim(),
+  rpc: (_name: string, { wanted }: { wanted: string }) => server.claim(wanted),
   functions: {
     invoke: (name: string, { body }: { body?: { action: string } }) => {
       if (name === 'quote') server.askedQuote += 1

@@ -1,5 +1,5 @@
 import { isIsoDate } from '@/shared/dates'
-import { isOwner, isPerson } from '@/shared/people'
+import { ownerFrom, personFrom, storedName } from '@/shared/people'
 import { isCategory, isCurrency } from './money'
 import type { Group, GoogleLink, HubData, MoneyEntry, OnPeriod, Plan, Settings, Todo } from './types'
 
@@ -16,10 +16,11 @@ const list = <T>(value: unknown, parse: (item: Fields) => T | null): T[] =>
 
 export function parseTodo(f: Fields): Todo | null {
   if (!isText(f.id) || !isText(f.title) || !isCount(f.createdAt)) return null
-  if (!isPerson(f.list) && f.list !== 'shopping') return null
+  const todoList = f.list === 'shopping' ? f.list : personFrom(f.list)
+  if (!todoList) return null
   return {
     id: f.id,
-    list: f.list,
+    list: todoList,
     title: f.title,
     createdAt: f.createdAt,
     ...(isIsoDate(f.due) && { due: f.due }),
@@ -34,26 +35,31 @@ export function parseGroup(f: Fields): Group | null {
 
 export function parseMoney(f: Fields): MoneyEntry | null {
   if (!isText(f.id) || !isIsoDate(f.date) || !isCount(f.pence) || f.pence === 0 || !isCount(f.createdAt)) return null
+  const addedBy = personFrom(f.addedBy)
   const base = {
     id: f.id,
     date: f.date,
     pence: f.pence,
     createdAt: f.createdAt,
-    ...(isPerson(f.addedBy) && { addedBy: f.addedBy }),
+    ...(addedBy && { addedBy }),
     ...(isText(f.group) && { group: f.group }),
     /* The database leaves it empty on entries from before there were others. */
     currency: isCurrency(f.currency) ? f.currency : 'GBP',
   }
-  if (f.kind === 'payment') return isPerson(f.from) ? { kind: 'payment', ...base, from: f.from } : null
-  if (f.kind !== 'expense' || !isText(f.title) || !isPerson(f.paidBy) || !isFields(f.shares)) return null
-  const { meldee, jaye } = f.shares
-  if (!isCount(meldee) || !isCount(jaye) || meldee + jaye !== f.pence) return null
+  if (f.kind === 'payment') {
+    const from = personFrom(f.from)
+    return from && { kind: 'payment', ...base, from }
+  }
+  const paidBy = personFrom(f.paidBy)
+  if (f.kind !== 'expense' || !isText(f.title) || !paidBy || !isFields(f.shares)) return null
+  const { mel = f.shares[storedName.mel], jay = f.shares[storedName.jay] } = f.shares
+  if (!isCount(mel) || !isCount(jay) || mel + jay !== f.pence) return null
   return {
     kind: 'expense',
     ...base,
     title: f.title,
-    paidBy: f.paidBy,
-    shares: { meldee, jaye },
+    paidBy,
+    shares: { mel, jay },
     ...(isCategory(f.category) && { category: f.category }),
   }
 }
@@ -62,11 +68,12 @@ const isGoogleLink = (value: unknown): value is GoogleLink =>
   value === 'open' || value === 'repeat' || value === 'locked'
 
 export function parsePlan(f: Fields): Plan | null {
-  if (!isText(f.id) || !isText(f.title) || !isOwner(f.owner) || !isIsoDate(f.date)) return null
+  const owner = ownerFrom(f.owner)
+  if (!isText(f.id) || !isText(f.title) || !owner || !isIsoDate(f.date)) return null
   const base = {
     id: f.id,
     title: f.title,
-    owner: f.owner,
+    owner,
     date: f.date,
     ...(f.tentative === true && { tentative: true as const }),
     ...(isGoogleLink(f.google) && { google: f.google }),

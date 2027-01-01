@@ -1,4 +1,4 @@
-import { isPerson, PEOPLE, type Person } from '@/shared/people'
+import { PEOPLE, personFrom, type Person } from '@/shared/people'
 import { isFields } from './parse'
 
 /** What the phones know about the Google Calendar connection. Checked on the way in, like all outside data. */
@@ -42,14 +42,17 @@ export function parseCalendars(value: unknown): CalendarList | null {
         : [],
     ),
     chosen: Object.fromEntries(
-      Object.entries(chosen).filter(([person, id]) => isPerson(person) && typeof id === 'string'),
+      Object.entries(chosen).flatMap(([name, id]) => {
+        const person = personFrom(name)
+        return person && typeof id === 'string' ? [[person, id]] : []
+      }),
     ),
   }
 }
 
 /** A calendar each, not the same one twice, and both open to changes. */
 export const canUse = (list: CalendarList, picked: Partial<Record<Person, string>>): boolean =>
-  picked.meldee !== picked.jaye &&
+  picked.mel !== picked.jay &&
   PEOPLE.every((person) => list.calendars.some((c) => c.id === picked[person] && c.writable))
 
 const QUIET_FOR_MS = 60 * 60_000

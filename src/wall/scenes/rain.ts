@@ -33,17 +33,17 @@ export function rain(s: Stage) {
   const looking = between(t, 6.5, 9.4)
   const face = looking ? -1 : 1
   const step = pair.v === 0 ? { arms: HANG, bob: 0 } : stride(pair.x, false)
-  person(s, 'meldee', pair.x + 10, {
+  person(s, 'mel', pair.x + 10, {
     ...step,
     face,
-    blink: blinkOf(s, 'meldee'),
+    blink: blinkOf(s, 'mel'),
     lift: hop(t, 7.2, 0.4, 3),
     arms: looking ? STARTLED : step.arms,
   })
-  person(s, 'jaye', pair.x, {
+  person(s, 'jay', pair.x, {
     ...step,
     face,
-    blink: blinkOf(s, 'jaye'),
+    blink: blinkOf(s, 'jay'),
     arms: looking ? [[-2, 2], HANG[1]] : [HANG[0], [2, 2]],
   })
   for (let y = 16 + step.bob; y < 25 + step.bob; y++) s.put(middle, y, SMALL, 'ink')

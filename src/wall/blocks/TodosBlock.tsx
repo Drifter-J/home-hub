@@ -4,7 +4,7 @@ import type { Todo, TodoList } from '@/shared/data/types'
 import { isoDate } from '@/shared/dates'
 
 /** The wall's order, as `design/refresh.html` draws it: a list each, then the shopping. */
-const WALL_LISTS: TodoList[] = ['meldee', 'jaye', 'shopping']
+const WALL_LISTS: TodoList[] = ['mel', 'jay', 'shopping']
 
 /**
  * Each list shows this many, then "+2 more". Three full lists fit the card with no quote on the wall. Beside a

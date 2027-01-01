@@ -10,7 +10,7 @@ const { server, offline } = pretend
 
 /** Signing in and first-time setup. The flows use a build with no accounts, so these are checked here. */
 const EMAIL = 'someone@example.com'
-const JAYE = { user: { id: 'u1', email: EMAIL } }
+const JAY = { user: { id: 'u1', email: EMAIL } }
 const pause = () => new Promise((done) => setTimeout(done, 10))
 /** Until answers have arrived and any screen they open has been loaded and drawn. */
 const settle = () =>
@@ -33,7 +33,7 @@ async function open(path: '/' | '/wall' | '/#/more', account: { role?: string; a
   const { container } = render(<App />)
   /* Nothing is drawn until it is known who this is, so the sign-in page can't flash by. */
   expect(container.innerHTML).toBe('')
-  server.session(account && JAYE)
+  server.session(account && JAY)
   await settle()
 }
 
@@ -70,7 +70,7 @@ describe('signing in', () => {
     fill()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(screen.getByRole('button', { name: 'Signing in…' }).hasAttribute('disabled')).toBe(true)
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
@@ -98,7 +98,7 @@ describe('signing in', () => {
     await open('/', null)
     const signIn = async () => {
       await press('Sign in')
-      server.session(JAYE)
+      server.session(JAY)
       await settle()
     }
     server.answer = () => offline

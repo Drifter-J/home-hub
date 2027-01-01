@@ -57,7 +57,7 @@ export const QuietForOverAnHour: Story = {
 export const ChoosingCalendars: Story = {
   beforeEach: () => {
     given({ google: SYNCING })
-    mocked(googleCalendars).mockResolvedValue({ calendars: CALENDARS, chosen: { meldee: 'one', jaye: 'two' } })
+    mocked(googleCalendars).mockResolvedValue({ calendars: CALENDARS, chosen: { mel: 'one', jay: 'two' } })
   },
   play: async (context) => {
     await choose(context)

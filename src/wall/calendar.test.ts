@@ -6,7 +6,7 @@ import { plansByDate, plansOn, progress, showsTime, toGridPlans, type GridPlan }
 const today = new Date(2027, 0, 14, 10, 0)
 const stored = (id: string, date: string, start?: number, end?: number): StoredPlan => ({
   id,
-  owner: 'jaye',
+  owner: 'jay',
   title: id,
   date,
   start,

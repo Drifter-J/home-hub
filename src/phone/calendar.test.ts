@@ -13,7 +13,7 @@ const plan = (owner: Plan['owner'], date: string, start?: number, end?: number):
 const owners = (day: DayDots | undefined) => day && { count: day.count, dots: day.dots.map((dot) => dot.owner) }
 const dots = (...list: Owner[]) => list.map((owner, index) => ({ id: String(index), owner }))
 const timed = (start: number, end: number, rest: Partial<Plan> = {}): TimedPlan => ({
-  ...plan('meldee', '2027-01-14'),
+  ...plan('mel', '2027-01-14'),
   start,
   end,
   ...rest,
@@ -30,32 +30,32 @@ describe('the week strip', () => {
   it('gives each day a dot per plan, in the day’s order, all-day plans first', () => {
     const days = dotsByDay([
       plan('both', '2027-01-14', 1140),
-      plan('meldee', '2027-01-14', 840),
-      plan('jaye', '2027-01-14'),
-      plan('jaye', '2027-01-16', 600),
+      plan('mel', '2027-01-14', 840),
+      plan('jay', '2027-01-14'),
+      plan('jay', '2027-01-16', 600),
     ])
-    expect(owners(days.get('2027-01-14'))).toEqual({ count: 3, dots: ['jaye', 'meldee', 'both'] })
-    expect(owners(days.get('2027-01-16'))).toEqual({ count: 1, dots: ['jaye'] })
+    expect(owners(days.get('2027-01-14'))).toEqual({ count: 3, dots: ['jay', 'mel', 'both'] })
+    expect(owners(days.get('2027-01-16'))).toEqual({ count: 1, dots: ['jay'] })
     expect(days.get('2027-01-15')).toBeUndefined()
   })
   it('stops at three dots but still counts every plan', () => {
-    const busy = [480, 540, 600, 660, 720].map((start) => plan('jaye', '2027-01-14', start))
-    expect(owners(dotsByDay(busy).get('2027-01-14'))).toEqual({ count: 5, dots: ['jaye', 'jaye', 'jaye'] })
+    const busy = [480, 540, 600, 660, 720].map((start) => plan('jay', '2027-01-14', start))
+    expect(owners(dotsByDay(busy).get('2027-01-14'))).toEqual({ count: 5, dots: ['jay', 'jay', 'jay'] })
   })
   it('says the dots in words, naming each person once', () => {
     expect(dotsText({ count: 1, dots: dots('both') })).toBe('1 plan: Both')
-    expect(dotsText({ count: 4, dots: dots('jaye', 'meldee', 'jaye') })).toBe('4 plans: Jay, Mel')
+    expect(dotsText({ count: 4, dots: dots('jay', 'mel', 'jay') })).toBe('4 plans: Jay, Mel')
   })
 })
 
 describe('the day’s timeline', () => {
   it('tells timed plans from all-day ones', () => {
-    expect(isTimed(plan('jaye', '2027-01-14', 600))).toBe(true)
-    expect(isTimed(plan('jaye', '2027-01-14'))).toBe(false)
+    expect(isTimed(plan('jay', '2027-01-14', 600))).toBe(true)
+    expect(isTimed(plan('jay', '2027-01-14'))).toBe(false)
   })
   it('places a plan by its hours', () => {
     const [placed] = onTimeline([timed(840, 930)])
-    expect(placed).toMatchObject({ start: 14, end: 15.5, owner: 'meldee', title: 'Plan' })
+    expect(placed).toMatchObject({ start: 14, end: 15.5, owner: 'mel', title: 'Plan' })
   })
   it('draws an early plan at the top', () =>
     expect(onTimeline([timed(300, 330)])[0]).toMatchObject({ start: 6, end: 6.5 }))

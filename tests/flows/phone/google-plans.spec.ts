@@ -8,13 +8,13 @@ test('open plans that came from Google Calendar', { tag: '@tutorial' }, async ({
   const saved = {
     plans: [
       plan('a', 'Ramen night', { start: 720, end: 840, tentative: true, google: 'open' }),
-      plan('b', 'Busy', { owner: 'jaye', google: 'locked' }),
-      plan('c', 'Yoga', { owner: 'meldee', start: 480, end: 540, google: 'repeat' }),
-      plan('d', 'Late film', { owner: 'jaye', start: 1320, end: 1440, google: 'open' }),
+      plan('b', 'Busy', { owner: 'jay', google: 'locked' }),
+      plan('c', 'Yoga', { owner: 'mel', start: 480, end: 540, google: 'repeat' }),
+      plan('d', 'Late film', { owner: 'jay', start: 1320, end: 1440, google: 'open' }),
     ],
   }
   await page.addInitScript((data) => {
-    localStorage.setItem('hub-me', 'jaye')
+    localStorage.setItem('hub-me', 'jay')
     localStorage.setItem('hub-data-v1', data)
   }, JSON.stringify(saved))
   await page.goto('/')
@@ -67,7 +67,7 @@ test('a tentative plan stays tentative when it is renamed, and someone else’s 
   await openPhoneWith(page, {
     plans: [
       plan('a', 'Trip', { owner: 'both', google: 'open' }),
-      plan('b', 'Party', { owner: 'jaye', start: 720, end: 840, google: 'locked' }),
+      plan('b', 'Party', { owner: 'jay', start: 720, end: 840, google: 'locked' }),
     ],
   })
   await expect(page.getByText('Tentative, All day')).toBeVisible()

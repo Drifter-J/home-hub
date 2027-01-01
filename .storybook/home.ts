@@ -41,10 +41,10 @@ const at = (hour: number, minute = 0) => hour * 60 + minute
 
 /** A full few days: plans before, during and after midday, two that overlap, one all day and one not yet accepted. */
 export const plansFrom = (from = NOW): Plan[] => [
-  { id: 'bins', owner: 'jaye', title: 'Bins out', date: day(0, from) },
-  { id: 'pottery', owner: 'meldee', title: 'Pottery class', date: day(0, from), start: at(9), end: at(10, 30) },
-  { id: 'dentist', owner: 'jaye', title: 'Dentist', date: day(0, from), start: at(11), end: at(12, 30) },
-  { id: 'run', owner: 'meldee', title: 'Run club', date: day(0, from), start: at(15), end: at(16) },
+  { id: 'bins', owner: 'jay', title: 'Bins out', date: day(0, from) },
+  { id: 'pottery', owner: 'mel', title: 'Pottery class', date: day(0, from), start: at(9), end: at(10, 30) },
+  { id: 'dentist', owner: 'jay', title: 'Dentist', date: day(0, from), start: at(11), end: at(12, 30) },
+  { id: 'run', owner: 'mel', title: 'Run club', date: day(0, from), start: at(15), end: at(16) },
   {
     id: 'cinema',
     owner: 'both',
@@ -56,14 +56,14 @@ export const plansFrom = (from = NOW): Plan[] => [
     google: 'open',
   },
   { id: 'ramen', owner: 'both', title: 'Ramen night', date: day(0, from), start: at(19), end: at(20, 30) },
-  { id: 'haircut', owner: 'jaye', title: 'Haircut', date: day(1, from), start: at(10), end: at(10, 45) },
+  { id: 'haircut', owner: 'jay', title: 'Haircut', date: day(1, from), start: at(10), end: at(10, 45) },
   { id: 'dinner', owner: 'both', title: 'Dinner with friends', date: day(1, from), start: at(19), end: at(22) },
   { id: 'holiday', owner: 'both', title: 'Bank holiday', date: day(2, from) },
   { id: 'brunch', owner: 'both', title: 'Brunch', date: day(2, from), start: at(11), end: at(12, 30) },
-  { id: 'swim', owner: 'meldee', title: 'Swimming', date: day(3, from), start: at(8), end: at(9) },
+  { id: 'swim', owner: 'mel', title: 'Swimming', date: day(3, from), start: at(8), end: at(9) },
   { id: 'market', owner: 'both', title: 'Farmers’ market', date: day(3, from), start: at(10), end: at(11) },
-  { id: 'film', owner: 'jaye', title: 'Film club', date: day(3, from), start: at(18), end: at(20) },
-  { id: 'calls', owner: 'jaye', title: 'Call home', date: day(3, from), start: at(20, 30), end: at(21) },
+  { id: 'film', owner: 'jay', title: 'Film club', date: day(3, from), start: at(18), end: at(20) },
+  { id: 'calls', owner: 'jay', title: 'Call home', date: day(3, from), start: at(20, 30), end: at(21) },
   {
     id: 'boiler',
     owner: 'both',
@@ -81,14 +81,14 @@ export const LONG_WORD = `${'Unbrokenword'.repeat(8)}Ends`
 
 /** The long word everywhere the calendar writes a title: all day, on the hour grid alone and side by side, and in a listed day. */
 export const LONG_WORD_PLANS: Plan[] = [
-  { id: 'word-all-day', owner: 'jaye', title: LONG_WORD, date: day(0) },
-  { id: 'word-short', owner: 'meldee', title: LONG_WORD, date: day(0), start: at(9), end: at(9, 30) },
+  { id: 'word-all-day', owner: 'jay', title: LONG_WORD, date: day(0) },
+  { id: 'word-short', owner: 'mel', title: LONG_WORD, date: day(0), start: at(9), end: at(9, 30) },
   { id: 'word-tall', owner: 'both', title: LONG_WORD, date: day(0), start: at(13), end: at(15) },
   { id: 'word-all-day-narrow', owner: 'both', title: LONG_WORD, date: day(1), tentative: true },
-  { id: 'word-hour', owner: 'jaye', title: LONG_WORD, date: day(1), start: at(10), end: at(11) },
-  { id: 'word-beside', owner: 'meldee', title: LONG_WORD, date: day(2), start: at(10), end: at(12) },
-  { id: 'word-beside-too', owner: 'jaye', title: LONG_WORD, date: day(2), start: at(10, 30), end: at(11, 15) },
-  { id: 'word-listed', owner: 'meldee', title: LONG_WORD, date: day(3), start: at(8), end: at(9) },
+  { id: 'word-hour', owner: 'jay', title: LONG_WORD, date: day(1), start: at(10), end: at(11) },
+  { id: 'word-beside', owner: 'mel', title: LONG_WORD, date: day(2), start: at(10), end: at(12) },
+  { id: 'word-beside-too', owner: 'jay', title: LONG_WORD, date: day(2), start: at(10, 30), end: at(11, 15) },
+  { id: 'word-listed', owner: 'mel', title: LONG_WORD, date: day(3), start: at(8), end: at(9) },
   { id: 'word-listed-all-day', owner: 'both', title: LONG_WORD, date: day(4), tentative: true },
 ]
 
@@ -100,11 +100,11 @@ export const LONG_WORD_PLANS: Plan[] = [
 export const TENTATIVE_PLANS: Plan[] = [
   { id: 'viewing', owner: 'both', title: 'Flat viewing', date: day(1), start: at(8), end: at(8, 30), tentative: true },
   { id: 'lunch', owner: 'both', title: 'Lunch', date: day(1), start: at(12), end: at(13), tentative: true },
-  { id: 'walk', owner: 'meldee', title: 'Walk', date: day(1), start: at(14), end: at(16), tentative: true },
-  { id: 'tea', owner: 'jaye', title: 'Tea', date: day(1), start: at(14), end: at(16) },
+  { id: 'walk', owner: 'mel', title: 'Walk', date: day(1), start: at(14), end: at(16), tentative: true },
+  { id: 'tea', owner: 'jay', title: 'Tea', date: day(1), start: at(14), end: at(16) },
   { id: 'call', owner: 'both', title: 'Call', date: day(1), start: at(14), end: at(16) },
-  { id: 'match', owner: 'jaye', title: 'Match', date: day(1), start: at(18), end: at(20), tentative: true },
-  { id: 'gym', owner: 'meldee', title: 'Gym', date: day(2), start: at(10), end: at(12) },
+  { id: 'match', owner: 'jay', title: 'Match', date: day(1), start: at(18), end: at(20), tentative: true },
+  { id: 'gym', owner: 'mel', title: 'Gym', date: day(2), start: at(10), end: at(12) },
   { id: 'coffee', owner: 'both', title: 'Coffee', date: day(2), start: at(10), end: at(12), tentative: true },
   { id: 'gig', owner: 'both', title: 'Gig', date: day(2), start: at(20), end: at(22), tentative: true },
 ]
@@ -112,7 +112,7 @@ export const TENTATIVE_PLANS: Plan[] = [
 /** A plan only Google can change, and one day of a plan that repeats. */
 export const LOCKED_PLAN: Plan = {
   id: 'locked',
-  owner: 'meldee',
+  owner: 'mel',
   title: 'Team lunch',
   date: day(0),
   start: at(13),
@@ -121,7 +121,7 @@ export const LOCKED_PLAN: Plan = {
 }
 export const REPEATING_PLAN: Plan = {
   id: 'repeat',
-  owner: 'jaye',
+  owner: 'jay',
   title: 'Yoga',
   date: day(0),
   start: at(18),
@@ -144,12 +144,12 @@ export const todosFrom = (from = NOW): Todo[] => {
     todo('lemons', 'shopping', 'Lemons'),
     todo('liquid', 'shopping', 'Washing-up liquid'),
     todo('bulbs', 'shopping', 'Light bulbs for the hall'),
-    todo('railcard', 'meldee', 'Renew the railcard', { due: day(-2, from) }),
-    todo('boiler', 'meldee', 'Book the boiler service', { due: day(0, from) }),
-    todo('parcel', 'meldee', 'Post the parcel', { due: day(3, from) }),
-    todo('plants', 'jaye', 'Water the plants', { due: day(1, from) }),
-    todo('landlord', 'jaye', 'Ask the landlord about the window that will not close properly'),
-    todo('recycling', 'jaye', 'Take out the recycling', { doneAt: from.getTime() - 3_600_000 }),
+    todo('railcard', 'mel', 'Renew the railcard', { due: day(-2, from) }),
+    todo('boiler', 'mel', 'Book the boiler service', { due: day(0, from) }),
+    todo('parcel', 'mel', 'Post the parcel', { due: day(3, from) }),
+    todo('plants', 'jay', 'Water the plants', { due: day(1, from) }),
+    todo('landlord', 'jay', 'Ask the landlord about the window that will not close properly'),
+    todo('recycling', 'jay', 'Take out the recycling', { doneAt: from.getTime() - 3_600_000 }),
   ]
 }
 export const TODOS = todosFrom()
@@ -159,8 +159,8 @@ const writtenDown = (order: number) => NOW.getTime() - 3 * 86_400_000 + order
 
 /** A to-do whose title is one long word, with a late date under it, and one that is finished. */
 export const LONG_WORD_TODOS: Todo[] = [
-  { id: 'word-late', list: 'meldee', title: LONG_WORD, createdAt: writtenDown(1), due: day(-1) },
-  { id: 'word-plain', list: 'jaye', title: LONG_WORD, createdAt: writtenDown(2) },
+  { id: 'word-late', list: 'mel', title: LONG_WORD, createdAt: writtenDown(1), due: day(-1) },
+  { id: 'word-plain', list: 'jay', title: LONG_WORD, createdAt: writtenDown(2) },
   { id: 'word-done', list: 'shopping', title: LONG_WORD, createdAt: writtenDown(3), doneAt: NOW.getTime() - 3_600_000 },
 ]
 
@@ -168,7 +168,7 @@ export const LONG_WORD_TODOS: Todo[] = [
  * As much as the wall's to-dos can be asked to hold: every list with more than the three it shows, every title
  * two lines long and every one of them late.
  */
-export const FULL_LISTS: Todo[] = (['meldee', 'jaye', 'shopping'] as const).flatMap((list, row) =>
+export const FULL_LISTS: Todo[] = (['mel', 'jay', 'shopping'] as const).flatMap((list, row) =>
   Array.from({ length: 4 + row }, (_, i) => ({
     id: `${list}-chore-${i}`,
     list,
@@ -217,18 +217,18 @@ export const NEW_GROUP = { id: 'ski', name: 'Ski week', currency: 'EUR', created
 
 /** Two months at home, paid by each, split in every way, with one payment back. */
 export const HOME_MONEY: MoneyEntry[] = [
-  expense('groceries', day(-1), 'Groceries', 6420, 'jaye'),
-  expense('electricity', day(-3), 'Electricity', 8850, 'meldee'),
-  expense('takeaway', day(-6), 'Takeaway', 3150, 'jaye', { shares: { meldee: 3150, jaye: 0 } }),
-  payment('paid-back', day(-9), 'meldee', 2500),
-  expense('cinema', day(-14), 'Cinema tickets', 2400, 'meldee', { category: 'Entertainment' }),
-  expense('cleaner', day(-33), 'Window cleaner', 3000, 'jaye', { shares: { meldee: 1000, jaye: 2000 } }),
-  expense('broadband', day(-36), 'Broadband', 3200, 'meldee'),
+  expense('groceries', day(-1), 'Groceries', 6420, 'jay'),
+  expense('electricity', day(-3), 'Electricity', 8850, 'mel'),
+  expense('takeaway', day(-6), 'Takeaway', 3150, 'jay', { shares: { mel: 3150, jay: 0 } }),
+  payment('paid-back', day(-9), 'mel', 2500),
+  expense('cinema', day(-14), 'Cinema tickets', 2400, 'mel', { category: 'Entertainment' }),
+  expense('cleaner', day(-33), 'Window cleaner', 3000, 'jay', { shares: { mel: 1000, jay: 2000 } }),
+  expense('broadband', day(-36), 'Broadband', 3200, 'mel'),
 ]
 export const TRIP_MONEY: MoneyEntry[] = [
-  expense('flat', day(-20), 'Flat for four nights', 42000, 'meldee', { currency: 'EUR', group: TRIP.id }),
-  expense('tram', day(-19), 'Tram passes', 1360, 'jaye', { currency: 'EUR', group: TRIP.id }),
-  expense('taxi', day(-21), 'Taxi to the airport', 3800, 'jaye', { group: TRIP.id }),
+  expense('flat', day(-20), 'Flat for four nights', 42000, 'mel', { currency: 'EUR', group: TRIP.id }),
+  expense('tram', day(-19), 'Tram passes', 1360, 'jay', { currency: 'EUR', group: TRIP.id }),
+  expense('taxi', day(-21), 'Taxi to the airport', 3800, 'jay', { group: TRIP.id }),
 ]
 
 /** The home most stories show. */
@@ -330,7 +330,7 @@ const liveOf = <T>(answer: Answer<T>, now: Date): Live<T> =>
 
 /* The same object each time, as the store gives: a screen that is handed a new one draws again without end. */
 const ON_THIS_DEVICE: AuthState = { status: 'local' }
-const WITH_AN_ACCOUNT: AuthState = { status: 'ready', role: 'jaye' }
+const WITH_AN_ACCOUNT: AuthState = { status: 'ready', role: 'jay' }
 const ALL_SENT: SyncState = { waiting: 0, problem: null, refused: 0 }
 
 /** Google Calendar connected, both calendars chosen, and updated five minutes before the stories' midday. */

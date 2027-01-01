@@ -32,8 +32,8 @@ export function play(name: SceneName, seconds: number): Dot[] {
 /** The three of them standing in a row, for someone who asked for less movement. */
 export function lineUp(): Dot[] {
   const stage = new Stage(0)
-  person(stage, 'meldee', 44, { blink: blinkOf(stage, 'meldee') })
-  person(stage, 'jaye', 60, { blink: blinkOf(stage, 'jaye') })
+  person(stage, 'mel', 44, { blink: blinkOf(stage, 'mel') })
+  person(stage, 'jay', 60, { blink: blinkOf(stage, 'jay') })
   goat(stage, 72, {})
   return stage.dots
 }

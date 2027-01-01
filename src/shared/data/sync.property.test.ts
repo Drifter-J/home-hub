@@ -240,7 +240,7 @@ async function evening() {
             const was = old.money.find((one) => one.id === item.id)
             const entry = was ? item : (deleted.get(item.id) ?? item)
             const known = old.groups.some((one) => one.id === entry.group)
-            const addedBy = was?.addedBy ?? entry.addedBy ?? 'jaye'
+            const addedBy = was?.addedBy ?? entry.addedBy ?? 'jay'
             return { ...old, money: put(old.money, { ...(known ? entry : atHome(entry)), addedBy }) }
           })
         } else if (table === 'money') {

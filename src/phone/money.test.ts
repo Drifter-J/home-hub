@@ -4,7 +4,7 @@ import { entryWords, sharesFor, splitOf } from './money'
 
 describe('the shares of an expense being typed in', () => {
   it('gives the typed share to the person who didn’t pay', () =>
-    expect(sharesFor(6200, 'meldee', 'amounts', 4200)).toEqual({ meldee: 2000, jaye: 4200 }))
+    expect(sharesFor(6200, 'mel', 'amounts', 4200)).toEqual({ mel: 2000, jay: 4200 }))
 })
 
 describe('the split of a saved expense', () => {
@@ -18,7 +18,7 @@ describe('the split of a saved expense', () => {
       title: 'Groceries',
     } as const
     for (const pence of [1, 3841, 6200])
-      for (const paidBy of ['meldee', 'jaye'] as const)
+      for (const paidBy of ['mel', 'jay'] as const)
         for (const split of ['equal', 'full', 'amounts'] as const) {
           const shares = sharesFor(pence, paidBy, split, 0)
           if (!shares) throw new Error('No shares')
@@ -37,19 +37,19 @@ describe('a row of the list', () => {
     date: '2026-12-28',
     title: 'Groceries',
     pence: 6420,
-    paidBy: 'jaye',
-    shares: { meldee: 3210, jaye: 3210 },
+    paidBy: 'jay',
+    shares: { mel: 3210, jay: 3210 },
   }
   it('names who paid and the day, as the same person whoever is looking', () => {
-    expect(entryWords(expense, 'jaye')).toEqual({
-      payer: 'jaye',
+    expect(entryWords(expense, 'jay')).toEqual({
+      payer: 'jay',
       title: 'Groceries',
       detail: 'Jay paid · Mon 28',
       amount: '£64.20',
       share: 'Mel owes £32.10',
     })
-    expect(entryWords(expense, 'meldee').share).toBe('You owe £32.10')
+    expect(entryWords(expense, 'mel').share).toBe('You owe £32.10')
   })
   it('says so when the payer covered it all themselves', () =>
-    expect(entryWords({ ...expense, shares: { meldee: 0, jaye: 6420 } }, 'meldee').share).toBe('Nothing owed'))
+    expect(entryWords({ ...expense, shares: { mel: 0, jay: 6420 } }, 'mel').share).toBe('Nothing owed'))
 })

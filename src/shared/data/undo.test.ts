@@ -3,7 +3,7 @@ import { EMPTY } from './parse'
 import type { HubData, Todo } from './types'
 import { undoChange } from './undo'
 
-const todo = (id: string, title = id): Todo => ({ id, list: 'jaye', title, createdAt: 1 })
+const todo = (id: string, title = id): Todo => ({ id, list: 'jay', title, createdAt: 1 })
 
 describe('undo', () => {
   const a = todo('a')

@@ -21,12 +21,12 @@ export function cooking(s: Stage) {
   for (const x of [66, 67, 69]) s.put(x, 11, SMALL, 'goat')
 
   const stir: Reach = caught ? [4, -1] : [6 + Math.cos(t * 5) * 1.5, 2 + Math.sin(t * 5)]
-  person(s, 'jaye', 35, { blink: blinkOf(s, 'jaye'), arms: [HANG[0], stir], nod: caught ? 1 : 0 })
+  person(s, 'jay', 35, { blink: blinkOf(s, 'jay'), arms: [HANG[0], stir], nod: caught ? 1 : 0 })
   if (!caught) s.line(38 + stir[0], 14 + stir[1], 38 + stir[0], 13, SMALL, 'quiet')
 
   if (caught) {
     const jump = hop(t, 10, 0.4, 3)
-    person(s, 'meldee', 78, {
+    person(s, 'mel', 78, {
       face: t > 10.3 ? 1 : -1,
       arms: [
         [-2, 5],
@@ -38,6 +38,6 @@ export function cooking(s: Stage) {
     return
   }
   const knife: Reach = [3, Math.floor(t * 6) % 2 === 0 ? 1 : -2]
-  person(s, 'meldee', 78, { face: -1, blink: blinkOf(s, 'meldee'), arms: [HANG[0], knife] })
+  person(s, 'mel', 78, { face: -1, blink: blinkOf(s, 'mel'), arms: [HANG[0], knife] })
   s.line(72, 13 + knife[1], 72, 11 + knife[1], SMALL, 'ink')
 }
