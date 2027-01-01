@@ -1,4 +1,4 @@
-import { expect, test } from '../flow.ts'
+import { expect, openPhoneWith, test } from '../flow.ts'
 import { serveLive } from '../live.ts'
 
 /** The Samsung on the wall is a full HD screen lying on its side. */
@@ -47,6 +47,25 @@ test('the wall turns itself on and off', { tag: '@tutorial' }, async ({ page, co
   await step('Turn the picture', 'Turn is remembered, for a screen hung the other way up.', async () => {
     await page.getByRole('button', { name: 'Turn', exact: true }).click()
     expect(await page.evaluate(() => localStorage.getItem('wall-rotation'))).toBe('270')
+  })
+})
+
+test('the wall opened from Settings keeps to its times', async ({ page, context, step }) => {
+  await context.clock.install({ time: MID_MORNING })
+  await serveLive(context, 'working', MID_MORNING)
+  const wake = page.getByRole('button', { name: 'Wake the wall' })
+
+  await step('Open the wall', 'Settings opens it. Between its on times, it starts dark.', async () => {
+    await openPhoneWith(page, {}, '/#/more')
+    await page.getByRole('link', { name: 'Open the wall on this device' }).click()
+    await expect(wake).toBeVisible()
+    await expect(page.locator('.wall')).toBeHidden()
+  })
+
+  await step('The times it keeps', 'The test panel shows the times set in Settings.', async () => {
+    await wake.click()
+    await page.getByRole('button', { name: 'Open or close the test panel' }).click()
+    await expect(page.getByText('07:30–09:00, 17:30–19:00')).toBeVisible()
   })
 })
 

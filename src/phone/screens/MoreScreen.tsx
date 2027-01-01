@@ -152,7 +152,7 @@ export function MoreScreen({ me }: { me: Person }) {
         {shared && <GoogleCalendar />}
         <SavingCard {...savingWords(shared, sync, me)} />
         <YourData me={me} shared={shared} />
-        <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
+        <a href="/wall" className={buttonVariants({ variant: 'quiet' })}>
           Open the wall on this device
         </a>
       </CardStack>
