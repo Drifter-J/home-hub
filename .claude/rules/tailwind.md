@@ -48,6 +48,7 @@ Surfaces:
 - No glass, blur or gradients. Surfaces are solid. (test)
 - Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list and the toast) and `rounded-3xl` 24px.
 - The toast (`Toast` in `src/phone/shell.tsx`) is a bar, not a card: 52px high, 16px corners, 1px `border-edge` edge and `shadow-float`. Its Undo is a quiet button 4px inside it, which is why the corners are 16px.
+- The toast sits above the tab bar. While a sheet is open it sits at the top of the screen instead (`sheet-open:` in `index.css`), in the 88px that `BottomSheet` always leaves free above itself, so it never lies over a field of the sheet. A dropdown's list is drawn over it.
 - A toast is one of two kinds. Done: a tick in the accent, with Undo when the change can be taken back. Failed (`say(text, 'failed')`): a warning mark in `text-failed`, and never an Undo. Only the mark is red: the edge, fill and words are the same for both.
 - Edges: `border-edge` for a card, field, sheet or the tab bar, `border-edge-strong` for a secondary button's outline.
 - Grey fill is `bg-fill`.

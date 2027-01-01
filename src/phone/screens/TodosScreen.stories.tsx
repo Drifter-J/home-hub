@@ -50,3 +50,12 @@ export const Details: Story = {
 export const TickedOff: Story = {
   play: ({ canvas, userEvent }) => userEvent.click(canvas.getByRole('button', { name: 'Tick off Oat milk' })),
 }
+
+/** Ticked off, then the + straight away: the bar moves above the sheet, clear of its fields, and still offers Undo. */
+export const AddingAfterTickingOff: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Tick off Oat milk' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Add to a list' }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}

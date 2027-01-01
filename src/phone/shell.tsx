@@ -68,9 +68,12 @@ export function Toasts({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={say}>
       {children}
+      {/* Above the tab bar, and over everything. A sheet rises from the bottom and covers that place, so while one
+          is open the message sits at the top instead, in the room `BottomSheet` keeps free: it never lies over a
+          field, and a tap meant for the sheet never lands on Undo. CSS moves it, so no state follows the sheets. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md px-4 sheet-open:top-[max(0.5rem,env(safe-area-inset-top))] sheet-open:bottom-auto"
       >
         {message && (
           <Toast

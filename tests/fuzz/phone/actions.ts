@@ -261,12 +261,6 @@ export interface Phone {
 /** An action as it will be done: what to tell a person, and the doing. `run` answers 'skipped' if it found it couldn't. */
 interface Step {
   words: string
-  /**
-   * It picks a date or a time. For its five seconds, the message about the last change lies over the field that
-   * opens the date in the Add sheet and the one that opens the times in the plan sheet, and a tap there lands on
-   * the message. A person waits for it to go, so the test does too.
-   */
-  picks?: boolean
   run: () => Promise<void | 'skipped'>
 }
 
@@ -329,7 +323,6 @@ function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
   const due = made.due === undefined || shopping ? undefined : addDays(TODAY, made.due)
   return {
     words: `On To-dos, add ${quote(title)} to ${listName(made.list)}${due ? `, due ${due}` : ''}`,
-    picks: due !== undefined,
     run: async () => {
       await open(phone, 'To-dos')
       await page.getByRole('button', { name: 'Add to a list' }).click()
@@ -373,7 +366,6 @@ function editTodo(phone: Phone, made: Made<'editTodo'>): Step | null {
   ].filter(Boolean)
   return {
     words: `On To-dos, open ${quote(todo.title)}, ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
-    picks: onList !== 'shopping' && made.due !== 'keep',
     run: async () => {
       await open(phone, 'To-dos')
       await rowOf(page, todo.title).getByRole('button').nth(1).click()
@@ -499,7 +491,6 @@ function addPlan(phone: Phone, made: Made<'addPlan'>): Step {
       `On Calendar, ${made.goThere ? `go to ${date} and add` : `add for ${date}`} ${quote(title)} for ${ownerName[made.owner]}, ` +
       `${made.hour === undefined ? 'with the +' : `by tapping ${clock(made.hour * 60)}`}, ` +
       `${made.when ? whenWords(made.when) : 'at the time offered'}`,
-    picks: !made.goThere || (made.when !== undefined && made.when !== 'all day'),
     run: async () => {
       if (made.goThere) await showDay(phone, date)
       else await open(phone, 'Calendar')
@@ -563,7 +554,6 @@ function editPlan(phone: Phone, made: Made<'editPlan'>): Step | null {
   ].filter(Boolean)
   return {
     words: `On Calendar, open ${quote(plan.title)} on ${plan.date}, ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
-    picks: made.days !== undefined || (made.when !== undefined && made.when !== 'all day'),
     run: async () => {
       if (!(await openPlan(phone, plan))) return 'skipped'
       const form = sheet(page, 'Edit plan')
@@ -674,7 +664,6 @@ function addExpense(phone: Phone, made: Made<'addExpense'>): Step {
   const code = made.currency ?? groupShown(model)?.currency ?? 'GBP'
   return {
     words: `On Money${groupWords(model)}, add the expense ${quote(title.saved)}: ${expenseWords(model, made, code)}`,
-    picks: true,
     run: async () => {
       await open(phone, 'Money')
       await page.getByRole('button', { name: 'Add expense' }).click()
@@ -731,7 +720,6 @@ function editExpense(phone: Phone, made: Made<'editExpense'>): Step | null {
     words:
       `On Money${groupWords(model)}, open ${quote(expense.title)}, tap Edit and make it ${quote(title.saved)}: ` +
       expenseWords(model, made, code),
-    picks: true,
     run: async () => {
       await showAll(phone)
       await entryRow(phone, expense).getByRole('button').first().click()
@@ -1106,9 +1094,6 @@ function wake(phone: Phone, made: Made<'wake'>): Step {
   }
 }
 
-/** How long the message about a change stays, with its Undo. */
-const MESSAGE_MS = 5_000
-
 /** The step for an action as things stand, or null when it can't be done now. */
 function stepFor(phone: Phone, made: Action): Step | null {
   switch (made.do) {
@@ -1176,12 +1161,6 @@ function stepFor(phone: Phone, made: Action): Step | null {
 export async function perform(phone: Phone, made: Action, did: string[]): Promise<boolean> {
   const step = stepFor(phone, made)
   if (!step) return false
-  if (step.picks && phone.model.undo) {
-    did.push('Wait five seconds for the message to go')
-    await phone.page.clock.fastForward(MESSAGE_MS)
-    await expect(phone.page.getByRole('button', { name: 'Undo', exact: true })).toBeHidden()
-    phone.model.undo = undefined
-  }
   did.push(step.words)
   if ((await step.run()) !== 'skipped') return true
   did.pop()
