@@ -1,11 +1,11 @@
 name: Factory start
 run-name: Factory start factory/issue-${{ github.event.issue.number || inputs.issue }}
 
-# The owner puts the `factory` label on an issue: a model checks that it is clear and small, then another builds it
+# Someone with write access puts the `factory` label on an issue: a model checks that it is clear and small, then another builds it
 # and opens a draft pull request. `factory-pr.yml` takes it from there. CLAUDE.md has the short version.
 #
 # The repository is public, so anyone can open an issue or comment on one. Three things keep that out:
-# - Only the owner's own click on the label starts anything.
+# - Only a click on the label by the owner, or a person the owner gave write access, starts anything. `gate.sh` checks.
 # - The models are given only what the owner and the people given access wrote, in a file. `.github/factory/issue-text.sh` picks it out.
 # - Nothing a person wrote is ever put into a script or an instruction here: it travels in files and `env`.
 # The prompts and scripts are in `.github/factory/`, and always run from main's copy.
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       issue:
-        description: The number of an issue that the owner has put the factory label on
+        description: The number of an issue that has the factory label
         required: true
         type: number
 
@@ -36,10 +36,11 @@ jobs:
   # May this issue start now? No model, and nothing from the issue but its number and labels.
   gate:
     name: Gate
-    # Never in a fork. `factory` starts it, and taking `needs-human` off carries on: both only by the owner.
+    # Never in a fork. `factory` starts it, and taking `needs-human` off carries on: both only by a
+    # person with write access. An app is refused here, and `gate.sh` asks GitHub what access the person has.
     if: >-
       ${{ !github.event.repository.fork && (github.event_name == 'workflow_dispatch' || (
-      github.event.sender.login == github.repository_owner && (
+      github.event.sender.type == 'User' && (
       (github.event.action == 'labeled' && github.event.label.name == 'factory') ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'needs-human' && contains(github.event.issue.labels.*.name, 'factory'))))) }}
     runs-on: ubuntu-latest
@@ -81,6 +82,7 @@ jobs:
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
           ACTION: ${{ github.event.action }}
           EVENT: ${{ github.event_name }}
+          SENDER: ${{ github.event.sender.login }}
         run: bash .github/factory/gate.sh
 
   # Is it clear and small, and free of what the factory leaves to a person? It reads the code and runs none of it.
