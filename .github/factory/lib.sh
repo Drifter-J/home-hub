@@ -92,9 +92,21 @@ last_click() {
   done <<<"$clicks"
 }
 
-# Whether someone who may run the factory put the `factory` label on an issue. Nobody else's click lets one in.
+# Whether the factory opened an issue itself, for a CI run that failed on main. `main-failed.sh` opens those, and
+# nothing else opens an issue as the factory. A pull request is never one.
+own_issue() {
+  need_bot
+  gh api "repos/$REPO/issues/$1" | jq -e --arg bot "$BOT" '(.pull_request | not) and .user.login == $bot
+    and ((.body // "") | startswith("<!-- factory:main "))' >/dev/null
+}
+
+# Whether someone who may run the factory put the `factory` label on an issue, or the factory opened it itself.
+# Nobody else's click lets one in.
 let_in() {
   local at
+  if own_issue "$1"; then
+    return 0
+  fi
   at=$(last_click "$1" labeled factory)
   [ -n "$at" ]
 }
@@ -190,6 +202,13 @@ checks_state() {
       else ($latest | map(select(.conclusion != "success") | .name)) as $failed
       | if ($failed | length) == 0 then "pass" else "fail " + ($failed | join(",")) end
       end'
+}
+
+# job_log <job's number>: the whole log of one of CI's jobs. Newer versions of `gh` refuse to print Playwright's
+# colours unless told to, and older ones don't know the flag, so it is tried both ways.
+job_log() {
+  gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null ||
+    gh api "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null
 }
 
 # The reviewer's verdict on a commit: `success`, `failure` or `none`. Only the factory's own status counts.
