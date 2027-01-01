@@ -122,6 +122,9 @@ test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) =>
       await write(page.getByLabel('Your share in pounds'), '41')
       await expect(page.getByText('The share can’t be more than the cost')).toBeVisible()
       await expect(save).toBeDisabled()
+      await write(page.getByLabel('Your share in pounds'), '4.125')
+      await expect(page.getByText('Enter an amount such as 38.40')).toBeVisible()
+      await expect(save).toBeDisabled()
       await write(page.getByLabel('Your share in pounds'), '0')
       await expect(page.getByText('Nothing owed')).toBeVisible()
       await write(page.getByLabel('Your share in pounds'), '15')
@@ -132,6 +135,23 @@ test('split a cost another way', { tag: '@tutorial' }, async ({ page, step }) =>
       await expect(balance).toContainText('£15.00')
     },
   )
+
+  await step('The name last', 'Fill the form in any order. Save waits until it has a name.', async () => {
+    const share = page.getByLabel('Mel’s share in pounds')
+    const tooMuch = page.getByText('The share can’t be more than the cost')
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await split.getByRole('button', { name: 'Amounts' }).click()
+    await write(share, '25')
+    /* With no cost yet, there is nothing for the share to be more than. */
+    await expect(share).toHaveAttribute('aria-invalid', 'false')
+    await write(page.getByLabel('Cost in pounds'), '30')
+    await expect(share).toHaveAttribute('aria-invalid', 'false')
+    await expect(tooMuch).toBeHidden()
+    await expect(save).toBeDisabled()
+    await write(page.getByLabel('What for'), 'Cinema')
+    await expect(page.getByText('Mel owes you £25.00')).toBeVisible()
+    await expect(save).toBeEnabled()
+  })
 })
 
 test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step }) => {
