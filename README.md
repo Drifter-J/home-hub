@@ -118,7 +118,7 @@ Setting it up is done once:
    gh secret set FACTORY_APP_PRIVATE_KEY < the-key-file.pem
    ```
 
-3. Save a token for your Claude subscription. `claude setup-token` makes one. The factory then uses the same allowance as your own Claude Code, so a busy day here leaves less for you, and the factory waits when it runs out.
+3. Save a token for your Claude subscription. `claude setup-token` makes one. The factory then uses the same allowance as your own Claude Code, so a busy day here leaves less for you. When it runs out, whatever is being built stops with `needs-human`: take that label off once there is allowance again.
 
    ```sh
    claude setup-token
@@ -141,7 +141,7 @@ Until the first three are there, every factory job fails at once and says what i
 Three things to know:
 
 - Only the repository's owner and people given write access can start it, or let it carry on, and it reads nobody else's words. The repository is public, so issues and comments from other people are never shown to a model.
-- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. The most a day can use is five builds, each with five more goes and a review of each.
+- A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. Every labelled issue is built at once, and nothing limits how many a day: each can use one build, five more goes and a review of each. Label fewer at a time to leave more for yourself.
 - To stop it, take the `factory` label off the issue. To stop everything, turn off the three Factory workflows under **Actions**.
 
 ## How `main` is protected

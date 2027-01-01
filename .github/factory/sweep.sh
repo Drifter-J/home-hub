@@ -17,7 +17,6 @@ active=$(for status in requested queued pending waiting in_progress; do
     jq -r --arg repo "$REPO" '.workflow_runs[] | select(.head_repository.full_name == $repo) | .display_title, .head_branch'
 done)
 
-started=no
 for issue in $issues; do
   branch="factory/issue-$issue"
   if grep -qE "(^| )$branch$" <<<"$active"; then
@@ -26,17 +25,13 @@ for issue in $issues; do
   fi
   pr_json=$(pull_request "$branch")
   if [ -z "$pr_json" ]; then
-    # One start an hour, oldest first. Its gate still says no while another is being built or the day is full.
-    if [ "$started" = no ]; then
-      # Its gate would refuse this one every hour, and the ones behind it would never start.
-      if ! let_in "$issue"; then
-        say "#$issue: nobody with write access put \`factory\` on it."
-        continue
-      fi
-      gh workflow run factory-start.yml --repo "$REPO" -f issue="$issue"
-      started=yes
-      say "#$issue: asked to start."
+    # Its gate would refuse this one every hour.
+    if ! let_in "$issue"; then
+      say "#$issue: nobody with write access put \`factory\` on it."
+      continue
     fi
+    gh workflow run factory-start.yml --repo "$REPO" -f issue="$issue"
+    say "#$issue: asked to start."
     continue
   fi
   # Leave what has only just changed to the event that is on its way.

@@ -12,7 +12,7 @@ run-name: Factory start factory/issue-${{ github.event.issue.number || inputs.is
 on:
   issues:
     types: [labeled, unlabeled]
-  # The hourly sweep uses this for an issue that had to wait. Only someone who can write here can.
+  # The hourly sweep uses this for an issue whose run was lost. Only someone who can write here can.
   workflow_dispatch:
     inputs:
       issue:
@@ -22,11 +22,11 @@ on:
 
 permissions: {}
 
-# One issue is built at a time. GitHub keeps only the newest run that is waiting for its turn, so an issue that
-# loses its place is started by the sweep. Anything but the two clicks the gate acts on gets a group of its own, so
-# it can't push one out. That includes the factory putting `needs-human` on.
+# Issues are built side by side, with one run at a time for each. GitHub keeps only the newest run that is waiting for
+# its turn, so anything but the two clicks the gate acts on gets a group of its own and can't push one out. That
+# includes the factory putting `needs-human` on.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'factory') || (github.event.action == 'unlabeled' && github.event.label.name == 'needs-human')) && 'factory-start' || format('factory-start-nothing-{0}', github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'factory') || (github.event.action == 'unlabeled' && github.event.label.name == 'needs-human')) && format('factory-start-{0}', github.event.issue.number || inputs.issue) || format('factory-start-nothing-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:

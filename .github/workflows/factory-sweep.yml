@@ -1,6 +1,6 @@
 name: Factory sweep
 
-# Every hour, looks for factory issues that nothing is working on: one that waited its turn, or one whose run was
+# Every hour, looks for factory issues that nothing is working on: one that never started, or one whose run was
 # lost. It starts the right workflow for each again, and that workflow decides what to do or tells the owner it is
 # stuck. Plain `gh`, no model, and only this run's own token, which can start a workflow and otherwise only read.
 on:
