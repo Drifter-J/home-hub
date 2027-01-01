@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# When only Looks failed: takes the pictures CI drew for the pull request's commit, as `scripts/accept-looks.sh`
+# When Looks failed: takes the pictures CI drew for the pull request's commit, as `scripts/accept-looks.sh`
 # does, and adds them to its one commit. Nothing here judges them. The reviewer looks at them next.
 # This job holds the factory's token, so the pictures are only copied, and nothing from the branch is run.
-# Run at main, with all of its history. Needs ISSUE, PR and SHA.
+# Run at main, with all of its history. Needs ISSUE, PR and SHA, and FAILED, the checks that failed.
 . "$(dirname "$0")/lib.sh"
 number "$ISSUE"
 number "$PR"
@@ -12,7 +12,7 @@ out next none
 
 to_the_builder() {
   say "$1"
-  if start_round "$ISSUE" "$PR" "Looks failed, and not because a picture changed"; then
+  if start_round "$ISSUE" "$PR" "CI failed: $FAILED, and there was no new picture to take"; then
     out next fix
   fi
   exit 0

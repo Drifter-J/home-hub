@@ -6,6 +6,7 @@ run-name: Factory ${{ github.event.workflow_run.head_branch || github.event.pull
 #
 #   clashes with main          -> the builder has another go, five at most
 #   CI failed, only Looks      -> take CI's new pictures into the commit, unjudged
+#   CI failed, Looks and more  -> the same the first time, then as below
 #   CI failed, anything else   -> the builder has another go, five at most
 #   CI passed, not reviewed    -> a separate model reviews it, then the same as below
 #   reviewed, changes needed   -> the builder has another go, five at most
@@ -68,6 +69,7 @@ jobs:
       issue: ${{ steps.plan.outputs.issue }}
       pr: ${{ steps.plan.outputs.pr }}
       sha: ${{ steps.plan.outputs.sha }}
+      failed: ${{ steps.plan.outputs.failed }}
     steps:
       - &scripts
         name: Fetch the factory's scripts from main
@@ -102,7 +104,7 @@ jobs:
           EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
         run: bash .github/factory/plan.sh
 
-  # Only Looks failed: take the pictures CI drew. A plain script with the factory's token. It copies pictures and
+  # Looks failed: take the pictures CI drew. A plain script with the factory's token. It copies pictures and
   # runs nothing. If no picture differs, Looks failed for another reason and the builder gets it.
   pictures:
     name: Take CI's pictures
@@ -139,6 +141,7 @@ jobs:
           ISSUE: ${{ needs.plan.outputs.issue }}
           PR: ${{ needs.plan.outputs.pr }}
           SHA: ${{ needs.plan.outputs.sha }}
+          FAILED: ${{ needs.plan.outputs.failed }}
         run: bash .github/factory/pictures.sh
 
   # A separate model run that was not there for the build. It gets a folder holding the owner's words, triage's reading

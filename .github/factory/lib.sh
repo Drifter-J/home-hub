@@ -11,7 +11,8 @@ RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${GITHUB_RU
 
 # The limits. A round is one more go by the builder after a failed check or review.
 MAX_FIX_ROUNDS=5
-MAX_PICTURE_ROUNDS=2
+# One more than it should need: the first can go on pictures taken while another check was failing too.
+MAX_PICTURE_ROUNDS=3
 MAX_UPDATES=2
 # CI's jobs that must pass. `ci-guides.yml` reports the same names for a change CI skips.
 CHECKS='["Lint","Build","Flows","Looks","Coverage"]'

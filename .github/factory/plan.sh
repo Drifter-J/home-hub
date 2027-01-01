@@ -64,12 +64,18 @@ case $checks in
 esac
 
 failed=${checks#fail }
+out failed "$failed"
 if [ "$failed" = Looks ]; then
   if [ "$(rounds "$issue" "$pr" pictures)" -lt "$MAX_PICTURE_ROUNDS" ]; then
     next pictures "Only Looks failed."
   fi
   stop "$issue" "$pr" "Looks still fails after CI's new pictures were taken $MAX_PICTURE_ROUNDS times, so they differ from run to run."
   next none "Out of goes."
+fi
+# Looks failed with something else. The pictures go in first, once, so that they are in the description while the rest
+# is put right. CI then runs again, and a check that only failed by chance has passed without costing a go.
+if [[ ,$failed, == *,Looks,* ]] && [ "$(rounds "$issue" "$pr" pictures)" -eq 0 ]; then
+  next pictures "CI failed: $failed. The pictures go first."
 fi
 start_round "$issue" "$pr" "CI failed: $failed" || next none "Out of goes."
 next fix "CI failed: $failed."
