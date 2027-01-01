@@ -75,6 +75,22 @@ describe('signing in', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
 
+  it('empties a field with its cross, and sends nothing', async () => {
+    await open('/', null)
+    const signIn = vi.fn<typeof server.signIn>(server.signIn)
+    server.signIn = signIn
+    expect(screen.queryByRole('button', { name: /^Clear / })).toBeNull()
+    fill()
+    for (const name of ['Email', 'Password']) {
+      await press(`Clear ${name}`)
+      const field = screen.getByLabelText<HTMLInputElement>(name)
+      expect(field.value).toBe('')
+      expect(document.activeElement).toBe(field)
+      expect(screen.queryByRole('button', { name: `Clear ${name}` })).toBeNull()
+    }
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['the password is wrong', 400, 'That email or password isn’t right.'],
     ['the server is down', 500, 'Couldn’t sign in. Check the connection and try again.'],

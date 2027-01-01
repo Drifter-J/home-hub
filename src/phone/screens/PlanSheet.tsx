@@ -5,9 +5,10 @@ import { cn } from '@/lib/utils'
 import { useGoogle } from '@/shared/data/store'
 import type { Plan } from '@/shared/data/types'
 import { clockFromMinutes, format, fromIso } from '@/shared/dates'
+import { TextField } from '@/shared/Field'
 import { OWNERS, otherPerson, ownerName, type Owner, type Person } from '@/shared/people'
 import { deletePlan, savePlan } from '../actions'
-import { BottomSheet, ButtonRow, Field, Segmented } from '../parts'
+import { BottomSheet, ButtonRow, Segmented } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { endsAfterStart, planTimes, whenOf } from '../pickers/times'
 import { WhenField } from '../pickers/WhenField'
@@ -78,14 +79,13 @@ function PlanForm({ draft, me, onClose }: { draft: Draft; me: Person; onClose: (
         save()
       }}
     >
-      <Field label="Plan">
-        <input
-          className={cn(inputClass, 'font-medium')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ramen night"
-        />
-      </Field>
+      <TextField
+        label="Plan"
+        className={cn(inputClass, 'font-medium')}
+        value={title}
+        onChange={setTitle}
+        placeholder="Ramen night"
+      />
       {draft.google === 'repeat' ? (
         <p className={note}>{ownerName[owner]}. This plan repeats, and changes here are for this day only.</p>
       ) : (

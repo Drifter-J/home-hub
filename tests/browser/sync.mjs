@@ -79,7 +79,7 @@ async function browser(debugPort, width, height) {
     until: async (f, ms = 15000) => { const start = Date.now(); while (Date.now() - start < ms) { if (await f()) return Date.now() - start; await sleep(150) } return -1 },
     click: async (t) => { if (!(await js(`(()=>{const e=(${find})(${JSON.stringify(t)});if(!e)return false;e.click();return true})()`))) throw new Error(`no control: ${t}`); await sleep(250) },
     type: async (label, value) => {
-      const ok = await js(`(()=>{const e=[...document.querySelectorAll('input')].find(i=>i.getAttribute('aria-label')===${JSON.stringify(label)}||i.placeholder===${JSON.stringify(label)}||i.closest('label')?.firstChild?.textContent.trim()===${JSON.stringify(label)});if(!e)return false;e.focus();e.select();return true})()`)
+      const ok = await js(`(()=>{const e=[...document.querySelectorAll('input')].find(i=>i.getAttribute('aria-label')===${JSON.stringify(label)}||i.placeholder===${JSON.stringify(label)}||[...(i.labels??[])].some(l=>l.textContent.trim()===${JSON.stringify(label)}));if(!e)return false;e.focus();e.select();return true})()`)
       if (!ok) throw new Error(`no field: ${label}`)
       await send('Input.insertText', { text: value })
       await sleep(100)

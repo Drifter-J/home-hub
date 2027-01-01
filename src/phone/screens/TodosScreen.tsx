@@ -16,22 +16,12 @@ import {
 } from '@/shared/data/todos'
 import { useTodos } from '@/shared/data/useTodos'
 import type { Plan, TodoList } from '@/shared/data/types'
+import { Field, TextField } from '@/shared/Field'
 import type { Person } from '@/shared/people'
 import { clockFromMinutes, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
 import { deleteTodo, moveToShopping, saveTodo, tickTodo } from '../actions'
-import {
-  Badge,
-  BottomSheet,
-  ButtonRow,
-  CardStack,
-  Empty,
-  Field,
-  ScreenTitle,
-  Segmented,
-  SwipeRow,
-  SwitchRow,
-} from '../parts'
+import { Badge, BottomSheet, ButtonRow, CardStack, Empty, ScreenTitle, Segmented, SwipeRow, SwitchRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { endsAfterStart, planTimes, whenOf } from '../pickers/times'
 import { WhenField } from '../pickers/WhenField'
@@ -161,6 +151,7 @@ function TodoForm({
   const [list, setList] = useState(startOn)
   const [entering, setEntering] = useState(false)
   const [when, setWhen] = useState(() => whenOf(todo?.event))
+  const dueId = useId()
   const shopping = list === 'shopping'
   const inCalendar = todo ? todo.event !== undefined : entering
   const day = due ?? (inCalendar ? today : undefined)
@@ -199,18 +190,18 @@ function TodoForm({
         onChange={setList}
         choices={LISTS.map((value) => ({ value, label: listName[value], owner: listOwner(value) }))}
       />
-      <Field label={shopping ? 'Item' : 'To-do'}>
-        <input
-          ref={titleField}
-          className={inputClass}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          enterKeyHint="done"
-        />
-      </Field>
+      <TextField
+        ref={titleField}
+        label={shopping ? 'Item' : 'To-do'}
+        className={inputClass}
+        value={title}
+        onChange={setTitle}
+        enterKeyHint="done"
+      />
       {!shopping && (
-        <Field label="Due">
+        <Field label="Due" id={dueId}>
           <DateField
+            id={dueId}
             label="Due"
             value={day}
             onChange={setDue}

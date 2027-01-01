@@ -220,6 +220,7 @@ const ACTIONS = {
   editGroup: fc.record({ name: maybe(fc.constantFrom(...GROUPS)), currency: maybe(currency) }),
   deleteGroup: fc.record({}),
   /* Everywhere */
+  clearFields: fc.record({ on: fc.constantFrom('to-do', 'plan', 'expense', 'group'), which }),
   undo: fc.record({}),
   switchTab: fc.record({ tab: fc.constantFrom<Tab>('Home', 'Calendar', 'To-dos', 'Money', 'More') }),
   back: fc.record({}),
@@ -260,6 +261,7 @@ const WEIGHTS: Record<Name, number> = {
   showGroup: 2,
   editGroup: 1,
   deleteGroup: 1,
+  clearFields: 3,
   undo: 8,
   switchTab: 3,
   back: 2,
@@ -733,7 +735,7 @@ async function fillExpense(
   const paidBy = made.paidByMe ? model.me : otherPerson(model.me)
   const share = Math.round((made.pence * made.part) / 100)
   const date = addDays(TODAY, made.days)
-  await write(form.getByLabel('What for'), title.typed)
+  await write(form.getByLabel('What for', { exact: true }), title.typed)
   if (made.category) await choose(form.getByRole('combobox', { name: 'Category' }), made.category)
   if (made.currency) await choose(form.getByRole('combobox', { name: 'Currency' }), made.currency)
   await write(form.getByLabel(/^Cost in /), typed(made.pence, code, made.typing))
@@ -743,7 +745,7 @@ async function fillExpense(
     .click()
   const label = { equal: 'Equally', full: 'Owed in full', amounts: 'Amounts' }[made.split]
   await form.getByRole('group', { name: 'Split' }).getByRole('button', { name: label }).click()
-  if (made.split === 'amounts') await write(form.getByLabel(/ share in /), plain(share, code))
+  if (made.split === 'amounts') await write(form.getByRole('textbox', { name: / share in / }), plain(share, code))
   await pickDate(form.getByRole('button', { name: /^Date, / }), date)
   await glance(page)
   await form.getByRole('button', { name: 'Save', exact: true }).click()
@@ -804,7 +806,7 @@ function renameExpense(phone: Phone, made: Made<'renameExpense'>): Step | null {
       await entryRow(phone, expense).getByRole('button').first().click()
       await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
       const form = sheet(page, 'Edit expense')
-      await write(form.getByLabel('What for'), title.typed)
+      await write(form.getByLabel('What for', { exact: true }), title.typed)
       await glance(page)
       await form.getByRole('button', { name: 'Save', exact: true }).click()
       /* Nothing else was touched, so nothing else may change: not the amount, the shares, the date or who added it. */
@@ -932,7 +934,12 @@ function search(phone: Phone, made: Made<'search'>): Step | null {
     words: `On Money${groupWords(model)}, ${text === '' ? 'clear the search' : `search for ${quote(text)}`}`,
     run: async () => {
       await open(phone, 'Money')
-      await write(page.getByRole('searchbox', { name: 'Search by name' }), text)
+      const field = page.getByRole('searchbox', { name: 'Search by name' })
+      if (text !== '') return write(field, text)
+      /* The cross is only there while something is typed. */
+      if ((await field.inputValue()) !== '')
+        await main(page).getByRole('button', { name: 'Clear Search by name' }).click()
+      await expect(field).toHaveValue('')
     },
   }
 }
@@ -974,7 +981,7 @@ function addGroup(phone: Phone, made: Made<'addGroup'>): Step | null {
     run: async () => {
       await (await openGroups(phone)).getByRole('button', { name: 'New group' }).click()
       const form = sheet(page, 'New group')
-      await write(form.getByLabel('Name'), name.typed)
+      await write(form.getByLabel('Name', { exact: true }), name.typed)
       await choose(form.getByRole('combobox', { name: 'Usual currency' }), CURRENCIES[made.currency].name)
       await glance(page)
       await form.getByRole('button', { name: 'Save', exact: true }).click()
@@ -1026,7 +1033,7 @@ function editGroup(phone: Phone, made: Made<'editGroup'>): Step | null {
     run: async () => {
       await (await openGroups(phone)).getByRole('button', { name: 'Edit this group' }).click()
       const form = sheet(page, 'Edit group')
-      if (name) await write(form.getByLabel('Name'), name.typed)
+      if (name) await write(form.getByLabel('Name', { exact: true }), name.typed)
       if (made.currency)
         await choose(form.getByRole('combobox', { name: 'Usual currency' }), CURRENCIES[made.currency].name)
       await glance(page)
@@ -1059,6 +1066,77 @@ function deleteGroup(phone: Phone): Step | null {
 }
 
 /* Everywhere */
+
+/** Opens something saved to change it. Answers its sheet, or null when there is nothing to open. */
+function openToChange(
+  phone: Phone,
+  made: Made<'clearFields'>,
+): { name: string; open: () => Promise<Locator | null> } | null {
+  const { page, model } = phone
+  if (made.on === 'to-do') {
+    const todo = at(todosShown(model), made.which)
+    if (!todo) return null
+    return {
+      name: todo.title,
+      open: async () => {
+        await open(phone, 'To-dos')
+        await rowOf(page, todo.title).getByRole('button').nth(1).click()
+        return sheet(page, 'Details')
+      },
+    }
+  }
+  if (made.on === 'plan') {
+    const plan = at(model.saved.plans, made.which)
+    if (!plan) return null
+    return { name: plan.title, open: async () => ((await openPlan(phone, plan)) ? sheet(page, 'Edit plan') : null) }
+  }
+  if (made.on === 'expense') {
+    const expense = at(moneyShown(model).filter(isExpense), made.which)
+    if (!expense) return null
+    return {
+      name: expense.title,
+      open: async () => {
+        await showAll(phone)
+        await entryRow(phone, expense).getByRole('button').first().click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
+        return sheet(page, 'Edit expense')
+      },
+    }
+  }
+  const group = groupShown(model)
+  if (!group) return null
+  return {
+    name: group.name,
+    open: async () => {
+      await (await openGroups(phone)).getByRole('button', { name: 'Edit this group' }).click()
+      return sheet(page, 'Edit group')
+    },
+  }
+}
+
+function clearFields(phone: Phone, made: Made<'clearFields'>): Step | null {
+  const { page } = phone
+  const thing = openToChange(phone, made)
+  if (!thing) return null
+  return {
+    words: `Open the ${made.on} ${quote(thing.name)} to change it, tap the cross in every field and close the sheet`,
+    run: async () => {
+      const form = await thing.open()
+      if (!form) return 'skipped'
+      const crosses = form.getByRole('button', { name: /^Clear / })
+      await expect(crosses.first()).toBeVisible()
+      for (let left = await crosses.count(); left > 0; left -= 1) {
+        await crosses.first().click()
+        await expect(crosses, 'a cross goes once its field is empty').toHaveCount(left - 1)
+      }
+      for (const field of await form.getByRole('textbox').all()) await expect(field).toHaveValue('')
+      await glance(page)
+      /* Nothing was saved, so nothing may change. */
+      await form.getByRole('button', { name: 'Close' }).click()
+      await expect(form).toBeHidden()
+    },
+  }
+}
 
 function tapUndo({ page, model }: Phone): Step | null {
   if (!model.undo) return null
@@ -1256,6 +1334,8 @@ function stepFor(phone: Phone, made: Action): Step | null {
       return editGroup(phone, made)
     case 'deleteGroup':
       return deleteGroup(phone)
+    case 'clearFields':
+      return clearFields(phone, made)
     case 'undo':
       return tapUndo(phone)
     case 'switchTab':

@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CURRENCIES, CURRENCY_CODES, balancesFor } from '@/shared/data/money'
 import type { Currency, Group, MoneyEntry } from '@/shared/data/types'
+import { TextField } from '@/shared/Field'
 import type { Person } from '@/shared/people'
 import { deleteGroup, saveGroup } from '../actions'
 import { inGroup, owes, whoIsOwed } from '../money'
-import { ButtonRow, Dropdown, Field } from '../parts'
+import { ButtonRow, Dropdown } from '../parts'
 import { useSay } from '../route'
 import { inputClass, owedText } from '../styles'
 
@@ -120,15 +121,14 @@ export function GroupForm({
           onSaved(saveGroup({ ...group, name: name.trim(), currency }, say, group ? 'Group saved' : 'Group added'))
       }}
     >
-      <Field label="Name">
-        <input
-          className={inputClass}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={40}
-          placeholder="Japan trip"
-        />
-      </Field>
+      <TextField
+        label="Name"
+        className={inputClass}
+        value={name}
+        onChange={setName}
+        maxLength={40}
+        placeholder="Japan trip"
+      />
       <Dropdown label="Usual currency" choices={currencyChoices} value={currency} onChange={setCurrency} />
       <p className="text-label text-ink-quiet">
         New expenses start in this currency. You can change it on any one.

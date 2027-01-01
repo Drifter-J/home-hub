@@ -45,14 +45,16 @@ test.describe('with an account', () => {
 
     await step('Your password', 'Nothing is deleted without it, so an unlocked phone isn’t enough.', async () => {
       await page.getByRole('button', { name: 'Delete my account' }).click()
-      await write(sheet.getByLabel('Your password'), 'a wrong one')
+      await write(sheet.getByLabel('Your password', { exact: true }), 'a wrong one')
       await sheet.getByRole('button', { name: 'Delete' }).click()
       await expect(sheet.getByRole('alert')).toHaveText('That email or password isn’t right.')
       expect(deleted).toEqual([])
+      await sheet.getByRole('button', { name: 'Clear Your password' }).click()
+      await expect(sheet.getByLabel('Your password', { exact: true })).toHaveValue('')
     })
 
     await step('Deleted', 'Your account is gone for good, and this phone is cleared.', async () => {
-      await write(sheet.getByLabel('Your password'), PASSWORD)
+      await write(sheet.getByLabel('Your password', { exact: true }), PASSWORD)
       await sheet.getByRole('button', { name: 'Delete' }).click()
       await expect(page.getByText('Your account has been deleted.')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()

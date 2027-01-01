@@ -82,8 +82,8 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
       ['Dinner at Dishoom', '52'],
     ] as const) {
       await phone.getByRole('button', { name: 'Add expense' }).click()
-      await write(phone.getByLabel('What for'), title)
-      await write(phone.getByLabel('Cost in pounds'), cost)
+      await write(phone.getByLabel('What for', { exact: true }), title)
+      await write(phone.getByLabel('Cost in pounds', { exact: true }), cost)
       await save.click()
     }
     await expect(phone.getByRole('main')).toContainText('£45.20')

@@ -220,6 +220,54 @@ test('change or delete a to-do', async ({ page, step }) => {
   })
 })
 
+test('clear a field', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(THURSDAY)
+  const todos = [{ id: 'a', list: 'jay', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
+  await openPhoneWith(page, { todos }, '/#/todos')
+  const sheet = page.getByRole('dialog', { name: 'Details' })
+  const title = sheet.getByLabel('To-do', { exact: true })
+  const clearTitle = sheet.getByRole('button', { name: 'Clear To-do' })
+  const due = sheet.getByRole('button', { name: /^Due, / })
+  const clearDue = sheet.getByRole('button', { name: 'Clear Due' })
+
+  await step(
+    'Tap the cross',
+    'A field with something in it has a cross. Tap it to empty the whole field.',
+    async () => {
+      await page.getByRole('button', { name: /^Fix shelf/ }).click()
+      await clearTitle.click()
+      await expect(title).toHaveValue('')
+      await expect(clearTitle).toBeHidden()
+    },
+  )
+
+  await step(
+    'Type again',
+    'The field is ready to type in, and the cross comes back with the first letter.',
+    async () => {
+      await expect(title).toBeFocused()
+      await page.keyboard.type('P')
+      await expect(clearTitle).toBeVisible()
+      await page.keyboard.type('aint')
+      await expectFitsPhone(page)
+    },
+  )
+
+  await step('A date too', 'The cross takes a date off without opening the calendar.', async () => {
+    await clearDue.click()
+    await expect(due).toHaveText('No date')
+    await expect(due).toBeFocused()
+    await expect(clearDue).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Due' })).toBeHidden()
+  })
+
+  await step('Save it', 'Nothing is saved until you tap Save.', async () => {
+    await expect(page.getByRole('button', { name: 'Tick off Fix shelf', includeHidden: true })).toBeAttached()
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Paint'])
+  })
+})
+
 test('swipe a to-do to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
   const todos = [
     { id: 'a', list: 'jay', title: 'Fix shelf', createdAt: 1 },
@@ -344,6 +392,7 @@ test('a to-do that is in the calendar', async ({ page, step }) => {
       'AllotmentToday, 10:04',
     ])
     await page.getByRole('button', { name: /^Parcel/ }).click()
+    await expect(page.getByRole('button', { name: 'Clear Due' })).toBeHidden()
     await page.getByRole('button', { name: /^Due, / }).click()
     const days = page.getByRole('dialog', { name: 'Due' })
     await expect(days.getByRole('button', { name: 'Tomorrow' })).toBeVisible()

@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { deleteAccount, useAlone, useEmail, useHub, useMoneyKnown } from '@/shared/data/store'
 import { isoDate } from '@/shared/dates'
+import { TextField } from '@/shared/Field'
 import type { Person } from '@/shared/people'
 import { myData, myDataName } from '../myData'
-import { BottomSheet, ButtonRow, Card, CardHeader, Field } from '../parts'
+import { BottomSheet, ButtonRow, Card, CardHeader } from '../parts'
 import { useSay } from '../route'
 import { deleteWords } from '../settings'
 import { shareFile } from '../shareFile'
@@ -32,16 +33,15 @@ function DeleteAccount({ alone, onClose }: { alone: boolean; onClose: () => void
         void remove()
       }}
     >
-      <Field label="Your password">
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </Field>
+      <TextField
+        label="Your password"
+        className={inputClass}
+        type="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={setPassword}
+      />
       <p className="text-summary empty:hidden" role="alert">
         {problem}
       </p>

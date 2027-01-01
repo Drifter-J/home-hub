@@ -107,15 +107,6 @@ export const ButtonRow = ({ chips = false, className, ...props }: ComponentProps
   />
 )
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid gap-2 text-label font-semibold text-ink-quiet">
-      {label}
-      {children}
-    </label>
-  )
-}
-
 /** A row of a well that is on or off: its words, and a switch at the end. */
 export function SwitchRow({
   label,
