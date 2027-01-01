@@ -1,7 +1,7 @@
 name: Factory start
 run-name: Factory start factory/issue-${{ github.event.issue.number || inputs.issue }}
 
-# Someone with write access puts the `factory` label on an issue: a model checks that it is clear and small, then another builds it
+# Someone with write access puts the `factory` label on an issue: a model settles what it means, then another builds it
 # and opens a draft pull request. `factory-pr.yml` takes it from there. CLAUDE.md has the short version.
 #
 # The repository is public, so anyone can open an issue or comment on one. Three things keep that out:
@@ -85,7 +85,8 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
         run: bash .github/factory/gate.sh
 
-  # Is it clear and small, and free of what the factory leaves to a person? It reads the code and runs none of it.
+  # What does it mean, and is it free of what the factory leaves to a person? It settles what the issue leaves open and
+  # says what it assumed. It reads the code and runs none of it.
   # It holds the model's key and a token that can only read.
   triage:
     name: Triage
@@ -123,14 +124,14 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # It can read and search, and nothing else: anything not allowed here is refused, not asked about.
           claude_args: |
-            --model claude-haiku-5-5
-            --max-turns 25
-            --max-budget-usd 0.50
+            --model claude-sonnet-5-6
+            --max-turns 40
+            --max-budget-usd 2
             --permission-mode dontAsk
             --allowedTools "Read,Glob,Grep"
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,mcp__*"
             --add-dir ${{ runner.temp }}/factory
-            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["build","ask","stop"]},"message":{"type":"string"}},"required":["decision","message"],"additionalProperties":false}'
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["build","stop"]},"message":{"type":"string"},"assumptions":{"type":"array","items":{"type":"string"}}},"required":["decision","message","assumptions"],"additionalProperties":false}'
       - name: Read what it cost
         id: cost
         if: ${{ !cancelled() }}

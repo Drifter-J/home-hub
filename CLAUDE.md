@@ -87,12 +87,13 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - Published without Supabase's own sign-in check, like the Google functions, and checked in the function: any household role, the wall and test accounts included. Strangers and accounts with no role are refused.
 
 ## Factory
-- Put the `factory` label on an issue and GitHub builds it with nobody watching. One model checks that the issue is clear and small. Another builds it and opens a draft pull request. Once CI passes, a third, which saw none of the building, reviews it. `.github/workflows/factory-*.yml` run it, with the prompts and scripts in `.github/factory/`.
+- Put the `factory` label on an issue and GitHub builds it with nobody watching. One model settles what the issue means. Another builds it and opens a draft pull request. Once CI passes, a third, which saw none of the building, reviews it. `.github/workflows/factory-*.yml` run it, with the prompts and scripts in `.github/factory/`.
 - The label counts from the repository's owner, or anyone the owner gave write access. Nobody else can start it. The models read only what the owner and the people given access to the repository wrote: a title alone is enough. For anybody else's issue, say what is wanted in a comment.
-- `auto` on the issue lets it merge the pull request itself. Without it, it stops at a pull request that is ready, and asks for the owner's review.
+- It merges the pull request itself once CI and the review pass, changed pictures included. `hold` on the issue stops that: it asks for the owner's review, and merges once the owner or anyone with write access approves.
 - `needs-human` means it has stopped and mentioned the owner. Either of those people can take the label off the issue to let it carry on.
-- It stops with a question when the issue is unclear. It stops for a person when the work needs a new package, or a change under `supabase/`, `scripts/`, `.github/` or `.claude/`, to this file, or to a `wrangler.jsonc`, `.npmrc`, `.gitignore` or `.env` file. It also stops after two failed goes at putting right what CI or the review found.
-- It never judges pictures. When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. Approval by the owner or anyone with write access accepts them, and with `auto` that approval is what merges it.
+- It never stops to ask a question. Where an issue is unclear it takes the most sensible reading, and where one clashes with a rule here the rule wins. It writes what it assumed at the top of the pull request.
+- It stops for a person only when the work can't be done without a database migration or anything else under `supabase/`, a secret or an account setting, a new package, or a change under `scripts/`, `.github/` or `.claude/`, to this file, or to a `wrangler.jsonc`, `.npmrc`, `.gitignore` or `.env` file. It also stops after five failed goes at putting right what CI or the review found.
+- When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. The reviewer looks at them before it merges.
 - One issue at a time, and five builds a day. An hourly sweep starts whatever had to wait.
 - The factory's GitHub App can't change workflows. Keep it that way: a person changes the factory.
 

@@ -53,6 +53,11 @@ body=$(mktemp)
 if ! grep -qsiE "^Closes #$ISSUE([^0-9]|$)" "$INBOX/pr-body.md"; then
   printf 'Closes #%s\n\n' "$ISSUE" >"$body"
 fi
+# What triage assumed goes above the builder's words, so that it is the first thing a person reads.
+assumptions=$(triage_said "$ISSUE" | sed '1,/^<!-- factory:assumptions -->/d' | head -c 10000)
+if [ -n "$assumptions" ]; then
+  printf '%s\n\n## The change\n\n' "$assumptions" >>"$body"
+fi
 if [ -s "$INBOX/pr-body.md" ]; then
   head -c 30000 "$INBOX/pr-body.md" >>"$body"
 fi
