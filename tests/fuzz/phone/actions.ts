@@ -294,7 +294,10 @@ const sheet = (page: Page, name: string) => page.getByRole('dialog', { name, exa
 /** Shows a tab, by tapping it in the bar at the bottom, unless it is the one on screen. */
 async function open({ page, model }: Phone, tab: Tab) {
   if (model.tab === tab) return
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: tab, exact: true }).click()
+  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: tab, exact: true })
+  await link.click()
+  /* Until the tab has changed, the old one's rows are still there, and one of them may have the name looked for next. */
+  await expect(link).toHaveAttribute('aria-current', 'page')
   model.tab = tab
   model.history.push(tab)
   model.day = TODAY
