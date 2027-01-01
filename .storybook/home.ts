@@ -5,6 +5,7 @@ import type { GoogleStatus } from '../src/shared/data/google'
 import {
   setMe,
   updateHub,
+  useAlone,
   useAuth,
   useGoogle,
   useMoneyKnown,
@@ -345,6 +346,8 @@ export interface Given {
   google?: GoogleStatus | null
   /** Changes that haven't reached the database, or the reason one was refused. */
   sync?: Partial<SyncState>
+  /** Nobody else has an account, so deleting this one deletes everything. */
+  alone?: boolean
   /** False until Money has been fetched for the first time. */
   moneyKnown?: boolean
   weather?: Answer<Hour[]>
@@ -364,6 +367,7 @@ export function given({
   shared = false,
   google = null,
   sync,
+  alone = false,
   moneyKnown = true,
   weather = MILD,
   trains = RUNNING,
@@ -375,6 +379,7 @@ export function given({
   mocked(useAuth).mockReturnValue(shared ? WITH_AN_ACCOUNT : ON_THIS_DEVICE)
   mocked(useGoogle).mockReturnValue(google)
   mocked(useSync).mockReturnValue(sync ? { ...ALL_SENT, ...sync } : ALL_SENT)
+  mocked(useAlone).mockReturnValue(alone)
   mocked(useMoneyKnown).mockReturnValue(moneyKnown)
   mocked(useNow).mockReturnValue(now)
   mocked(useWeather).mockReturnValue(liveOf(weather, now))
