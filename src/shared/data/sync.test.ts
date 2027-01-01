@@ -606,6 +606,7 @@ describe('without online accounts', () => {
     const { store } = await load()
     expect(await store.signIn('someone@example.com', 'x')).toBeNull()
     expect(await store.claimRole('jay')).toBeNull()
+    expect(await store.deleteAccount('x', true)).toBeNull()
     await store.signOut()
     expect(now(store.useAuth)).toEqual({ status: 'local' })
   })

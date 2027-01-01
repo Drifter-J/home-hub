@@ -40,6 +40,10 @@ const fresh = () => ({
   google: (_action: string): unknown => ({ ok: true }),
   /** Everything the app asked that function to do, in order. */
   askedGoogle: [] as object[],
+  /** What the server function that deletes an account answers. `null` is a failure. */
+  account: (): unknown => ({ done: true }),
+  /** Everything the app asked that function to do, in order. */
+  askedAccount: [] as object[],
   /** What the server function for the quote of the day answers. `null` is a failure. */
   quote: (): unknown => null,
   /** How many times the app asked that function. */
@@ -158,8 +162,8 @@ export const createClient = () => ({
   functions: {
     invoke: (name: string, { body }: { body?: { action: string } }) => {
       if (name === 'quote') server.askedQuote += 1
-      else if (body) server.askedGoogle.push(body)
-      const data = body ? server.google(body.action) : server.quote()
+      else if (body) (name === 'account' ? server.askedAccount : server.askedGoogle).push(body)
+      const data = name === 'account' ? server.account() : body ? server.google(body.action) : server.quote()
       return Promise.resolve(data === null ? { data, error: { message: 'failed' } } : { data, error: null })
     },
   },

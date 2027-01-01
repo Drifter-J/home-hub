@@ -43,8 +43,11 @@ const roleFrom = (value: unknown): Role | null => (value === 'wall' ? value : pe
 export type AuthState =
   | { status: 'local' }
   | { status: 'loading' }
-  /** `cutOff`: the password was accepted, but the connection dropped before we knew whose account it is. */
-  | { status: 'signedOut'; cutOff?: true }
+  /**
+   * `cutOff`: the password was accepted, but the connection dropped before we knew whose account it is.
+   * `deleted`: the account has just been deleted, so the page can say it worked.
+   */
+  | { status: 'signedOut'; cutOff?: true; deleted?: true }
   /** Signed in, with no role yet. `allowed` is the one role this account may take, if any. */
   | { status: 'needsRole'; allowed: Role | null }
   | { status: 'ready'; role: Role }
@@ -105,6 +108,8 @@ let sync: SyncState = { waiting: pending.length, problem: null, refused: 0 }
 let userId: string | null | undefined
 let email: string | null = null
 let google: GoogleStatus | null = null
+/** Whether the other person has no account here, so deleting this one deletes everything. Null until fetched. */
+let alone: boolean | null = null
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
@@ -198,7 +203,7 @@ async function loadAll(): Promise<boolean> {
     const [settings, members, ...lists] = await Promise.all([
       cloud.from('settings').select('*').maybeSingle(),
       /* Who is who, to say which of you added a money entry. */
-      seesMoney ? cloud.from('members').select('user_id, role') : { data: [], error: null },
+      seesMoney ? cloud.from('members').select('user_id, role, test') : { data: [], error: null },
       ...tables.map(async (table) => {
         if (table === 'money') return { table, rows: await money }
         /* After the entries, so none can arrive without the group it is in. */
@@ -218,6 +223,7 @@ async function loadAll(): Promise<boolean> {
     if (turn < shown) return true
     shown = turn
     moneyKnown = true
+    alone = isAlone(members.data, asked)
     /* Read `pending` only now: it may have changed while the fetch was on its way. */
     setData(withChanges(next, [...meanwhile, ...pending]))
     return true
@@ -225,6 +231,11 @@ async function loadAll(): Promise<boolean> {
     landing.delete(meanwhile)
   }
 }
+
+/** Throwaway test accounts play a person too, and don't count as one. */
+const isAlone = (members: unknown, mine: unknown) =>
+  Array.isArray(members) &&
+  !members.some((one) => isFields(one) && personFrom(one.role) && one.test !== true && one.user_id !== mine)
 
 let channel: ReturnType<NonNullable<typeof cloud>['channel']> | null = null
 
@@ -412,7 +423,8 @@ async function findRole() {
   const role = roleFrom(error ? read(ROLE_KEY) : row?.role)
   if (!role) {
     if (error) return setAuth({ status: 'signedOut', cutOff: true })
-    write(ROLE_KEY, null)
+    /* Perhaps the account was deleted on another device. What this one kept goes too. */
+    forgetHousehold()
     const allowed = await allowedRole(cloud)
     if (userId === asked) setAuth({ status: 'needsRole', allowed })
     return
@@ -422,6 +434,17 @@ async function findRole() {
   listen()
   await Promise.all([loadAll(), loadGoogle()])
   await flush()
+}
+
+/** Nothing of the household's stays on the device. */
+function forgetHousehold() {
+  google = null
+  alone = null
+  write(ROLE_KEY, null)
+  setPending([], null)
+  mayBeBehind = false
+  moneyKnown = false
+  setData(EMPTY)
 }
 
 function onSession(next: string | null, address: string | null) {
@@ -435,13 +458,7 @@ function onSession(next: string | null, address: string | null) {
   userId = next
   stopListening()
   if (!next) {
-    /* Signed out: nothing of the household's stays on the device. */
-    google = null
-    write(ROLE_KEY, null)
-    setPending([], null)
-    mayBeBehind = false
-    moneyKnown = false
-    setData(EMPTY)
+    forgetHousehold()
     return setAuth({ status: 'signedOut' })
   }
   void findRole()
@@ -488,6 +505,8 @@ export const useMoneyKnown = () => useSyncExternalStore(subscribe, () => moneyKn
 export const useAuth = () => useSyncExternalStore(subscribe, () => auth)
 /** The address of the account signed in on this device, to show before a choice that can't be undone. */
 export const useEmail = () => useSyncExternalStore(subscribe, () => email)
+/** True when nobody else is left, so deleting this account deletes everything. Null until it is known. */
+export const useAlone = () => useSyncExternalStore(subscribe, () => alone)
 export const useSync = () => useSyncExternalStore(subscribe, () => sync)
 
 /** Null until it is known, and always without an online account. */
@@ -553,6 +572,37 @@ export async function signIn(email: string, password: string): Promise<string | 
 export async function signOut() {
   await flush()
   await cloud?.auth.signOut({ scope: 'local' })
+}
+
+const NOT_DELETED: Record<string, string> = {
+  busy: 'Google Calendar is updating. Try again in a minute.',
+  changed: 'Who is in the hub has changed. Read what will be deleted, then try again.',
+}
+
+/**
+ * Deletes this account for good, after checking the password, and clears this device. `everything` is what the
+ * person was told: whether all the household's data goes with it. The server stops if that is no longer so.
+ * Returns a message to show if it failed.
+ */
+export async function deleteAccount(password: string, everything: boolean): Promise<string | null> {
+  if (!cloud) return null
+  const wrong = await signIn(email ?? '', password)
+  if (wrong) return wrong
+  /* What is shared stays for the other person, so what was added offline has to reach it. */
+  await flush()
+  const { data: answer, error } = await cloud.functions.invoke<unknown>('account', {
+    body: { action: 'delete', everything },
+  })
+  if (error || !isFields(answer) || answer.done !== true) {
+    const reason = isFields(answer) ? String(answer.reason) : ''
+    if (reason === 'changed') await loadAll()
+    return NOT_DELETED[reason] ?? 'Couldn’t delete your account. Check the connection and try again.'
+  }
+  /* Not left to signing out, which asks a server that no longer knows this account. */
+  onSession(null, null)
+  setAuth({ status: 'signedOut', deleted: true })
+  await cloud.auth.signOut({ scope: 'local' })
+  return null
 }
 
 /** Says once which person, or the wall, this account is. Returns a message to show if it failed. */

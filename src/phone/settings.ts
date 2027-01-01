@@ -38,6 +38,12 @@ export function savingWords(shared: boolean, sync: SyncState, me: Person): Savin
 export const signOutWords = (waiting: number) =>
   waiting === 0 ? 'Sign out' : `Sign out and lose ${waiting} unsent ${waiting === 1 ? 'change' : 'changes'}`
 
+/** What deleting the account says first. `alone` is when nobody else is left to keep what is shared. */
+export const deleteWords = (me: Person, alone: boolean) =>
+  alone
+    ? 'Nobody else is left, so everything is deleted for good: money, plans, to-dos, settings and the wall’s account. Events in Google Calendar stay there.'
+    : `Your sign-in, to-dos and plans are deleted for good. ${ownerName[otherPerson(me)]} keeps shared money, plans for both and the shopping list. Google Calendar is disconnected, and its events stay there.`
+
 export interface GoogleWords {
   /** One or two words for the badge beside the heading. */
   badge: string

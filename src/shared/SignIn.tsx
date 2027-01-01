@@ -21,13 +21,17 @@ function SignedInAs() {
 
 const CUT_OFF = 'Couldn’t sign in. Check the connection and try again.'
 
-function SignInForm({ cutOff = false }: { cutOff?: boolean }) {
+function SignInForm({ cutOff = false, deleted = false }: { cutOff?: boolean; deleted?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   return (
-    <FrontPage wordmark title={APP_NAME} intro={<p>Plans, to-dos and money for the two of you.</p>}>
+    <FrontPage
+      wordmark
+      title={APP_NAME}
+      intro={<p>{deleted ? 'Your account has been deleted.' : 'Plans, to-dos and money for the two of you.'}</p>}
+    >
       <form
         className="grid gap-4"
         onSubmit={(e) => {
@@ -144,7 +148,7 @@ export default function SignIn({
   auth: Extract<AuthState, { status: 'signedOut' | 'needsRole' }>
   as: 'phone' | 'wall'
 }) {
-  if (auth.status === 'signedOut') return <SignInForm cutOff={auth.cutOff} />
+  if (auth.status === 'signedOut') return <SignInForm cutOff={auth.cutOff} deleted={auth.deleted} />
   const { allowed } = auth
   if (!allowed)
     return (
