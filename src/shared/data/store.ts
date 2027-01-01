@@ -34,6 +34,8 @@ const ME_KEY = 'hub-me'
 const ROLE_KEY = 'hub-role'
 const PENDING_KEY = 'hub-pending-v1'
 const RETRY_MS = 15_000
+/** Longer than an ordinary save takes. A change still on its way after this is held up. */
+const SLOW_MS = 1000
 const TABLES: Table[] = ['todos', 'plans', 'groups', 'money']
 /** The wall never asks for these, and they are never sent live. */
 const PRIVATE: Table[] = ['groups', 'money']
@@ -56,6 +58,11 @@ export type AuthState =
 export interface SyncState {
   /** Changes made on this device that have not reached the database yet. */
   waiting: number
+  /**
+   * Whether sending them is stuck: there is no connection, or a send failed or is slow. It stays true until they
+   * are all sent. An ordinary save never sets it, so a screen can leave out one that is over in a blink.
+   */
+  heldUp: boolean
   /** Set when the database refused a change, which was then undone here. */
   problem: string | null
   /** How many changes it has refused since the app opened, so the phone can say so each time. */
@@ -106,7 +113,7 @@ let moneyKnown = !cloud || !!copy?.includes('"groups":')
 if (!moneyKnown) data = { ...data, groups: [], money: [] }
 let me = read(ME_KEY)
 let auth: AuthState = cloud ? { status: 'loading' } : { status: 'local' }
-let sync: SyncState = { waiting: pending.length, problem: null, refused: 0 }
+let sync: SyncState = { waiting: pending.length, heldUp: false, problem: null, refused: 0 }
 let userId: string | null | undefined
 let email: string | null = null
 let google: GoogleStatus | null = null
@@ -133,7 +140,12 @@ function setAuth(next: AuthState) {
 const keepPending = (next: Change[]) => write(PENDING_KEY, JSON.stringify(next))
 function showPending(next: Change[], problem = sync.problem, refused = sync.refused) {
   pending = next
-  sync = { waiting: pending.length, problem, refused }
+  sync = { waiting: pending.length, heldUp: sync.heldUp && pending.length > 0, problem, refused }
+  tell()
+}
+function holdUp() {
+  /* Signing out while a change is on its way leaves nothing waiting. */
+  sync = { ...sync, heldUp: pending.length > 0 }
   tell()
 }
 function setPending(...next: Parameters<typeof showPending>) {
@@ -367,7 +379,10 @@ async function flush() {
   let plansSent = false
   try {
     for (let next = pending[0]; next; next = pending[0]) {
+      /* Timed for each change, so several quick ones in a row are never taken for a slow one. */
+      const slow = setTimeout(holdUp, navigator.onLine ? SLOW_MS : 0)
       const answer = await send(cloud, next)
+      clearTimeout(slow)
       /* The other phone deleted the group before this reached the database. The entry is kept, in Home. */
       if (answer.error?.code === NO_SUCH_GROUP && next.table === 'money' && next.kind === 'save') {
         const home: Change = { ...next, row: { ...next.row, group_id: null } }
@@ -380,6 +395,7 @@ async function flush() {
       }
       const outcome = outcomeOf(answer)
       if (outcome === 'retry') {
+        holdUp()
         tryLater()
         break
       }

@@ -332,7 +332,7 @@ const liveOf = <T>(answer: Answer<T>, now: Date): Live<T> =>
 /* The same object each time, as the store gives: a screen that is handed a new one draws again without end. */
 const ON_THIS_DEVICE: AuthState = { status: 'local' }
 const WITH_AN_ACCOUNT: AuthState = { status: 'ready', role: 'jay' }
-const ALL_SENT: SyncState = { waiting: 0, problem: null, refused: 0 }
+const ALL_SENT: SyncState = { waiting: 0, heldUp: false, problem: null, refused: 0 }
 
 /** Google Calendar connected, both calendars chosen, and updated five minutes before the stories' midday. */
 export const SYNCING: GoogleStatus = { connected: true, ready: true, syncedAt: NOW.getTime() - 5 * 60_000 }

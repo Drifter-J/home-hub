@@ -101,7 +101,7 @@ describe('sending changes', () => {
     expect(add(todo('a'))).toBe(true)
     expect(now(store.useSync).waiting).toBe(1)
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 0, heldUp: false, problem: null, refused: 0 })
     expect(sent()).toMatchObject([{ table: 'todos', verb: 'upsert', row: { id: 'a' } }])
   })
 
@@ -170,6 +170,7 @@ describe('sending changes', () => {
     expect(titles()).toEqual(['old'])
     expect(now(store.useSync)).toEqual({
       waiting: 0,
+      heldUp: false,
       problem: 'A change couldn’t be saved, so it was undone.',
       refused: 1,
     })
@@ -255,13 +256,13 @@ describe('an expense saved again into a group made after it', () => {
     expect(save({ groups: [trip] })).toBe(true)
     expect(save({ money: [inTrip] })).toBe(false)
     expect(money()).toEqual([ramen])
-    expect(now(store.useSync)).toEqual({ waiting: 2, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 2, heldUp: false, problem: null, refused: 0 })
     server.answer = () => undefined
     await settle(retried)
     expect(save({ money: [inTrip] })).toBe(true)
     await settle()
     expect(server.rows.money).toMatchObject([{ id: 'm', group_id: 'g' }])
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 0, heldUp: false, problem: null, refused: 0 })
   })
 
   it('is saved when the group was only renamed, as the database has it already', async () => {
@@ -279,7 +280,7 @@ describe('sending a delete', () => {
     remove('a')
     await settle()
     expect(sent()).toMatchObject([{ table: 'todos', verb: 'delete' }])
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 0, heldUp: false, problem: null, refused: 0 })
   })
 
   it('is happy if the other phone already deleted it', async () => {
@@ -288,7 +289,7 @@ describe('sending a delete', () => {
     server.answer = only('todos', 'delete', ok([]))
     remove('a')
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 0, heldUp: false, problem: null, refused: 0 })
   })
 
   it('brings the item back if the row rules kept it', async () => {
@@ -305,7 +306,7 @@ describe('sending a delete', () => {
     server.answer = ({ verb }) => (verb === 'delete' ? ok([]) : offline)
     remove('a')
     await settle()
-    expect(now(store.useSync)).toEqual({ waiting: 1, problem: null, refused: 0 })
+    expect(now(store.useSync)).toEqual({ waiting: 1, heldUp: true, problem: null, refused: 0 })
   })
 })
 
@@ -485,7 +486,12 @@ describe('adding to a group the other phone has just deleted', () => {
       { group_id: 'gone' },
       { group_id: null, pence: 500, currency: 'JPY' },
     ])
-    expect(now(store.useSync)).toEqual({ waiting: 0, problem: expect.stringContaining('is now in Home'), refused: 0 })
+    expect(now(store.useSync)).toEqual({
+      waiting: 0,
+      heldUp: false,
+      problem: expect.stringContaining('is now in Home'),
+      refused: 0,
+    })
   })
 })
 
