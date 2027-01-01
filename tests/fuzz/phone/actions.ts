@@ -39,6 +39,7 @@ import {
   type Split,
   type Tab,
   type TodoList,
+  type Undo,
 } from './model.ts'
 import { glance, screenShows } from './rules.ts'
 
@@ -279,6 +280,18 @@ function named(wanted: string, taken: string[]): { typed: string; saved: string 
   return { typed: `${plainName} (${count})`, saved: `${plainName} (${count})` }
 }
 
+/**
+ * The name Undo would give back, while its message may still be on screen. It counts as taken: a deleted to-do's
+ * name is free again, but a second one given it would have a twin once Undo brought the first back, and the rows
+ * are told apart by name.
+ */
+function undoName(model: Model, list: Undo['list']): string[] {
+  const before = model.undo?.list === list ? model.undo.before : undefined
+  if (!before) return []
+  const name = 'title' in before ? before.title : 'name' in before ? before.name : undefined
+  return typeof name === 'string' ? [name] : []
+}
+
 /** An amount as someone might type it. Every way of typing it stands for the same sum. */
 function typed(amount: number, code: Currency, how: Typing): string {
   const full = plain(amount, code)
@@ -318,7 +331,7 @@ const rowOf = (page: Page, name: string) =>
     .getByRole('listitem')
     .filter({ has: page.getByRole('button', { name: `Delete ${name}`, exact: true }) })
 
-const todoTitles = (model: Model) => model.saved.todos.map((todo) => todo.title)
+const todoTitles = (model: Model) => [...model.saved.todos.map((todo) => todo.title), ...undoName(model, 'todos')]
 
 function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
   const { page, model } = phone
@@ -484,7 +497,7 @@ async function setWhen(page: Page, allDay: boolean, when: 'all day' | { start: n
 const whenWords = (when: 'all day' | { start: number; end: number }) =>
   when === 'all day' ? 'all day' : `from ${clock(when.start)} to ${clock(when.end)}`
 
-const planTitles = (model: Model) => model.saved.plans.map((plan) => plan.title)
+const planTitles = (model: Model) => [...model.saved.plans.map((plan) => plan.title), ...undoName(model, 'plans')]
 
 function addPlan(phone: Phone, made: Made<'addPlan'>): Step {
   const { page, model } = phone
@@ -594,7 +607,10 @@ function deletePlan(phone: Phone, made: Made<'deletePlan'>): Step | null {
 /* Money */
 
 const isExpense = (entry: MoneyEntry): entry is Expense => entry.kind === 'expense'
-const expenseTitles = (model: Model) => model.saved.money.filter(isExpense).map((expense) => expense.title)
+const expenseTitles = (model: Model) => [
+  ...model.saved.money.filter(isExpense).map((expense) => expense.title),
+  ...undoName(model, 'money'),
+]
 const groupWords = (model: Model) => (groupShown(model) ? ` (in ${quote(groupShown(model)?.name ?? '')})` : '')
 
 /** Shows every entry of the group on Money: clears the search and the "Added by" choice, and asks for the older months. */
@@ -840,7 +856,11 @@ function addedBy(phone: Phone, made: Made<'addedBy'>): Step | null {
   }
 }
 
-const groupNames = (model: Model) => ['Home', ...model.saved.groups.map((group) => group.name)]
+const groupNames = (model: Model) => [
+  'Home',
+  ...model.saved.groups.map((group) => group.name),
+  ...undoName(model, 'groups'),
+]
 
 /** Opens the list of groups from the button on Money that names the one shown. */
 async function openGroups(phone: Phone) {
