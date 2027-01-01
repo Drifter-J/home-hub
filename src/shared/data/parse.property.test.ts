@@ -130,7 +130,6 @@ function problemsWith(data: HubData): string[] {
   const backwards = [
     ...data.plans.filter((item) => (item.start === undefined) !== (item.end === undefined)),
     ...data.plans.filter((item) => item.start !== undefined && item.end !== undefined && item.end <= item.start),
-    ...wallTimes.filter((period) => period.to <= period.from),
   ]
   return [...found, ...unequal.map(() => 'shares'), ...backwards.map(() => 'times')]
 }

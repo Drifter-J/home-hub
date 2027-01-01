@@ -43,6 +43,9 @@ export const WrongPassword: Story = {
   },
 }
 
+/** The password was right, but the connection dropped before the app could open. */
+export const CutOff: Story = { ...SignedOut, args: { auth: { status: 'signedOut', cutOff: true } }, play: fillIn }
+
 /** While the answer is on its way. */
 export const SigningIn: Story = {
   ...SignedOut,

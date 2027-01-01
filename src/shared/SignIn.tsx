@@ -19,7 +19,9 @@ function SignedInAs() {
   )
 }
 
-function SignInForm() {
+const CUT_OFF = 'Couldn’t sign in. Check the connection and try again.'
+
+function SignInForm({ cutOff = false }: { cutOff?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,7 @@ function SignInForm() {
           setBusy(true)
           setProblem(null)
           signIn(email, password)
-            .catch(() => 'Couldn’t sign in. Check the connection and try again.')
+            .catch(() => CUT_OFF)
             .then((message) => {
               setProblem(message)
               setBusy(false)
@@ -63,7 +65,7 @@ function SignInForm() {
           />
         </label>
         <p className={problemClass} role="alert">
-          {problem}
+          {problem ?? (cutOff && !busy ? CUT_OFF : null)}
         </p>
         <Button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
@@ -142,7 +144,7 @@ export default function SignIn({
   auth: Extract<AuthState, { status: 'signedOut' | 'needsRole' }>
   as: 'phone' | 'wall'
 }) {
-  if (auth.status === 'signedOut') return <SignInForm />
+  if (auth.status === 'signedOut') return <SignInForm cutOff={auth.cutOff} />
   const { allowed } = auth
   if (!allowed)
     return (

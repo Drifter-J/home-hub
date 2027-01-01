@@ -191,7 +191,7 @@ describe('saved data', () => {
       ],
       settings: {
         wallTimes: [
-          { from: 60, to: 30 },
+          { from: 60, to: 'noon' },
           { from: 0, to: 60 },
         ],
         wakeMinutes: 0,
