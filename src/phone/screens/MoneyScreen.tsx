@@ -29,6 +29,7 @@ import {
   owes,
   sharesFor,
   splitOf,
+  whoIsOwed,
   type AddedBy,
   type Split,
 } from '../money'
@@ -45,7 +46,7 @@ import {
   SwipeRow,
 } from '../parts'
 import { DateField } from '../pickers/DateField'
-import { cardClass, inputClass, ownerBg, wellClass } from '../styles'
+import { cardClass, inputClass, ownerBg, owedText, wellClass } from '../styles'
 import { useSay } from '../route'
 import { shareFile } from '../shareFile'
 import { GroupButton, GroupForm, GroupList } from './MoneyGroups'
@@ -305,7 +306,7 @@ function EntryRow({
   onOpen: () => void
   onDelete: () => void
 }) {
-  const { payer, title, detail, amount, share } = entryWords(entry, me)
+  const { payer, title, detail, amount, share, owed } = entryWords(entry, me)
   return (
     <li className="border-b border-edge last:border-b-0">
       <SwipeRow name={title} onDelete={onDelete}>
@@ -330,7 +331,7 @@ function EntryRow({
           </span>
           <span className="grid shrink-0 justify-items-end gap-1 tabular-nums">
             <span className="font-semibold">{amount}</span>
-            {share && <span className="text-label text-ink-quiet">{share}</span>}
+            {share && <span className={cn('text-label text-ink-quiet', owedText(owed))}>{share}</span>}
           </span>
         </button>
       </SwipeRow>
@@ -350,6 +351,9 @@ function EntryDetail({
   onDelete: () => void
 }) {
   const { currency } = entry
+  const effect = effectFor(entry, me)
+  /* A payment is money handed over, not a debt, so its line stays grey. */
+  const owed = entry.kind === 'expense' ? whoIsOwed(effect, me) : null
   return (
     <>
       <p className="text-figure font-bold tabular-nums">{formatPence(entry.pence, currency)}</p>
@@ -376,7 +380,7 @@ function EntryDetail({
         </p>
       )}
       <div className="grid gap-1 text-ink-quiet">
-        <p className="text-summary">{owes(effectFor(entry, me), me, currency)}</p>
+        <p className={cn('text-summary', owedText(owed))}>{owes(effect, me, currency)}</p>
         {entry.addedBy && <p className="text-label">Added by {ownerName[entry.addedBy]}</p>}
       </div>
       <ButtonRow>
@@ -467,7 +471,9 @@ export function MoneyScreen({
           {figures.map(([currency, pence]) => (
             <p key={currency} className="grid gap-1">
               <span className="text-label text-ink-quiet">{balanceLabel(pence, me)}</span>
-              <b className="text-figure tabular-nums">{formatPence(pence, currency)}</b>
+              <b className={cn('text-figure tabular-nums', owedText(whoIsOwed(pence, me)))}>
+                {formatPence(pence, currency)}
+              </b>
             </p>
           ))}
           <ButtonRow>
