@@ -14,6 +14,7 @@ import { NEW_WALL_TIME, WAKE_CHOICES, savingWords, signOutWords, type Saving } f
 import { ownerBg } from '../styles'
 import { withKeys } from '../wallTimes'
 import { GoogleCalendar } from './GoogleCalendar'
+import { YourData } from './YourData'
 
 const detailClass = 'text-label text-ink-quiet'
 
@@ -150,6 +151,7 @@ export function MoreScreen({ me }: { me: Person }) {
         </WallTimes>
         {shared && <GoogleCalendar />}
         <SavingCard {...savingWords(shared, sync, me)} />
+        <YourData me={me} />
         <a href="/wall?on=always" className={buttonVariants({ variant: 'quiet' })}>
           Open the wall on this device
         </a>
