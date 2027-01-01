@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { format, fromIso, isoDate, type IsoDate } from '@/shared/dates'
+import { ClearButton } from '@/shared/Field'
 import { useNow } from '@/shared/useNow'
 import { BottomSheet, ButtonRow } from '../parts'
 import { inputClass, selectedClass } from '../styles'
@@ -110,14 +111,18 @@ function DateSheet({
 
 /**
  * A field that shows a date in words, such as "Tuesday 29 December", and opens a sheet with a month to pick from.
- * Tapping a day picks it and closes the sheet. Give `onClear` where a date is optional: the sheet then offers "No date".
+ * Tapping a day picks it and closes the sheet. Give `onClear` where a date is optional: the field then has a cross
+ * while it holds one, and the sheet offers "No date".
  */
 export function DateField({
+  id,
   label,
   value,
   onChange,
   onClear,
 }: {
+  /** For the name above the field, if it has one. */
+  id?: string
   /** Names the field for a screen reader, and is the sheet's title. */
   label: string
   value: IsoDate | undefined
@@ -125,23 +130,40 @@ export function DateField({
   onClear?: () => void
 }) {
   const [open, setOpen] = useState(false)
+  const field = useRef<HTMLButtonElement>(null)
   const today = isoDate(useNow())
   const shown = value ? dateText(value, today) : 'No date'
   const near = value ? nearName(value, today) : null
   const close = () => setOpen(false)
+  const canClear = onClear && value
   return (
-    <>
+    <div className="relative">
       <button
+        ref={field}
+        id={id}
         type="button"
         aria-haspopup="dialog"
         aria-label={`${label}, ${shown}`}
         onClick={() => setOpen(true)}
-        className={cn(inputClass, 'flex items-center gap-3 text-left font-medium active:opacity-80')}
+        className={cn(
+          inputClass,
+          'flex items-center gap-3 text-left font-medium active:opacity-80',
+          canClear && 'pr-11',
+        )}
       >
         <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-ink-quiet" />
         <span className={cn('min-w-0 flex-1 truncate', !value && 'text-ink-quiet')}>{shown}</span>
         {near ? <span className="text-label font-semibold text-accent">{near}</span> : null}
       </button>
+      {canClear ? (
+        <ClearButton
+          field={label}
+          onClear={() => {
+            onClear()
+            field.current?.focus()
+          }}
+        />
+      ) : null}
       <BottomSheet open={open} onClose={close} title={label}>
         <DateSheet
           value={value}
@@ -159,6 +181,6 @@ export function DateField({
           }
         />
       </BottomSheet>
-    </>
+    </div>
   )
 }

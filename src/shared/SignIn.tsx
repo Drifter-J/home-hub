@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { claimRole, signIn, signOut, useEmail, type AuthState, type Role } from '@/shared/data/store'
 import { ownerName } from '@/shared/people'
+import { TextField } from './Field'
 import { APP_NAME, FrontPage } from './FrontPage'
 
 /* A field drawn on the page itself, so it takes the card's colour to stand out from it. */
 const field = 'h-11 w-full rounded-lg border border-edge bg-card px-4 text-base font-normal text-ink focus-ring'
-const labelClass = 'grid gap-2 text-label font-semibold text-ink-quiet'
 /* Takes no room until there is something to say. */
 const problemClass = 'text-summary text-ink empty:hidden'
 
@@ -46,28 +46,24 @@ function SignInForm({ cutOff = false, deleted = false }: { cutOff?: boolean; del
             })
         }}
       >
-        <label className={labelClass}>
-          Email
-          <input
-            className={field}
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className={labelClass}>
-          Password
-          <input
-            className={field}
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <TextField
+          label="Email"
+          className={field}
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={setEmail}
+        />
+        <TextField
+          label="Password"
+          className={field}
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={setPassword}
+        />
         <p className={problemClass} role="alert">
           {problem ?? (cutOff && !busy ? CUT_OFF : null)}
         </p>

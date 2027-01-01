@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -17,6 +17,7 @@ import {
 import { useHub, useMoneyKnown } from '@/shared/data/store'
 import type { Category, Currency, Expense, Group, MoneyEntry } from '@/shared/data/types'
 import { format, fromIso, isoDate } from '@/shared/dates'
+import { Field, TextField } from '@/shared/Field'
 import { PEOPLE, otherPerson, ownerName, type Person } from '@/shared/people'
 import { deleteMoney, saveMoney } from '../actions'
 import { categoryFor } from '../categories'
@@ -33,18 +34,7 @@ import {
   type AddedBy,
   type Split,
 } from '../money'
-import {
-  BottomSheet,
-  ButtonRow,
-  Card,
-  CardStack,
-  Dropdown,
-  Empty,
-  Field,
-  ScreenTitle,
-  Segmented,
-  SwipeRow,
-} from '../parts'
+import { BottomSheet, ButtonRow, Card, CardStack, Dropdown, Empty, ScreenTitle, Segmented, SwipeRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { cardClass, inputClass, ownerBg, owedText, wellClass } from '../styles'
 import { useSay } from '../route'
@@ -102,6 +92,7 @@ function ExpenseForm({
   const [otherShare, setOtherShare] = useState(
     expense && splitOf(expense) === 'amounts' ? plainAmount(expense.shares[otherPerson(expense.paidBy)], currency) : '',
   )
+  const dateId = useId()
   const [date, setDate] = useState(() => expense?.date ?? isoDate(new Date()))
 
   const { plural, digits } = CURRENCIES[currency]
@@ -143,14 +134,7 @@ function ExpenseForm({
         save()
       }}
     >
-      <Field label="What for">
-        <input
-          className={inputClass}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Groceries"
-        />
-      </Field>
+      <TextField label="What for" className={inputClass} value={title} onChange={setTitle} placeholder="Groceries" />
       <Dropdown
         label="Category"
         choices={categoryChoices}
@@ -160,16 +144,15 @@ function ExpenseForm({
       <div className="grid grid-cols-3 gap-3">
         <Dropdown label="Currency" choices={currencyChoices} value={currency} onChange={setCurrency} />
         <div className="col-span-2">
-          <Field label={`Cost in ${plural}`}>
-            <input
-              className={cn(inputClass, 'font-semibold tabular-nums')}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              inputMode="decimal"
-              placeholder={plainAmount(0, currency)}
-              aria-invalid={amount !== '' && pence === null}
-            />
-          </Field>
+          <TextField
+            label={`Cost in ${plural}`}
+            className={cn(inputClass, 'tabular-nums')}
+            value={amount}
+            onChange={setAmount}
+            inputMode="decimal"
+            placeholder={plainAmount(0, currency)}
+            aria-invalid={amount !== '' && pence === null}
+          />
         </div>
       </div>
       <PaidBy me={me} value={paidBy} onChange={setPaidBy} />
@@ -184,19 +167,18 @@ function ExpenseForm({
         ]}
       />
       {split === 'amounts' && (
-        <Field label={`${nonPayer === me ? 'Your' : `${ownerName[nonPayer]}’s`} share in ${plural}`}>
-          <input
-            className={cn(inputClass, 'font-semibold tabular-nums')}
-            value={otherShare}
-            onChange={(e) => setOtherShare(e.target.value)}
-            inputMode="decimal"
-            placeholder={plainAmount(0, currency)}
-            aria-invalid={shareUnreadable || shareTooMuch}
-          />
-        </Field>
+        <TextField
+          label={`${nonPayer === me ? 'Your' : `${ownerName[nonPayer]}’s`} share in ${plural}`}
+          className={cn(inputClass, 'tabular-nums')}
+          value={otherShare}
+          onChange={setOtherShare}
+          inputMode="decimal"
+          placeholder={plainAmount(0, currency)}
+          aria-invalid={shareUnreadable || shareTooMuch}
+        />
       )}
-      <Field label="Date">
-        <DateField label="Date" value={date} onChange={setDate} />
+      <Field label="Date" id={dateId}>
+        <DateField id={dateId} label="Date" value={date} onChange={setDate} />
       </Field>
       <p className="min-h-5 text-label text-ink-quiet" aria-live="polite">
         {preview
@@ -261,16 +243,15 @@ function Payment({
       <p>
         {ownerName[from]} paid {ownerName[otherPerson(from)]}
       </p>
-      <Field label={`Amount in ${CURRENCIES[currency].plural}`}>
-        <input
-          className={cn(inputClass, 'font-semibold tabular-nums')}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          inputMode="decimal"
-          placeholder={plainAmount(0, currency)}
-          aria-invalid={(amount !== '' && pence === null) || tooMuch}
-        />
-      </Field>
+      <TextField
+        label={`Amount in ${CURRENCIES[currency].plural}`}
+        className={cn(inputClass, 'tabular-nums')}
+        value={amount}
+        onChange={setAmount}
+        inputMode="decimal"
+        placeholder={plainAmount(0, currency)}
+        aria-invalid={(amount !== '' && pence === null) || tooMuch}
+      />
       <p className="text-label text-ink-quiet">
         {tooMuch
           ? `That’s more than the ${formatPence(balance, currency)} owed.`
@@ -522,16 +503,16 @@ export function MoneyScreen({
         )}
         {money.length > 0 && (
           <Card aria-label="Find an expense">
-            <Field label="Search by name">
-              <input
-                type="search"
-                className={cn(inputClass, 'appearance-none')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                enterKeyHint="search"
-                placeholder="Groceries"
-              />
-            </Field>
+            <TextField
+              label="Search by name"
+              type="search"
+              /* The browser draws a cross of its own in a search field. One is enough. */
+              className={cn(inputClass, 'appearance-none [&::-webkit-search-cancel-button]:hidden')}
+              value={search}
+              onChange={setSearch}
+              enterKeyHint="search"
+              placeholder="Groceries"
+            />
             <Segmented
               label="Added by"
               value={addedBy}

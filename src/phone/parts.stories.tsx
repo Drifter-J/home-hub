@@ -3,6 +3,7 @@ import { focused } from '../../.storybook/focused'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { TextField } from '@/shared/Field'
 import { OWNERS, ownerName, PEOPLE, type Owner } from '@/shared/people'
 import {
   AvatarLink,
@@ -14,7 +15,6 @@ import {
   CardStack,
   CardTitle,
   Empty,
-  Field,
   ScreenTitle,
   Segmented,
   Skeleton,
@@ -38,6 +38,11 @@ function WhoChoice({ first }: { first: Owner }) {
       choices={OWNERS.map((value) => ({ value, label: ownerName[value], owner: value }))}
     />
   )
+}
+
+function TypedField({ label, first = '', placeholder }: { label: string; first?: string; placeholder?: string }) {
+  const [value, setValue] = useState(first)
+  return <TextField label={label} className={inputClass} value={value} onChange={setValue} placeholder={placeholder} />
 }
 
 function SplitChoice() {
@@ -122,25 +127,18 @@ export const Segments: StoryObj = {
   ),
 }
 
+/** A field that holds something has a cross to empty it. */
 export const TextFields: StoryObj = {
   render: () => (
     <div className="grid gap-4">
-      <Field label="To-do">
-        <input className={inputClass} defaultValue="Buy oat milk" />
-      </Field>
-      <Field label="Amount">
-        <input className={inputClass} placeholder="0.00" />
-      </Field>
+      <TypedField label="To-do" first="Buy oat milk" />
+      <TypedField label="Amount" placeholder="0.00" />
     </div>
   ),
 }
 
 export const FocusedTextField: StoryObj = {
-  render: () => (
-    <Field label="To-do">
-      <input className={inputClass} />
-    </Field>
-  ),
+  render: () => <TypedField label="To-do" />,
   play: ({ canvas }) => focused(canvas.getByLabelText('To-do')),
 }
 

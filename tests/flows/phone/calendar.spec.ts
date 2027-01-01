@@ -74,8 +74,10 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
     },
   )
 
-  await step('Changed your mind', 'Close the sheet and nothing changes.', async () => {
+  await step('Changed your mind', 'Close the sheet and nothing changes, even if you cleared the name.', async () => {
     await page.getByRole('button', { name: 'Recycling' }).click()
+    await sheet.getByRole('button', { name: 'Clear Plan' }).click()
+    await expect(save).toBeDisabled()
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     await expect(page.getByRole('button', { name: 'Recycling' })).toBeVisible()
