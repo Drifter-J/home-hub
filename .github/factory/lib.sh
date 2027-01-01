@@ -10,7 +10,6 @@ BOT="${FACTORY_APP_SLUG:-}[bot]"
 RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${GITHUB_RUN_ID:-}"
 
 # The limits. A round is one more go by the builder after a failed check or review.
-MAX_STARTS_A_DAY=5
 MAX_FIX_ROUNDS=5
 # One more than it should need: the first can go on pictures taken while another check was failing too.
 MAX_PICTURE_ROUNDS=3
@@ -198,6 +197,21 @@ review_state() {
   need_bot
   gh api "repos/$REPO/commits/$1/statuses?per_page=100" |
     jq -r --arg bot "$BOT" 'map(select(.context == "Factory review" and .creator.login == $bot))[0].state // "none"'
+}
+
+# clashes <pull request>: whether GitHub says it can't be merged because it clashes with main. GitHub works that out
+# after it is asked, so the first answer can be empty. Still empty after a few tries counts as no.
+clashes() {
+  local answer
+  for _ in 1 2 3 4 5; do
+    answer=$(gh api "repos/$REPO/pulls/$1" --jq .mergeable)
+    case $answer in
+      true) return 1 ;;
+      false) return 0 ;;
+    esac
+    sleep "${PAUSE:-5}"
+  done
+  return 1
 }
 
 # Commits made here are the factory's own.

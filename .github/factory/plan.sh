@@ -32,6 +32,12 @@ if [ -n "${EVENT_SHA:-}" ] && [ "$EVENT_SHA" != "$sha" ]; then
   next none "This run is about an older commit."
 fi
 
+# Another pull request got to the same lines first. CI doesn't run on one that clashes, so this comes before its checks.
+if clashes "$pr"; then
+  start_round "$issue" "$pr" "it clashes with what is on main now" || next none "Out of goes."
+  next fix "It clashes with main."
+fi
+
 checks=$(checks_state "$sha")
 case $checks in
   wait)
