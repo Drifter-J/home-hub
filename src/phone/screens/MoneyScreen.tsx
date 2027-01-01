@@ -92,7 +92,10 @@ function ExpenseForm({
   const { plural, digits } = CURRENCIES[currency]
   const pence = parseAmount(amount, currency)
   const nonPayer = otherPerson(paidBy)
-  const shares = sharesFor(pence, paidBy, split, parseShare(otherShare, currency))
+  const typedShare = parseShare(otherShare, currency)
+  const shares = sharesFor(pence, paidBy, split, typedShare)
+  const shareUnreadable = split === 'amounts' && otherShare !== '' && typedShare === null
+  const shareTooMuch = split === 'amounts' && pence !== null && typedShare !== null && typedShare > pence
   const ready = title.trim() !== '' && pence !== null && shares !== null
   const preview: MoneyEntry | null = ready
     ? {
@@ -181,7 +184,7 @@ function ExpenseForm({
             onChange={(e) => setOtherShare(e.target.value)}
             inputMode="decimal"
             placeholder={plainAmount(0, currency)}
-            aria-invalid={otherShare !== '' && shares === null}
+            aria-invalid={shareUnreadable || shareTooMuch}
           />
         </Field>
       )}
@@ -191,9 +194,9 @@ function ExpenseForm({
       <p className="min-h-5 text-label text-ink-quiet" aria-live="polite">
         {preview
           ? owes(effectFor(preview, me), me, currency)
-          : amount !== '' && pence === null
+          : (amount !== '' && pence === null) || shareUnreadable
             ? `Enter an amount such as ${digits === 0 ? '3840' : '38.40'}`
-            : split === 'amounts' && pence !== null && otherShare !== ''
+            : shareTooMuch
               ? 'The share can’t be more than the cost'
               : ''}
       </p>

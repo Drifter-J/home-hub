@@ -15,6 +15,18 @@ export default meta
 type Story = StoryObj<typeof meta>
 type Play = NonNullable<Story['play']>
 
+/** Add expense with a cost of 30 split by Amounts, this much of it the other person's, and no name yet. */
+const addWithShare =
+  (share: string): Play =>
+  async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add expense' }))
+    const page = onPage(canvasElement)
+    await page.findByRole('dialog')
+    await userEvent.type(page.getByLabelText('Cost in pounds'), '30')
+    await userEvent.click(page.getByRole('button', { name: 'Amounts' }))
+    await userEvent.type(page.getByLabelText(/ share in pounds$/), share)
+  }
+
 const openGroups: Play = async ({ canvas, canvasElement, userEvent }) => {
   await userEvent.click(canvas.getByRole('button', { name: /^Group, / }))
   await onPage(canvasElement).findByRole('dialog')
@@ -76,6 +88,14 @@ export const AddingAnExpense: Story = {
     await onPage(canvasElement).findByRole('dialog')
   },
 }
+
+/** The share fits the cost. With no name yet it can't be saved, and nothing is marked as wrong. */
+export const ShareBeforeTheName: Story = { play: addWithShare('25') }
+
+export const ShareMoreThanTheCost: Story = { play: addWithShare('31') }
+
+/** The share can't be read as an amount, so the form asks for one. */
+export const ShareNotAnAmount: Story = { play: addWithShare('4.125') }
 
 /** A tap on an expense says who paid, how it was split and who added it. */
 export const ExpenseDetails: Story = {
