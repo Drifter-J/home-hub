@@ -161,10 +161,13 @@ test('the dotted scenes play through 2027, or stand still for someone who asked 
 
   await page.goto('/wall?on=always&rotate=0')
   await expect(scenes).toBeVisible()
-  /* Long enough for several scenes, one after another. Looked at all the way through, as some scenes start or end with
-     nobody on the strip, so any two moments can look the same. */
+
+  /*
+   * A minute, long enough for several scenes. Some begin or end with nobody there, so any two pictures can both be of
+   * empty ground. It is never empty for as long as five seconds, so a dozen can't all be.
+   */
   const seen = new Set<string>()
-  for (let seconds = 0; seconds < 60; seconds += 5) {
+  for (let i = 0; i < 12; i++) {
     await page.clock.runFor(5000)
     seen.add(await picture())
   }
