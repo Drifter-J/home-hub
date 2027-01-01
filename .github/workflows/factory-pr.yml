@@ -24,7 +24,7 @@ on:
   # The owner approved: the way to accept new pictures.
   pull_request_review:
     types: [submitted]
-  # From the hourly sweep, and from `factory-start.yml` when the owner lets a stopped one carry on.
+  # From the hourly sweep, and from `factory-start.yml` when a person lets a stopped one carry on.
   workflow_dispatch:
     inputs:
       issue:

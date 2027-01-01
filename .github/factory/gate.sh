@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Decides whether an issue may start now. Runs no model.
-# Needs ISSUE, ACTION, EVENT, GH_TOKEN (the factory's) and DISPATCH_TOKEN (this run's, to start the other workflow).
+# Needs ISSUE, ACTION, EVENT, SENDER (who clicked), GH_TOKEN (the factory's) and DISPATCH_TOKEN (this run's, to start the other workflow).
 . "$(dirname "$0")/lib.sh"
-: "${ISSUE:?}" "${ACTION?}" "${EVENT:?}" "${DISPATCH_TOKEN:?}"
+: "${ISSUE:?}" "${ACTION?}" "${EVENT:?}" "${SENDER:?}" "${DISPATCH_TOKEN:?}"
 number "$ISSUE"
 need_bot
 out issue "$ISSUE"
@@ -16,9 +16,15 @@ if [ "$(jq -r 'if .pull_request then "pull request" else .state end' <<<"$issue"
   exit 0
 fi
 
-# The owner putting the label on is what lets an issue in, however this run was started.
-if ! let_in_by_owner "$ISSUE"; then
-  say "Nothing to do: the owner didn't put \`factory\` on #$ISSUE."
+# The click that started this run must be from someone who may run the factory.
+if [ "$EVENT" = issues ] && ! can_run "$SENDER"; then
+  say "Nothing to do: $SENDER doesn't have write access."
+  exit 0
+fi
+
+# So must the one that put the label on, however this run was started.
+if ! let_in "$ISSUE"; then
+  say "Nothing to do: nobody with write access put \`factory\` on #$ISSUE."
   exit 0
 fi
 
@@ -36,7 +42,7 @@ fi
 
 wait_for() {
   say "$1"
-  # Said once, and only to the owner's own click: the hourly sweep asks again without a word.
+  # Said once, and only to a person's own click: the hourly sweep asks again without a word.
   if [ "$EVENT" = issues ]; then
     printf '%s\n' '<!-- factory:queued -->' "$1 The hourly sweep starts this one when there is room." | comment "$ISSUE"
   fi

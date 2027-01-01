@@ -65,20 +65,47 @@ pull_request() {
       'map(select(.user.login == $bot and .head.repo.full_name == $repo and .head.ref == $branch))[0] // empty'
 }
 
-# Whether the owner put the `factory` label on an issue. Nobody else's click lets one in.
-let_in_by_owner() {
-  gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" | jq -es --arg owner "$OWNER" \
-    '[.[][] | select(.event == "labeled" and .label.name == "factory" and .actor.login == $owner)] | length > 0' >/dev/null
+# Whether someone may run the factory: the owner, or a person the owner gave write access. Never an app: the name of
+# one has brackets in it. If GitHub doesn't answer, the answer is no.
+can_run() {
+  [ "$1" != "$OWNER" ] || return 0
+  [[ $1 =~ ^[A-Za-z0-9-]+$ ]] || return 1
+  local access
+  access=$(gh api "repos/$REPO/collaborators/$1/permission" --jq .permission) || {
+    echo "::warning::GitHub didn't say what access $1 has, so their click doesn't count." >&2
+    return 1
+  }
+  [ "$access" = admin ] || [ "$access" = write ]
+}
+
+# last_click <issue> <labeled or unlabeled> <label>: when someone who may run the factory last did that, or nothing.
+last_click() {
+  local clicks at who
+  clicks=$(gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" | jq -rs --arg event "$2" --arg label "$3" '
+    [.[][] | select(.event == $event and .label.name == $label and .actor != null)]
+    | group_by(.actor.login) | map(max_by(.created_at)) | sort_by(.created_at) | reverse | .[] | "\(.created_at) \(.actor.login)"')
+  while read -r at who; do
+    if [ -n "$who" ] && can_run "$who"; then
+      echo "$at"
+      return 0
+    fi
+  done <<<"$clicks"
+}
+
+# Whether someone who may run the factory put the `factory` label on an issue. Nobody else's click lets one in.
+let_in() {
+  local at
+  at=$(last_click "$1" labeled factory)
+  [ -n "$at" ]
 }
 
 # rounds <issue> <pull request> <kind>: how many comments of one kind the factory has left on a pull request since
-# the owner last took `needs-human` off its issue. Both are on GitHub, so the count is right even when the run that
+# a person last took `needs-human` off its issue. Both are on GitHub, so the count is right even when the run that
 # click started was lost.
 rounds() {
   need_bot
   local resumed
-  resumed=$(gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" | jq -rs --arg owner "$OWNER" \
-    '[.[][] | select(.event == "unlabeled" and .label.name == "needs-human" and .actor.login == $owner) | .created_at] | max // ""')
+  resumed=$(last_click "$1" unlabeled needs-human)
   gh api --paginate "repos/$REPO/issues/$2/comments?per_page=100" |
     jq -s --arg bot "$BOT" --arg kind "$3" --arg resumed "$resumed" '
       [.[][] | select(.user.login == $bot and .created_at > $resumed and (.body | startswith("<!-- factory:\($kind) -->")))] | length'
