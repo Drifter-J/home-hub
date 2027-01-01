@@ -1,0 +1,99 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { FULL, given, HOME_MONEY } from '../../../.storybook/home'
+import { expect, waitFor } from 'storybook/test'
+import { onPage, tap } from '../../../.storybook/page'
+import PhoneApp from '../PhoneApp'
+
+/** Money as the phone shows it, tab bar included. The wall never shows any of it. */
+const meta = {
+  title: 'Money screen',
+  component: PhoneApp,
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => given({ hub: FULL, tab: 'money' }),
+} satisfies Meta<typeof PhoneApp>
+export default meta
+type Story = StoryObj<typeof meta>
+type Play = NonNullable<Story['play']>
+
+const openGroups: Play = async ({ canvas, canvasElement, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button', { name: /^Group, / }))
+  await onPage(canvasElement).findByRole('dialog')
+}
+
+/** Home's costs over two months: paid by each, split each way, and one payment back. */
+export const Home: Story = {}
+
+export const OtherPerson: Story = { globals: { person: '1' } }
+
+export const NoExpenses: Story = { beforeEach: () => given({ tab: 'money' }) }
+
+/** Everything paid back, so there is nothing to settle. */
+export const SettledUp: Story = {
+  beforeEach: () =>
+    given({
+      tab: 'money',
+      hub: {
+        money: HOME_MONEY.slice(0, 1).flatMap((entry) => [
+          entry,
+          { kind: 'payment', id: 'back', date: entry.date, from: 'meldee', pence: 3210, currency: 'GBP', createdAt: 1 },
+        ]),
+      },
+    }),
+}
+
+/** Before Money has been fetched for the first time, with an online account. */
+export const FirstFetch: Story = { beforeEach: () => given({ tab: 'money', shared: true, moneyKnown: false }) }
+
+/** The search found nothing. */
+export const NothingMatches: Story = {
+  play: ({ canvas, userEvent }) => userEvent.type(canvas.getByLabelText('Search by name'), 'Piano'),
+}
+
+/** Only what the other person added. */
+export const AddedByTheOther: Story = {
+  play: ({ canvas, userEvent }) => tap(userEvent, canvas.getByRole('button', { name: 'Person 1' })),
+}
+
+/** Every group with its own balance, and a tick by the one on screen. */
+export const Groups: Story = { play: openGroups }
+
+/** A trip with costs in two currencies: a balance for each, never added together. */
+export const TripGroup: Story = {
+  play: async (context) => {
+    await openGroups(context)
+    await context.userEvent.click(onPage(context.canvasElement).getByRole('button', { name: /^Lisbon trip/ }))
+    /* The sheet hands the focus back to the button that opened it. A finger leaves no ring there. */
+    const group = context.canvas.getByRole('button', { name: 'Group, Lisbon trip' })
+    await waitFor(() => expect(group).toHaveFocus())
+    group.blur()
+  },
+}
+
+export const AddingAnExpense: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add expense' }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+/** A tap on an expense says who paid, how it was split and who added it. */
+export const ExpenseDetails: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Window cleaner/ }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+export const PaymentDetails: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Person 1 paid Person 2/ }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+export const SettlingUp: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Settle up' }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}

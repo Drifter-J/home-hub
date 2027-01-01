@@ -1,0 +1,58 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { BADLY_DELAYED, DELAYED, ENDED, NOW, RUNNING, STOPPED } from '../../../.storybook/home'
+import { WallPart } from '../../../.storybook/wallPart'
+import type { TrainBoard } from '@/shared/live/hooks'
+import { TrainsBlock } from './TrainsBlock'
+
+const board = (value: TrainBoard) => ({ value, at: NOW.getTime(), failed: false })
+
+/** Orange and red are for trains only: a line that is a little late, and one with a serious fault. */
+const meta = {
+  title: 'Wall trains',
+  component: TrainsBlock,
+  tags: ['wall-part'],
+  parameters: { layout: 'fullscreen' },
+  globals: { viewport: { value: 'wall' } },
+  args: { now: NOW, board: board(RUNNING) },
+  decorators: [(Story) => <WallPart>{Story()}</WallPart>],
+} satisfies Meta<typeof TrainsBlock>
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const GoodService: Story = {}
+
+export const MinorDelays: Story = { args: { board: board(DELAYED) } }
+
+/** A serious fault, with trains still running. */
+export const SevereDelays: Story = { args: { board: board(BADLY_DELAYED) } }
+
+/** No trains from one station: why, and the next train from the other. */
+export const NoService: Story = { args: { board: board(STOPPED) } }
+
+/** Neither station has trains, so there is no other to suggest. One line gave no reason. */
+export const NoServiceAnywhere: Story = {
+  args: {
+    board: board({
+      trains: { central: [], mildmay: [] },
+      status: {
+        central: STOPPED.status.central,
+        mildmay: { level: 'severe', text: 'Suspended', reason: '' },
+      },
+    }),
+  },
+}
+
+export const ServiceEnded: Story = { args: { board: board(ENDED) } }
+
+/** Running well, with nothing listed for one station, and no status at all for the other. */
+export const NoTrainsListed: Story = {
+  args: {
+    board: board({
+      trains: { central: [], mildmay: RUNNING.trains.mildmay },
+      status: { central: RUNNING.status.central },
+    }),
+  },
+}
+
+/** Times over two minutes old are hidden instead of shown wrong. */
+export const Paused: Story = { args: { board: { value: null, at: 0, failed: true } } }
