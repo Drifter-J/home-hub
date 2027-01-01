@@ -161,11 +161,16 @@ test('the dotted scenes play through 2027, or stand still for someone who asked 
 
   await page.goto('/wall?on=always&rotate=0')
   await expect(scenes).toBeVisible()
-  await page.clock.runFor(1000)
-  const early = await picture()
-  /* Long enough for several scenes, one after another. */
-  await page.clock.runFor(60_000)
-  expect(await picture()).not.toBe(early)
+  /*
+   * A minute, long enough for several scenes. Some begin or end with nobody there, so any two pictures can both be of
+   * empty ground. It is never empty for as long as five seconds, so a dozen can't all be.
+   */
+  const seen = new Set<string>()
+  for (let i = 0; i < 12; i++) {
+    await page.clock.runFor(5000)
+    seen.add(await picture())
+  }
+  expect(seen.size).toBeGreaterThan(1)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
