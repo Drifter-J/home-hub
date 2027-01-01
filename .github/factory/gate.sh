@@ -41,6 +41,5 @@ if [ -n "$pr" ]; then
   exit 0
 fi
 
-# Nothing here waits for another issue: each is built on its own, and `plan.sh` sorts out any that clash.
 working "$ISSUE"
 out go triage
