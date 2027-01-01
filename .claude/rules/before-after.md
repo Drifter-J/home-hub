@@ -28,8 +28,19 @@ git diff --name-status --no-renames "$base" "$head" -- tests/looks/pictures/
 - Link each picture at those two commits, in full, never at a branch name. A branch moves on, and the section has to show the same thing after merging.
 - The address is `https://raw.githubusercontent.com/<owner>/<repo>/<commit>/tests/looks/pictures/<name>.png`. `gh repo view --json nameWithOwner` gives the first part.
 
+## What a person is asked to look at
+The person reviewing should see each thing that changed once, not every screen it is on.
+- Look at every changed picture yourself first, and know why each one changed.
+- A picture that changed for a reason that isn't the pull request's, such as letters drawn differently, is a fault in the picture test. Find the cause and fix that in a pull request of its own. Don't pass it on to be reviewed.
+- Open: one picture for each thing that changed, the one that shows it best, with a few words on what to look for. Most pull requests need one to six.
+- Also open: every new or removed picture, and anything you didn't expect or aren't sure of. Those go first, and say so.
+- Closed: the rest, in a `<details>` for each change they repeat. Its `<summary>` names the change and how many pictures there are. Leave it out when there are none.
+- Never leave a picture out altogether: open and closed together are every picture git lists.
+
+The factory's script can't judge pictures. It opens the first changed one of each part and every new or removed one, and says that nobody has looked at the rest.
+
 ## The section
-One entry per picture, in the order git lists them:
+One entry per picture, in the order git lists them within each group:
 - `M`, changed: before, then after, on one line.
 - `A`, added: the after only, marked "new".
 - `D`, deleted: the before only, marked "removed".
@@ -39,7 +50,7 @@ One entry per picture, in the order git lists them:
 
 Pictures from `tests/looks/pictures/`: before at `<base>`, after at `<head>`.
 
-**button--primary**: before, then after
+**button--primary**: before, then after. The fill is lighter.
 
 <img alt="button--primary before" width="160" src="https://raw.githubusercontent.com/<owner>/<repo>/<base>/tests/looks/pictures/button--primary.png"> <img alt="button--primary after" width="160" src="https://raw.githubusercontent.com/<owner>/<repo>/<head>/tests/looks/pictures/button--primary.png">
 
@@ -51,9 +62,19 @@ Pictures from `tests/looks/pictures/`: before at `<base>`, after at `<head>`.
 
 <img alt="chip--open before" width="160" src="https://raw.githubusercontent.com/<owner>/<repo>/<base>/tests/looks/pictures/chip--open.png">
 
+<details>
+<summary>The same lighter fill on 12 more pictures</summary>
+
+**button--disabled**: before, then after
+
+<img …> <img …>
+
+</details>
+
 [Storybook for this pull request](<address from CI's comment>)
 ```
 
+- Keep the blank line after `</summary>`, or GitHub shows the entries as plain text.
 - Use `<img>` with `width="160"`, not `![]()` and not a table. A phone picture is 390px wide and a wall picture 1080px: two at 160px sit side by side on a phone, and fall one under the other where they don't fit. A table scrolls sideways instead.
 - Give every picture an `alt` that names it and says which side it is.
 - Put the section last in the description, above the attribution line.
