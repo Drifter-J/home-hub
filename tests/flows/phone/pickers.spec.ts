@@ -5,7 +5,7 @@ const NOW = new Date('2027-01-14T10:20:00Z')
 
 test('pick a time', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(NOW)
-  const dentist = { id: 'a', owner: 'jaye', title: 'Dentist', date: '2027-01-14', start: 600, end: 660 }
+  const dentist = { id: 'a', owner: 'jay', title: 'Dentist', date: '2027-01-14', start: 600, end: 660 }
   await openPhoneWith(page, { plans: [dentist] }, '/#/calendar')
   const time = page.getByRole('button', { name: /^Time, / })
   const sheet = page.getByRole('dialog', { name: 'Time' })
@@ -110,7 +110,7 @@ test('a plan late in the evening can end at midnight, and no later', async ({ pa
 
 test('pick a date', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(NOW)
-  const todos = [{ id: 'a', list: 'jaye', title: 'Fix shelf', createdAt: 1 }]
+  const todos = [{ id: 'a', list: 'jay', title: 'Fix shelf', createdAt: 1 }]
   await openPhoneWith(page, { todos }, '/#/todos')
   const due = page.getByRole('button', { name: /^Due, / })
   const sheet = page.getByRole('dialog', { name: 'Due' })

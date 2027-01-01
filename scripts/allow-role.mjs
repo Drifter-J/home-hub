@@ -1,16 +1,17 @@
-// Allows one account to take one role: meldee, jaye or the wall.
+// Allows one account to take one role: mel, jay or the wall.
 // The account then confirms it once, in first-time setup. Nothing else can give an account a role.
-// Run with: npm run allow-role -- <email> <meldee|jaye|wall>
+// Run with: npm run allow-role -- <email> <mel|jay|wall>
 //
 // The secret key is fetched through your Supabase sign-in each run and kept in memory only.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const ROLES = ['meldee', 'jaye', 'wall']
+/* What the database calls each role: see `storedName` in src/shared/people.ts. */
+const STORED = { mel: 'meldee', jay: 'jaye', wall: 'wall' }
 const [email, role] = process.argv.slice(2)
-if (!email || !ROLES.includes(role)) {
-  console.log('Use: npm run allow-role -- <email> <meldee|jaye|wall>')
+if (!email || !Object.hasOwn(STORED, role)) {
+  console.log('Use: npm run allow-role -- <email> <mel|jay|wall>')
   process.exit(1)
 }
 
@@ -45,7 +46,7 @@ if (member) {
 }
 
 const updated = await admin.auth.admin.updateUserById(user.id, {
-  app_metadata: { ...user.app_metadata, home_role: role },
+  app_metadata: { ...user.app_metadata, home_role: STORED[role] },
 })
 if (updated.error) throw updated.error
 console.log(`Done. That account can now set itself up as ${role}, once, when it signs in.`)

@@ -11,9 +11,9 @@ import type { MoneyEntry } from './types'
 const entries = fc.array(
   moneyEntry.map((entry): MoneyEntry => {
     if (entry.kind === 'payment') return { ...entry, pence: Math.ceil(entry.pence / 100) }
-    const meldee = Math.ceil(entry.shares.meldee / 100)
-    const jaye = Math.ceil(entry.shares.jaye / 100)
-    return { ...entry, pence: meldee + jaye, shares: { meldee, jaye } }
+    const mel = Math.ceil(entry.shares.mel / 100)
+    const jay = Math.ceil(entry.shares.jay / 100)
+    return { ...entry, pence: mel + jay, shares: { mel, jay } }
   }),
   { maxLength: 30 },
 )
@@ -23,7 +23,7 @@ describe('splitting a cost', () => {
     fc.assert(
       fc.property(pence, person, (cost, paidBy) => {
         const shares = splitEqually(cost, paidBy)
-        expect(shares.meldee + shares.jaye).toBe(cost)
+        expect(shares.mel + shares.jay).toBe(cost)
         expect(shares[paidBy] - shares[otherPerson(paidBy)]).toBe(cost % 2)
       }),
     ))
@@ -40,7 +40,7 @@ describe('the balance', () => {
   it('of one person is the exact opposite of the other’s', () =>
     fc.assert(
       fc.property(entries, (list) => {
-        expect(balanceFor(list, 'meldee') + balanceFor(list, 'jaye')).toBe(0)
+        expect(balanceFor(list, 'mel') + balanceFor(list, 'jay')).toBe(0)
       }),
     ))
 

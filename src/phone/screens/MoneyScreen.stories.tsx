@@ -35,7 +35,7 @@ export const SettledUp: Story = {
       hub: {
         money: HOME_MONEY.slice(0, 1).flatMap((entry) => [
           entry,
-          { kind: 'payment', id: 'back', date: entry.date, from: 'meldee', pence: 3210, currency: 'GBP', createdAt: 1 },
+          { kind: 'payment', id: 'back', date: entry.date, from: 'mel', pence: 3210, currency: 'GBP', createdAt: 1 },
         ]),
       },
     }),

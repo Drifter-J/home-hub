@@ -12,7 +12,7 @@ const HANDS_UP: Pair = [
 ]
 
 /** Where Jay is, and the pose that goes with it: strolling, tugging, or being pulled along. */
-function jaye(t: number, goat: Place): { at: Place; hand: Reach; pose: Parameters<typeof actor>[3] } {
+function jay(t: number, goat: Place): { at: Place; hand: Reach; pose: Parameters<typeof actor>[3] } {
   if (t > 13.5 && goat.x - 10 > 48) {
     const at: Place = { x: goat.x - 10, v: goat.v, f: 1 }
     return {
@@ -49,7 +49,7 @@ function jaye(t: number, goat: Place): { at: Place; hand: Reach; pose: Parameter
 export function walk(s: Stage) {
   const { t } = s
   const goat = track(t, [0, -60], [9, 12], [13.5, 12], [16.6, 144])
-  const { at, hand, pose } = jaye(t, goat)
+  const { at, hand, pose } = jay(t, goat)
 
   const collar: Reach = [goat.x + 18, 10]
   const length = hand[0] - collar[0]
@@ -62,17 +62,17 @@ export function walk(s: Stage) {
   }
   goatActor(s, goat)
 
-  const meldee = track(t, [0, -16], [9.6, 60.8], [15.2, 60.8], [18, 142])
+  const mel = track(t, [0, -16], [9.6, 60.8], [15.2, 60.8], [18, 142])
   if (between(t, 10.2, 15.2))
     actor(
       s,
-      'meldee',
-      { ...meldee, f: -1 },
+      'mel',
+      { ...mel, f: -1 },
       {
         lift: hop(t, 14.4, 0.5, 4),
         arms: between(t, 12, 13.4) ? SHRUG : t >= 14.4 ? HANDS_UP : HANG,
       },
     )
-  else actor(s, 'meldee', meldee)
-  actor(s, 'jaye', at, pose)
+  else actor(s, 'mel', mel)
+  actor(s, 'jay', at, pose)
 }

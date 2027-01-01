@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 /** What the other phone saves while a sheet is open here, which one person can't cause on their own. */
 const trip = { id: 'g', name: 'Japan', currency: 'JPY', createdAt: 1 }
-const shares = { meldee: 1600, jaye: 1600 }
+const shares = { mel: 1600, jay: 1600 }
 const ramen = { kind: 'expense', id: 'a', title: 'Ramen', date: '2027-01-14', createdAt: 1, pence: 3200, shares }
-const inYen = { ...ramen, paidBy: 'jaye', group: 'g', currency: 'JPY' }
+const inYen = { ...ramen, paidBy: 'jay', group: 'g', currency: 'JPY' }
 const settle = () => act(() => new Promise((drawn) => setTimeout(drawn, 20)))
 const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('VITE_LOCAL_ONLY', '1')
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
-  localStorage.setItem('hub-me', 'jaye')
+  localStorage.setItem('hub-me', 'jay')
   history.replaceState(null, '', '/#/money')
 })
 afterEach(() => {

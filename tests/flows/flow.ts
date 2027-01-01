@@ -164,7 +164,7 @@ export function watchErrors(context: BrowserContext): string[] {
 export const isoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London' }).format(new Date())
 
 /** What the app calls each person on screen, and how it stores them. */
-const storedAs = { Mel: 'meldee', Jay: 'jaye' } as const
+const storedAs = { Mel: 'mel', Jay: 'jay' } as const
 export type Person = keyof typeof storedAs
 
 /** Opens the app the way a phone does the first time: it asks who is using it, then shows Home. */

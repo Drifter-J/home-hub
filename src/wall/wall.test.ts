@@ -6,7 +6,7 @@ import { isWallOn } from './schedule'
 import { defaultRotation, fitScale, nextRotation, parseRotation } from './stage'
 
 const at = (h: number, m: number, s = 0) => new Date(2027, 0, 14, h, m, s)
-const plan = (title: string, start: number, end: number): Plan => ({ title, start, end, owner: 'jaye' })
+const plan = (title: string, start: number, end: number): Plan => ({ title, start, end, owner: 'jay' })
 
 describe('wall times', () => {
   it.each([

@@ -10,9 +10,9 @@ beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('VITE_LOCAL_ONLY', '1')
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
-  localStorage.setItem('hub-me', 'jaye')
-  const shares = { meldee: 500, jaye: 500 }
-  const pizza = { kind: 'expense', id: 'a', date: '2027-01-14', title: 'Pizza', pence: 1000, paidBy: 'jaye', shares }
+  localStorage.setItem('hub-me', 'jay')
+  const shares = { mel: 500, jay: 500 }
+  const pizza = { kind: 'expense', id: 'a', date: '2027-01-14', title: 'Pizza', pence: 1000, paidBy: 'jay', shares }
   localStorage.setItem('hub-data-v1', JSON.stringify({ money: [{ ...pizza, createdAt: 1 }] }))
 })
 afterEach(() => {

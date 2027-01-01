@@ -36,7 +36,7 @@ export function sharesFor(
   if (split === 'equal') return splitEqually(pence, paidBy)
   if (split === 'full') return owedInFull(pence, paidBy)
   if (typedShare === null || typedShare > pence) return null
-  const shares = { meldee: 0, jaye: 0 }
+  const shares = { mel: 0, jay: 0 }
   shares[otherPerson(paidBy)] = typedShare
   shares[paidBy] = pence - typedShare
   return shares

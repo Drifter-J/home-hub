@@ -17,7 +17,7 @@ const LIST = {
     { id: 'm', name: 'Mel', writable: true },
     { id: 'j', name: 'Jay', writable: true },
   ],
-  chosen: { meldee: 'm', jaye: 'j' },
+  chosen: { mel: 'm', jay: 'j' },
 }
 
 const settle = () => act(() => new Promise((drawn) => setTimeout(drawn, 20)))

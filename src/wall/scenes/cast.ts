@@ -71,7 +71,7 @@ export function goat(s: Stage, x: number, pose: GoatPose) {
 /* The people, facing right: # is hair and body, + the face, o an eye. Each row ends four columns in front of the middle. */
 const HEAD: Record<Person, string[]> = {
   /* A ponytail, tied at the back. */
-  meldee: [
+  mel: [
     '......####..',
     '.....######.',
     '.##.########',
@@ -82,7 +82,7 @@ const HEAD: Record<Person, string[]> = {
     '.+....++++..',
   ],
   /* Long hair in an S curl: out at the shoulder, in at the back, and out again at the ends. */
-  jaye: [
+  jay: [
     '......#####..',
     '.....#######.',
     '....#########',
@@ -191,7 +191,7 @@ export function stride(x: number, running: boolean): Required<Pick<Pose, 'legs' 
 
 /** Faster than this, in columns a second, is a run. */
 const RUN = 14
-const BLINK: Record<Person, [offset: number, every: number]> = { meldee: [1, 3.7], jaye: [2.2, 4.3] }
+const BLINK: Record<Person, [offset: number, every: number]> = { mel: [1, 3.7], jay: [2.2, 4.3] }
 export const blinkOf = (s: Stage, who: Person) => s.blinks(...BLINK[who])
 
 function dust(s: Stage, x: number, f: number) {

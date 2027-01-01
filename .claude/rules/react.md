@@ -93,7 +93,7 @@ Rules marked (vercel) come from the `vercel-react-best-practices` skill, kept on
 - No `any`, and no `!` to silence a missing value. Handle the missing case. (lint)
 - Treat outside data (Supabase, TfL, Google, storage) as `unknown` until checked.
 - Array items may be missing, so handle `undefined`. (types)
-- Prefer unions such as `'meldee' | 'jaye' | 'both'` over enums or loose strings.
+- Prefer unions such as `'mel' | 'jay' | 'both'` over enums or loose strings.
 - Name things in full words. Comment on why, not what.
 
 ## Tests

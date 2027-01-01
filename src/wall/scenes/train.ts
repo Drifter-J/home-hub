@@ -20,8 +20,8 @@ export function train(s: Stage) {
 
   goat(s, 62 + ride, { blink: s.blinks(0, 3.1), lift: hop(t, 8.3, 0.45, 3) })
   const tap = t < 3 && Math.floor(t * 4) % 2 === 0 ? 1 : 0
-  person(s, 'meldee', 48 + ride, {
-    blink: blinkOf(s, 'meldee'),
+  person(s, 'mel', 48 + ride, {
+    blink: blinkOf(s, 'mel'),
     legs: [
       [0, 0],
       [tap, tap],
@@ -29,8 +29,8 @@ export function train(s: Stage) {
     lift: hop(t, 9, 0.45, 3),
   })
   const watch = between(t, 1, 2.6)
-  person(s, 'jaye', 34 + ride, {
-    blink: blinkOf(s, 'jaye'),
+  person(s, 'jay', 34 + ride, {
+    blink: blinkOf(s, 'jay'),
     arms: watch ? [HANG[0], [-1, -1]] : HANG,
     nod: watch ? -1 : 0,
     lift: hop(t, 9.6, 0.45, 3),

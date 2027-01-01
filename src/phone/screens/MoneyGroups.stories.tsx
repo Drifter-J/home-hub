@@ -29,7 +29,7 @@ export const List: StoryObj = {
       <GroupList
         groups={[HOME, NEW_GROUP, TRIP]}
         money={[...HOME_MONEY, ...TRIP_MONEY]}
-        me="jaye"
+        me="jay"
         shown={undefined}
         onPick={nothing}
         onNew={nothing}
@@ -45,7 +45,7 @@ export const ListInAGroup: StoryObj = {
       <GroupList
         groups={[HOME, TRIP]}
         money={[...HOME_MONEY, ...TRIP_MONEY]}
-        me="jaye"
+        me="jay"
         shown={TRIP.id}
         onPick={nothing}
         onNew={nothing}

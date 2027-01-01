@@ -40,7 +40,7 @@ export const day = fc
 export const todo: fc.Arbitrary<Todo> = fc.record(
   {
     id,
-    list: fc.constantFrom('meldee', 'jaye', 'shopping'),
+    list: fc.constantFrom('mel', 'jay', 'shopping'),
     title: words,
     createdAt: moment,
     due: day,
@@ -94,8 +94,8 @@ export const expense: fc.Arbitrary<Expense> = fc
     fc.double({ min: 0, max: 1, noNaN: true }),
   )
   .map(([base, part]) => {
-    const meldee = Math.round(base.pence * part)
-    return { ...base, shares: { meldee, jaye: base.pence - meldee } }
+    const mel = Math.round(base.pence * part)
+    return { ...base, shares: { mel, jay: base.pence - mel } }
   })
 export const moneyEntry: fc.Arbitrary<MoneyEntry> = fc.oneof(expense, payment)
 

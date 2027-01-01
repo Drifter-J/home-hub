@@ -21,11 +21,11 @@ export function five(s: Stage) {
   const patting = between(t, 7.6, 9.2)
   /* Once they have met, each stands as the scene says. Until then they just run. */
   const met = (arms: Pair): Pose => (t < 3.4 ? {} : { lift: jump, arms, legs: jump > 1 ? TUCKED : undefined })
-  const meldee = track(t, [0, 134], [3.4, 69])
+  const mel = track(t, [0, 134], [3.4, 69])
   actor(
     s,
-    'meldee',
-    meldee,
+    'mel',
+    mel,
     met(
       slapping
         ? HIGH_FIVE
@@ -37,8 +37,8 @@ export function five(s: Stage) {
           : HANG,
     ),
   )
-  const jaye = track(t, [0, -6], [3.4, 57])
-  actor(s, 'jaye', t > 6.6 ? { ...jaye, f: -1 } : jaye, met(slapping ? HIGH_FIVE : patting ? [HANG[0], [3, 1]] : HANG))
+  const jay = track(t, [0, -6], [3.4, 57])
+  actor(s, 'jay', t > 6.6 ? { ...jay, f: -1 } : jay, met(slapping ? HIGH_FIVE : patting ? [HANG[0], [3, 1]] : HANG))
   burst(s, 63, 26, 3.8)
   burst(s, 48, 20, 7.9)
 }
