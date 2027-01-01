@@ -1,0 +1,59 @@
+name: CI for guides
+
+# `ci.yml` starts no run for a pull request that changes only guides, rules or mockups. If main's ruleset requires
+# CI's checks, such a pull request would wait for them for ever. This reports the same four names for it, passed.
+# It reports them only when every changed file is one that `ci.yml` ignores. A pull request that changes anything
+# else as well gets its checks from `ci.yml` alone: the stand-ins are skipped, and a skipped matrix job reports
+# under its own name, not the four.
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - 'design/**'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Guides only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      only: ${{ steps.files.outputs.only }}
+    steps:
+      # The same two patterns as `ci.yml` ignores. A renamed file counts under both of its names.
+      - name: Look for a changed file that CI checks
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          checked=$(grep -Evc '(\.md$|^design/)' <<< "$files" || true)
+          if [ "$checked" -eq 0 ]; then
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$checked changed files are checked by CI, so this stands in for nothing." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  stand-in:
+    name: ${{ matrix.check }}
+    needs: changes
+    if: ${{ needs.changes.outputs.only == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        # The names of `ci.yml`'s jobs that run on every pull request.
+        check: [Build, Flows, Looks, Coverage]
+    steps:
+      - name: Nothing to check
+        env:
+          CHECK: ${{ matrix.check }}
+        run: echo "Only guides, rules or mockups changed, so there is nothing for $CHECK to check." >> "$GITHUB_STEP_SUMMARY"

@@ -73,6 +73,16 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - The wall reaches the function only through `askQuote` in `store.ts`; `src/shared/live/quote.ts` checks the answer and holds the timing rules.
 - Published without Supabase's own sign-in check, like the Google functions, and checked in the function: any household role, the wall and test accounts included. Strangers and accounts with no role are refused.
 
+## Factory
+- Put the `factory` label on an issue and GitHub builds it with nobody watching. One model checks that the issue is clear and small. Another builds it and opens a draft pull request. Once CI passes, a third, which saw none of the building, reviews it. `.github/workflows/factory-*.yml` run it, with the prompts and scripts in `.github/factory/`.
+- Only the repository owner's own label starts it, and the models read only what the owner wrote. For somebody else's issue, say what is wanted in a comment.
+- `auto` on the issue lets it merge the pull request itself. Without it, it stops at a pull request that is ready, and asks for the owner's review.
+- `needs-human` means it has stopped and mentioned the owner. Take the label off the issue to let it carry on.
+- It stops with a question when the issue is unclear. It stops for a person when the work needs a new package, or a change under `supabase/`, `scripts/`, `.github/` or `.claude/`, to this file, or to a `wrangler.jsonc`, `.npmrc`, `.gitignore` or `.env` file. It also stops after two failed goes at putting right what CI or the review found.
+- It never judges pictures. When only Looks fails, it adds CI's new pictures to the commit and shows them in the description. Approving the pull request accepts them, and with `auto` that approval is what merges it.
+- One issue at a time, and five builds a day. An hourly sweep starts whatever had to wait.
+- The factory's GitHub App can't change workflows. Keep it that way: a person changes the factory.
+
 ## Always
 - The wall never shows Money, and never loads phone code.
 - Orange (`delay`) and red (`stop`) are for trains only. The one other red is `failed`, the mark on a toast for something that didn't happen. Pink is Mel, cyan is Jay, purple is both.
