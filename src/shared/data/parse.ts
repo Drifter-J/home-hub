@@ -75,8 +75,11 @@ export function parsePlan(f: Fields): Plan | null {
   return isMinute(f.start) && isMinute(f.end) && f.end > f.start ? { ...base, start: f.start, end: f.end } : null
 }
 
-const period = (f: Fields): OnPeriod | null =>
-  isMinute(f.from) && isMinute(f.to) && f.to > f.from ? { from: f.from, to: f.to } : null
+/**
+ * One that ends before it starts is kept. Each end is saved by itself, so someone may be halfway through
+ * changing it. Settings says it is ignored, and `isWallOn` never turns the wall on for it.
+ */
+const period = (f: Fields): OnPeriod | null => (isMinute(f.from) && isMinute(f.to) ? { from: f.from, to: f.to } : null)
 
 export const USUAL_WALL_TIMES: OnPeriod[] = [
   { from: 7 * 60 + 30, to: 9 * 60 },

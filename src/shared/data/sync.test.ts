@@ -466,6 +466,15 @@ describe('live updates', () => {
     expect(server.asked.filter((asked) => asked.verb === 'select')).toEqual([])
   })
 
+  it('keeps a wall time that ends before it starts, as someone may be halfway through changing it', async () => {
+    const { store } = await open()
+    const halfway = [{ from: 1200, to: 1140 }]
+    act(() => void store.updateHub((old) => ({ ...old, settings: { ...old.settings, wallTimes: halfway } })))
+    await settle()
+    act(() => void server.live('settings', { new: server.rows.settings }))
+    expect(now(() => store.useHub((d) => d.settings.wallTimes))).toEqual(halfway)
+  })
+
   it('takes new settings, but not damaged ones', async () => {
     const { store } = await open()
     const minutes = () => now(() => store.useHub((d) => d.settings.wakeMinutes))
