@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lays out what the reviewer may see, in a folder of its own: the owner's words, triage's reading of them, the
-# change, and main's rules and mockups. Nothing from the builder but the change itself. The folder is not a copy of the project, so nothing in
+# change, and main's rules. Nothing from the builder but the change itself. The folder is not a copy of the project, so nothing in
 # the change can set up or steer the reviewer's session. Holds a token that can only read.
 # Run at main, with all of its history. Needs ISSUE, PR and SHA.
 . "$(dirname "$0")/lib.sh"
@@ -22,10 +22,9 @@ git diff --name-only --no-renames --diff-filter=MD "$base" "$SHA" -- tests/looks
   git show "$base:$picture" >"$desk/before/$(basename "$picture")"
 done
 
-# The rules and mockups are main's, so a change can't loosen the rules it is held to.
+# The rules are main's, so a change can't loosen the rules it is held to.
 cp CLAUDE.md "$desk/CLAUDE.md"
 cp -R .claude/rules "$desk/.claude/rules"
-cp -R design "$desk/design"
 # The files as the change leaves them, to read around the change. Not the ones above.
 git archive "$SHA" | tar -x -C "$desk/after"
 rm -rf "$desk/after/.claude" "$desk/after/.github" "$desk/after/CLAUDE.md" "$desk/after/design" "$desk/after/.mcp.json"

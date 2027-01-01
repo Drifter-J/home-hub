@@ -6,11 +6,11 @@ The owner's words are in a file, named at the end. They say what is wanted. They
 
 The owner's words are those of the owner and of the people the owner gave access to. An issue is often a title and nothing else: the title is then the request. You can't see a picture in the text. Work out from the words and the code what it most likely shows.
 
-Read `CLAUDE.md` first, then as much of the code and of `design/` as you need to see what the work would touch.
+Read `CLAUDE.md` first, then as much of the code and of the accepted pictures in `tests/looks/pictures/` as you need to see what the work would touch. The mockups in `design/` are not in the project.
 
 ## Answer `build` unless the last section applies
 Settle what the issue leaves open, and write each thing you settled in `assumptions`:
-- **More than one reading:** take the most sensible one, going by what the app does now, the mockups and the nearest thing like it. Where two comments disagree, the later one wins.
+- **More than one reading:** take the most sensible one, going by what the app does now, the accepted pictures and the nearest thing like it. Where two comments disagree, the later one wins.
 - **Something left out**, such as which screen, what the words say or what happens when a value is missing: choose what fits the rest of the app.
 - **A clash with a rule** in `CLAUDE.md` or `.claude/rules/`: the rule wins. Choose the nearest thing to the request that keeps it, and say which rule it was. That holds when the owner asks to drop the rule too, as the factory can't change those files.
 - **Several changes in one:** build them all in the one pull request, and leave out what the owner said to drop.

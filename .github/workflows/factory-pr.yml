@@ -145,7 +145,7 @@ jobs:
         run: bash .github/factory/pictures.sh
 
   # A separate model run that was not there for the build. It gets a folder holding the owner's words, triage's reading
-  # of them, the change with its pictures, and main's rules and mockups, and can only read and search it. It runs no project code, and this job
+  # of them, the change with its pictures, and main's rules, and can only read and search it. It runs no project code, and this job
   # holds the model's key and a token that can only read. Its verdict leaves as data for the next job to post.
   review:
     name: Review

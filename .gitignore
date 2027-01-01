@@ -45,5 +45,8 @@ dist-explore
 explore-results
 .wrangler
 
+# The approved mockups. Kept on our own computers, never in the repo.
+/design/*.html
+
 # Working copies made for subagents
 .claude/worktrees
