@@ -55,6 +55,9 @@ Rules marked (vercel) come from the `vercel-react-best-practices` skill, kept on
 - A window or document listener that many components need is added once and shared, not once per component. (vercel)
 
 ## Loading
+- To load something once, start the request where it is asked for, such as the click, keep its promise, and read it with `use` inside `Suspense`. Don't fetch in an effect and copy the answer into state. Our own rule in `scripts/lint/` checks this. (lint)
+- Never create the promise in the component that reads it: each render could ask again.
+- A value kept up to date by a timer or browser events, such as weather, still needs an effect. `useLive` is the pattern.
 - Start requests that don't depend on each other together, with `Promise.all`. Don't await them one after another. (vercel)
 - Await inside the branch that needs the result, and check what you already know before awaiting anything. (vercel)
 - Load each main area with `lazy`, inside its own `Suspense`, so the frame shows before the content.

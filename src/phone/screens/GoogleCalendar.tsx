@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, use, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { canUse, type CalendarList } from '@/shared/data/google'
 import { chooseCalendars, disconnectGoogle, googleCalendars, googleConnectUrl, useGoogle } from '@/shared/data/store'
@@ -12,26 +12,19 @@ type Picked = Record<Person, string>
 const NONE: Picked = { meldee: '', jaye: '' }
 const noteClass = 'text-summary text-ink-quiet'
 
-function CalendarPicker({ onClose }: { onClose: () => void }) {
+type Asking = ReturnType<typeof googleCalendars>
+
+/** Waits for Google's answer, so it goes inside `Suspense`. */
+function CalendarPicker({ asking, onClose }: { asking: Asking; onClose: () => void }) {
+  const list = use(asking)
+  if (!list) return <p className={noteClass}>Couldn’t reach Google. Close this and try again.</p>
+  return <CalendarChoices list={list} onClose={onClose} />
+}
+
+function CalendarChoices({ list, onClose }: { list: CalendarList; onClose: () => void }) {
   const say = useSay()
-  const [list, setList] = useState<CalendarList | 'loading' | 'failed'>('loading')
-  const [picked, setPicked] = useState(NONE)
+  const [picked, setPicked] = useState<Picked>({ ...NONE, ...list.chosen })
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let open = true
-    void googleCalendars().then((found) => {
-      if (!open) return
-      setList(found ?? 'failed')
-      if (found) setPicked({ ...NONE, ...found.chosen })
-    })
-    return () => {
-      open = false
-    }
-  }, [])
-
-  if (list === 'loading') return <p className={noteClass}>Asking Google…</p>
-  if (list === 'failed') return <p className={noteClass}>Couldn’t reach Google. Close this and try again.</p>
 
   const save = async () => {
     setSaving(true)
@@ -104,10 +97,17 @@ export function GoogleCalendar() {
   const status = useGoogle()
   const now = useNow()
   const [open, setOpen] = useState<'calendars' | 'disconnect' | null>(null)
+  /** Asked afresh each time the sheet opens, and kept while it slides away. */
+  const [asking, setAsking] = useState<Asking | null>(null)
   const [starting, setStarting] = useState(false)
   const needsSignIn = !status?.connected || status.problem === 'signed_out'
   const close = () => setOpen(null)
   const words = googleWords(status, now.getTime())
+
+  const choose = () => {
+    setAsking(googleCalendars())
+    setOpen('calendars')
+  }
 
   const connect = async () => {
     setStarting(true)
@@ -132,7 +132,7 @@ export function GoogleCalendar() {
                 {status.connected ? 'Reconnect' : 'Connect Google Calendar'}
               </Button>
             ) : (
-              <Button variant={status.ready ? 'secondary' : 'primary'} onClick={() => setOpen('calendars')}>
+              <Button variant={status.ready ? 'secondary' : 'primary'} onClick={choose}>
                 Choose calendars
               </Button>
             )}
@@ -145,7 +145,11 @@ export function GoogleCalendar() {
         )}
       </Card>
       <BottomSheet open={open === 'calendars'} onClose={close} title="Whose calendar is whose">
-        <CalendarPicker onClose={close} />
+        {asking && (
+          <Suspense fallback={<p className={noteClass}>Asking Google…</p>}>
+            <CalendarPicker asking={asking} onClose={close} />
+          </Suspense>
+        )}
       </BottomSheet>
       <BottomSheet
         open={open === 'disconnect'}
