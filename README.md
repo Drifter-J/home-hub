@@ -125,11 +125,12 @@ Setting it up is done once:
    gh secret set CLAUDE_CODE_OAUTH_TOKEN
    ```
 
-4. Make the three labels:
+4. Make the four labels:
 
    ```sh
    gh label create factory --description "Start the factory on this issue"
    gh label create hold --description "The factory waits for a person to approve before it merges this"
+   gh label create in-progress --description "The factory is working on this"
    gh label create needs-human --description "The factory stopped and is waiting for a person"
    ```
 

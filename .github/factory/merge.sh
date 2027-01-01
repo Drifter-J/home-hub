@@ -38,13 +38,17 @@ if has "$names" hold; then
   if [ "$verdict" = none ] && ! jq -e --arg owner "$OWNER" '[.requested_reviewers[].login] | index($owner)' <<<"$pr_json" >/dev/null; then
     gh api --method POST "repos/$REPO/pulls/$PR/requested_reviewers" -f "reviewers[]=$OWNER" --silent
   fi
-  [ "$verdict" = approved ] || leave "its issue has the hold label, so it waits for a person to approve ${sha:0:7}."
+  if [ "$verdict" != approved ]; then
+    not_working "$issue"
+    leave "its issue has the hold label, so it waits for a person to approve ${sha:0:7}."
+  fi
 fi
 
 # The commit on main is named after the pull request, as when a person squashes one. `sha` makes GitHub refuse if
 # the branch has moved since the checks above.
 if refusal=$(gh api --method PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$sha" \
   -f commit_title="$title (#$PR)" --jq .message 2>&1); then
+  not_working "$issue"
   say "Merged #$PR. CI publishes it from main."
   exit 0
 fi
