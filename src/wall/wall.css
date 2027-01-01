@@ -9,6 +9,11 @@
   background: var(--page);
   color: var(--ink);
   overflow: hidden;
+  /*
+   * As on the phone, then Noto Sans KR for what Geist can't write, such as Korean. `koreanFont.ts` loads it. Until it
+   * has, or if it can't, the browser picks a font of its own.
+   */
+  font-family: 'Geist Variable', 'Noto Sans KR', sans-serif;
   line-height: 1.25;
   /*
    * A word with nowhere to break, such as a web address, is broken where its line ends, and counts as no wider
@@ -103,13 +108,10 @@
   min-width: 0;
   min-height: 44px;
 }
-.all-day span,
-.next-days p {
+.all-day span {
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
   background: color-mix(in srgb, var(--c) 16%, transparent);
   border-radius: 14px;
-}
-.all-day span {
   max-width: 100%;
   height: 44px;
   padding: 0 12px;
@@ -122,7 +124,6 @@
 }
 /* Not accepted by everyone yet: a dashed outline with nothing inside, and a question mark where there is a time. */
 .all-day span.tentative,
-.next-days p.tentative,
 .plan.tentative > div {
   background: var(--card);
   border: 2px dashed var(--c);
@@ -214,23 +215,32 @@
 .plan small span {
   display: none;
 }
-/* Tall enough for two lines: the time goes under the title, in full. */
-@container (min-height: 56px) {
+/*
+ * Tall enough for two lines: the time goes under the title, in full. An hour is this tall even on the fullest wall,
+ * with the scenes, the quote and a row of all-day plans: 1060 - 66 (padding and edges) - 174 (scenes) - 44 (day names)
+ * - 58 (all day) = 718 for 15 hours, 47.9 each. A plan is drawn 2px short of its slot, and its edge takes up to 4
+ * more, so a slot of 47 has 41 for its words: a title of 23 and a time of 18. Every 23 more is another line of the title.
+ */
+@container (min-height: 47px) {
   .plan > div {
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
+    justify-content: center;
     gap: 0;
-    padding-block: 5px;
+    padding-block: 0;
   }
   .plan b {
     flex: none;
+    line-height: 23px;
+  }
+  .plan small {
+    line-height: 18px;
   }
   .plan small span {
     display: inline;
   }
 }
-@container (min-height: 80px) {
+@container (min-height: 70px) {
   .plan b {
     white-space: normal;
     display: -webkit-box;
@@ -238,9 +248,32 @@
     -webkit-line-clamp: 2;
   }
 }
-@container (min-height: 104px) {
+@container (min-height: 94px) {
   .plan b {
     -webkit-line-clamp: 3;
+  }
+}
+/* Room to spare, so the lines are 24 and 20, 5 below the top. Every 24 more is another line of the title. */
+@container (min-height: 104px) {
+  .plan > div {
+    justify-content: flex-start;
+    padding-block: 5px;
+  }
+  .plan b {
+    line-height: 24px;
+  }
+  .plan small {
+    line-height: 20px;
+  }
+}
+@container (min-height: 128px) {
+  .plan b {
+    -webkit-line-clamp: 4;
+  }
+}
+@container (min-height: 152px) {
+  .plan b {
+    -webkit-line-clamp: 5;
   }
 }
 /* Barely a line tall, as a half-hour plan is when the grid is squeezed. */
@@ -256,13 +289,12 @@
     line-height: 18px;
   }
 }
-/* Sharing the column with a clashing plan. */
+/* Sharing the column with a clashing plan. Its title's lines are 20 tall. */
 .plan.narrow > div {
   right: 4px;
   --side: 6px;
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
   gap: 0;
 }
 .plan.narrow b {
@@ -275,7 +307,7 @@
 .plan.narrow small {
   display: none;
 }
-@container (min-height: 50px) {
+@container (min-height: 47px) {
   .plan.narrow small {
     display: block;
   }
@@ -286,7 +318,7 @@
     -webkit-line-clamp: 2;
   }
 }
-@container (min-height: 72px) {
+@container (min-height: 70px) {
   .plan.narrow b {
     white-space: normal;
     display: -webkit-box;
@@ -294,9 +326,19 @@
     -webkit-line-clamp: 2;
   }
 }
-@container (min-height: 92px) {
+@container (min-height: 90px) {
   .plan.narrow b {
     -webkit-line-clamp: 3;
+  }
+}
+@container (min-height: 112px) {
+  .plan.narrow b {
+    -webkit-line-clamp: 4;
+  }
+}
+@container (min-height: 132px) {
+  .plan.narrow b {
+    -webkit-line-clamp: 5;
   }
 }
 /*
@@ -352,51 +394,6 @@
   height: 12px;
   border-radius: 50%;
   background: var(--ink);
-}
-
-.next-days {
-  flex: none;
-  border-top: 1px solid var(--edge);
-  padding-top: 14px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.next-days > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.next-days h3 {
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--ink-quiet);
-}
-.next-days p {
-  padding: 4px 10px;
-  display: flex;
-  flex-direction: column;
-}
-.next-days p b {
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.next-days p small {
-  font-size: 18px;
-  line-height: 20px;
-  color: var(--c);
-  font-variant-numeric: tabular-nums;
-}
-.next-days i {
-  font-size: 18px;
-  line-height: 22px;
-  color: var(--ink-quiet);
 }
 
 /*

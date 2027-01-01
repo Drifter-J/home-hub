@@ -8,6 +8,8 @@ import {
   forecast,
   FULL,
   given,
+  koreanPlansFrom,
+  koreanTodosFrom,
   LONG_QUOTE,
   MEDIUM_QUOTE,
   NOW,
@@ -70,6 +72,18 @@ export const WithDottedScenes: Story = {
   beforeEach: () =>
     given({
       hub: { plans: plansFrom(IN_2027), todos: todosFrom(IN_2027) },
+      now: IN_2027,
+      weather: forecast(undefined, IN_2027),
+      quote: QUOTE,
+    }),
+}
+
+/** Korean plans and to-dos on the fullest wall, where an hour on the calendar is at its shortest. */
+export const KoreanTitles: Story = {
+  args: { now: IN_2027 },
+  beforeEach: () =>
+    given({
+      hub: { plans: koreanPlansFrom(IN_2027), todos: koreanTodosFrom(IN_2027) },
       now: IN_2027,
       weather: forecast(undefined, IN_2027),
       quote: QUOTE,
