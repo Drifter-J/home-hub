@@ -590,6 +590,8 @@ export async function deleteAccount(password: string, everything: boolean): Prom
   if (wrong) return wrong
   /* What is shared stays for the other person, so what was added offline has to reach it. */
   await flush()
+  if (!everything && pending.length > 0)
+    return 'Some changes haven’t been sent yet. Check the connection and try again.'
   const { data: answer, error } = await cloud.functions.invoke<unknown>('account', {
     body: { action: 'delete', everything },
   })

@@ -6,7 +6,7 @@ import { trackListeners } from '../../tests/units/listeners'
 let forget = () => {}
 const pretend = await vi.hoisted(() => import('../../tests/units/supabase'))
 vi.mock('@supabase/supabase-js', () => pretend)
-const { server, ok } = pretend
+const { server, ok, offline } = pretend
 
 /** What can go wrong while an account is deleted. Deleting one when all is well is a flow. */
 const ME = { user_id: 'u1', role: 'jaye', test: false }
@@ -101,6 +101,22 @@ it('says what will really go when the other person has left meanwhile, before de
   ])
   expect(screen.getByText('Your account has been deleted.')).toBeTruthy()
   expect(saved().todos).toEqual([])
+})
+
+it('waits until what was added offline has been sent, so the other person gets it', async () => {
+  const row = { id: 'milk', list: 'shopping', title: 'Milk', created_at: '2027-01-01T00:00:00Z' }
+  localStorage.setItem('hub-pending-v1', JSON.stringify([{ table: 'todos', kind: 'save', id: 'milk', row }]))
+  const usual = server.answer
+  server.answer = (asked) => (asked.verb === 'upsert' ? offline : usual(asked))
+  await open()
+  await confirm()
+  expect(screen.getByRole('alert').textContent).toMatch(/^Some changes haven’t been sent yet/)
+  expect(server.askedAccount).toEqual([])
+  server.answer = usual
+  await press('Delete')
+  expect(server.rows.todos).toContainEqual(row)
+  expect(server.askedAccount).toEqual([{ action: 'delete', everything: false }])
+  expect(screen.getByText('Your account has been deleted.')).toBeTruthy()
 })
 
 it('asks for the password even if the account’s address isn’t known', async () => {
