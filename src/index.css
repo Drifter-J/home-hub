@@ -4,6 +4,8 @@
 @import '@fontsource-variable/geist';
 
 @custom-variant dark (&:is(.dark *));
+/* While a bottom sheet is open. The toast uses it to move to the room kept free above every sheet. */
+@custom-variant sheet-open (body:has([data-slot='sheet-content'][data-open]) &);
 
 @theme inline {
   --color-page: var(--page);

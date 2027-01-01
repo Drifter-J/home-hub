@@ -42,7 +42,8 @@ function SelectContent({
       <SelectPrimitive.Positioner
         sideOffset={6}
         alignItemWithTrigger={false}
-        className="isolate z-50"
+        /* Ours: above the toast (z-60), so a row of the list is never under it. */
+        className="isolate z-[70]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
