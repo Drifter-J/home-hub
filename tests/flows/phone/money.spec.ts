@@ -14,7 +14,6 @@ test('share costs and settle up', { tag: '@tutorial' }, async ({ page, step }) =
   await step('Money', 'Money keeps track of who owes whom. It starts level.', async () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Money' }).click()
     await expect(balance).toContainText('You are all settled up')
-    await expect(page.getByRole('button', { name: 'Settle up' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
   })
 
@@ -394,6 +393,62 @@ test('pay back part of what is owed', async ({ page, step }) => {
     const balance = page.getByRole('main').getByRole('region', { name: 'Balance' })
     await expect(balance).toContainText('You owe Mel')
     await expect(balance).toContainText('£20.00')
+  })
+})
+
+test('record a payment from either of you', { tag: '@tutorial' }, async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/money')
+  const main = page.getByRole('main')
+  const balance = main.getByRole('region', { name: 'Balance' })
+  const settleUp = page.getByRole('button', { name: 'Settle up' })
+  const sheet = page.getByRole('dialog', { name: 'Record a payment' })
+  const paidBy = sheet.getByRole('group', { name: 'Paid by' })
+  const you = paidBy.getByRole('button', { name: 'You' })
+  const mel = paidBy.getByRole('button', { name: 'Mel' })
+  const amount = sheet.getByLabel('Amount in pounds')
+  const record = sheet.getByRole('button', { name: 'Record payment' })
+
+  await step('Before anything is owed', 'Tap Settle up, type the amount and choose who paid it.', async () => {
+    await settleUp.click()
+    await expect(you).toHaveAttribute('aria-pressed', 'true')
+    await expect(sheet).toContainText('Jay paid Mel')
+    await expect(amount).toHaveValue('')
+    await expect(record).toBeDisabled()
+    await write(amount, '20')
+    await mel.click()
+    await expect(sheet).toContainText('Mel paid Jay')
+    await expect(amount).toHaveValue('20')
+    await expectFitsPhone(page)
+    await record.click()
+    await expect(balance).toContainText('You owe Mel')
+    await expect(balance).toContainText('£20.00')
+    await expect(main.getByRole('listitem')).toContainText(['Mel paid Jay'])
+  })
+
+  await step(
+    'Whoever owes comes first',
+    'When something is owed, that person and the amount are filled in.',
+    async () => {
+      await settleUp.click()
+      await expect(you).toHaveAttribute('aria-pressed', 'true')
+      await expect(amount).toHaveValue('20.00')
+    },
+  )
+
+  await step('The other way', 'Choose the other person if they paid. It adds to what is owed.', async () => {
+    await mel.click()
+    await expect(amount).toHaveValue('')
+    /* Changing your mind fills in what is owed again. */
+    await you.click()
+    await expect(amount).toHaveValue('20.00')
+    await mel.click()
+    await write(amount, '45')
+    /* A second tap on the same person loses nothing. */
+    await mel.click()
+    await expect(amount).toHaveValue('45')
+    await record.click()
+    await expect(balance).toContainText('You owe Mel')
+    await expect(balance).toContainText('£65.00')
   })
 })
 

@@ -62,6 +62,22 @@ const currencyChoices = CURRENCY_CODES.map((code) => ({ value: code, label: code
 const HOME = { id: undefined, name: 'Home', currency: 'GBP' } as const
 type Shown = Group | typeof HOME
 
+/** Whose money it was. You always come first. */
+function PaidBy({ me, value, onChange }: { me: Person; value: Person; onChange: (person: Person) => void }) {
+  const other = otherPerson(me)
+  return (
+    <Segmented
+      label="Paid by"
+      value={value}
+      onChange={onChange}
+      choices={[
+        { value: me, label: 'You', owner: me },
+        { value: other, label: ownerName[other], owner: other },
+      ]}
+    />
+  )
+}
+
 /** Adds an expense, or changes `expense` if there is one. */
 function ExpenseForm({
   expense,
@@ -75,7 +91,6 @@ function ExpenseForm({
   onClose: () => void
 }) {
   const say = useSay()
-  const other = otherPerson(me)
   const [title, setTitle] = useState(expense?.title ?? '')
   /* Until someone chooses, the category follows the name. */
   const [chosen, setChosen] = useState<Category | undefined>(expense?.category)
@@ -157,15 +172,7 @@ function ExpenseForm({
           </Field>
         </div>
       </div>
-      <Segmented
-        label="Paid by"
-        value={paidBy}
-        onChange={setPaidBy}
-        choices={[
-          { value: me, label: 'You', owner: me },
-          { value: other, label: ownerName[other], owner: other },
-        ]}
-      />
+      <PaidBy me={me} value={paidBy} onChange={setPaidBy} />
       <Segmented
         label="Split"
         value={split}
@@ -207,7 +214,10 @@ function ExpenseForm({
   )
 }
 
-/** Records a payment in one currency. Give it that currency as its `key`, so the amount starts again with it. */
+/**
+ * Records a payment in one currency, from either person. It starts as whoever owes paying all of it back.
+ * Give it that currency as its `key`, so the amount starts again with it.
+ */
 function Payment({
   me,
   group,
@@ -222,10 +232,20 @@ function Payment({
   onClose: () => void
 }) {
   const say = useSay()
-  const from = balance > 0 ? otherPerson(me) : me
-  const [amount, setAmount] = useState(plainAmount(Math.abs(balance), currency))
+  const owed = whoIsOwed(balance, me)
+  const owing = owed && otherPerson(owed)
+  /* Only what is owed can be filled in. A payment the other way adds to it, so it could be any amount. */
+  const offered = (person: Person) => (person === owing ? plainAmount(Math.abs(balance), currency) : '')
+  const [from, setFrom] = useState<Person>(owing ?? me)
+  const [amount, setAmount] = useState(() => offered(from))
   const pence = parseAmount(amount, currency)
-  const tooMuch = pence !== null && pence > Math.abs(balance)
+  const tooMuch = pence !== null && from === owing && pence > Math.abs(balance)
+  const payFrom = (person: Person) => {
+    if (person === from) return
+    setFrom(person)
+    /* With nothing owed there was nothing to fill in, so what was typed stands whoever paid it. */
+    if (owing) setAmount(offered(person))
+  }
   return (
     <form
       className="grid gap-4"
@@ -237,6 +257,7 @@ function Payment({
         onClose()
       }}
     >
+      <PaidBy me={me} value={from} onChange={payFrom} />
       <p>
         {ownerName[from]} paid {ownerName[otherPerson(from)]}
       </p>
@@ -246,7 +267,8 @@ function Payment({
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           inputMode="decimal"
-          aria-invalid={pence === null || tooMuch}
+          placeholder={plainAmount(0, currency)}
+          aria-invalid={(amount !== '' && pence === null) || tooMuch}
         />
       </Field>
       <p className="text-label text-ink-quiet">
@@ -261,7 +283,10 @@ function Payment({
   )
 }
 
-/** Each currency is settled on its own, so with more than one, it asks which. */
+/**
+ * Each currency is settled on its own, so with more than one, it asks which. With nothing owed, a payment can still be
+ * recorded in the group's currency.
+ */
 function SettleUp({
   me,
   group,
@@ -275,7 +300,12 @@ function SettleUp({
 }) {
   /* Set when the sheet opens, so a balance arriving from the other phone can't change what is being typed. */
   const [chosen, setChosen] = useState<Currency>(balances[0]?.[0] ?? group.currency)
+  const [nothingOwed] = useState(balances.length === 0)
   const settling = balances.find(([code]) => code === chosen)
+  const payment = (balance: number) => (
+    <Payment key={chosen} me={me} group={group} balance={balance} currency={chosen} onClose={onClose} />
+  )
+  if (nothingOwed) return payment(settling?.[1] ?? 0)
   return (
     <>
       {balances.length > 1 && (
@@ -286,11 +316,7 @@ function SettleUp({
           onChange={setChosen}
         />
       )}
-      {settling ? (
-        <Payment key={chosen} me={me} group={group} balance={settling[1]} currency={chosen} onClose={onClose} />
-      ) : (
-        <p>Nothing is owed in {CURRENCIES[chosen].plural} any more.</p>
-      )}
+      {settling ? payment(settling[1]) : <p>Nothing is owed in {CURRENCIES[chosen].plural} any more.</p>}
     </>
   )
 }
@@ -483,7 +509,7 @@ export function MoneyScreen({
             <Button variant="secondary" disabled={money.length === 0} onClick={exportAll}>
               Export CSV
             </Button>
-            <Button variant="secondary" disabled={balances.length === 0} onClick={() => setSheet('settle')}>
+            <Button variant="secondary" onClick={() => setSheet('settle')}>
               Settle up
             </Button>
           </ButtonRow>
