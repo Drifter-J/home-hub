@@ -236,7 +236,9 @@ describe('fetching everything', () => {
   it('keeps a change that was saved while the fetch was on its way', async () => {
     const { titles, add } = await open()
     const slow = later()
-    server.answer = only('todos', 'select', slow.answer)
+    /* Once the change is saved it fetches again, to be sure. Until that answers, the first fetch is what shows. */
+    const fetches = [slow.answer, later().answer]
+    server.answer = (asked) => (asked.table === 'todos' && asked.verb === 'select' ? fetches.shift() : undefined)
     dispatchEvent(new Event('online'))
     await settle()
     add(todo('mine'))
@@ -244,6 +246,45 @@ describe('fetching everything', () => {
     slow.give(ok([row('theirs')]))
     await settle()
     expect(titles()).toEqual(['theirs', 'mine'])
+  })
+
+  it('shows what the other phone did when our save is answered while the fetch is on its way', async () => {
+    const { titles, add } = await open()
+    const slow = later()
+    let saved = ok(null)
+    server.answer = (asked) => {
+      if (asked.verb !== 'upsert') return undefined
+      saved = pretend.usual(asked)
+      return slow.answer
+    }
+    add(todo('a', 'mine'))
+    await settle()
+    server.rows.todos = [row('a', 'theirs')]
+    slow.give(saved)
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(titles()).toEqual(['theirs'])
+  })
+
+  it('keeps to the newer fetch when an older one answers last', async () => {
+    const { titles, add } = await open()
+    const [older, save] = [later(), later()]
+    const fetches = [older.answer]
+    server.answer = (asked) => {
+      if (asked.table === 'todos' && asked.verb === 'select') return fetches.shift()
+      return asked.verb === 'upsert' ? save.answer : undefined
+    }
+    dispatchEvent(new Event('online'))
+    await settle()
+    add(todo('a', 'mine'))
+    await settle()
+    server.rows.todos = [row('a', 'theirs')]
+    save.give(ok([{ id: 'a' }]))
+    await settle()
+    expect(titles()).toEqual(['theirs'])
+    older.give(ok([]))
+    await settle()
+    expect(titles()).toEqual(['theirs'])
   })
 
   it.each([
@@ -366,6 +407,63 @@ describe('live updates', () => {
     })
     expect(titles()).toEqual(['mine'])
     expect(now(() => store.useHub((d) => d.settings.wakeMinutes))).toBe(30)
+  })
+
+  it('keeps what the other phone did while our own change was being saved', async () => {
+    const { titles, add } = await open()
+    const slow = later()
+    let saved = ok(null)
+    server.answer = (asked) => {
+      if (asked.verb !== 'upsert') return undefined
+      saved = pretend.usual(asked)
+      return slow.answer
+    }
+    add(todo('a'))
+    await settle()
+    server.rows.todos = []
+    act(() => void server.live('todos', { eventType: 'DELETE', old: { id: 'a' } }))
+    slow.give(saved)
+    await settle()
+    expect(titles()).toEqual([])
+  })
+
+  it('tries again when the fetch for what the other phone did fails', async () => {
+    const { titles, add } = await open()
+    const save = later()
+    const fetches = [offline]
+    server.answer = (asked) => {
+      if (asked.table === 'todos' && asked.verb === 'select') return fetches.shift()
+      return asked.verb === 'upsert' ? save.answer : undefined
+    }
+    add(todo('a'))
+    await settle()
+    act(() => void server.live('todos', { eventType: 'DELETE', old: { id: 'a' } }))
+    save.give(ok([{ id: 'a' }]))
+    await settle()
+    expect(titles()).toEqual(['a'])
+    await settle(retried)
+    expect(titles()).toEqual([])
+  })
+
+  it('doesn’t fetch again when what arrives is our own change coming back', async () => {
+    const { add, remove } = await open()
+    const slow = [later(), later()]
+    const answers = slow.map((one) => one.answer)
+    server.answer = (asked) => (asked.verb === 'upsert' || asked.verb === 'delete' ? answers.shift() : undefined)
+    server.asked.length = 0
+    add(todo('a'))
+    await settle()
+    /* The database writes a time its own way. */
+    const echo = { ...row('a'), created_at: '1970-01-01T00:00:01+00:00' }
+    act(() => void server.live('todos', { eventType: 'INSERT', new: echo }))
+    slow[0]?.give(ok([{ id: 'a' }]))
+    await settle()
+    remove('a')
+    await settle()
+    act(() => void server.live('todos', { eventType: 'DELETE', old: { id: 'a' } }))
+    slow[1]?.give(ok([{ id: 'a' }]))
+    await settle()
+    expect(server.asked.filter((asked) => asked.verb === 'select')).toEqual([])
   })
 
   it('takes new settings, but not damaged ones', async () => {
