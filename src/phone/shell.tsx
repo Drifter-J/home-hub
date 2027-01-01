@@ -25,7 +25,7 @@ const toastMarkColour = { done: 'text-accent', failed: 'text-failed' }
 export function Toast({ text, told = 'done', onUndo }: { text: string; told?: Told; onUndo?: () => void }) {
   const Mark = toastMark[told]
   return (
-    <div className="pointer-events-auto flex min-h-13 animate-in items-center gap-3 rounded-xl border border-edge bg-card py-1 pr-1 pl-4 shadow-float duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
+    <div className="pointer-events-auto flex min-h-13 animate-in items-center gap-3 rounded-xl glass py-1 pr-1 pl-4 shadow-float duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
       <Mark aria-hidden="true" className={cn('size-5 shrink-0', toastMarkColour[told])} />
       <span className="flex-1 py-2">{text}</span>
       {onUndo && (
