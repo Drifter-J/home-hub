@@ -85,6 +85,27 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
     await expectFitsPhone(page)
   })
 
+  await step(
+    'Straight onto a list',
+    'Tap Add beside a list’s name. That list is already chosen, and you can start typing.',
+    async () => {
+      await page.getByRole('button', { name: 'Add to Mel' }).click()
+      await expect(lists.getByRole('button', { pressed: true })).toHaveText('Mel')
+      await expect(todo).toBeFocused()
+      await write(todo, 'Water the plants')
+      await todo.press('Enter')
+      await expect(list('Mel').getByRole('listitem')).toHaveText(['Fix shelf', 'Water the plants'])
+
+      await page.getByRole('button', { name: 'Add to Groceries' }).click()
+      const item = sheet.getByLabel('Item', { exact: true })
+      await expect(item).toBeFocused()
+      await write(item, 'Bread')
+      await item.press('Enter')
+      await sheet.getByRole('button', { name: 'Close' }).click()
+      await expect(list('Groceries').getByRole('listitem')).toHaveText(['Oat milk', 'Eggs', 'Rice', 'Bread'])
+    },
+  )
+
   await step('Home', 'What is due today also shows on Home.', async () => {
     await tabs.getByRole('link', { name: 'Home' }).click()
     await expect(page.getByRole('region', { name: 'Due today' })).toContainText('Clean the bathroom')
