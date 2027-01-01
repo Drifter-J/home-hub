@@ -15,7 +15,7 @@ MAX_FIX_ROUNDS=2
 MAX_PICTURE_ROUNDS=2
 MAX_UPDATES=2
 # CI's jobs that must pass. `ci-guides.yml` reports the same names for a change CI skips.
-CHECKS='["Build","Flows","Looks","Coverage"]'
+CHECKS='["Lint","Build","Flows","Looks","Coverage"]'
 # What the factory never changes: the rules it works to, and every file that runs or is read where CI holds a
 # Cloudflare or Supabase secret. That takes in `.npmrc`, which says where `npx` fetches from, `.env` files, which
 # Wrangler reads its own settings from, and `node_modules`, where `npx` looks before it fetches anything, with the
