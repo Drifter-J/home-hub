@@ -8,7 +8,7 @@ test('export your data', { tag: '@tutorial' }, async ({ page, step }) => {
   const todo = (id: string, list: string, title: string) => ({ id, list, title, createdAt: 1 })
   await openPhoneWith(
     page,
-    { todos: [todo('a', 'jaye', 'Water the plants'), todo('b', 'meldee', 'Post the parcel')] },
+    { todos: [todo('a', 'jay', 'Water the plants'), todo('b', 'mel', 'Post the parcel')] },
     '/#/more',
   )
 
