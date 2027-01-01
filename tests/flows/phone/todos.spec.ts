@@ -128,6 +128,25 @@ test('tick off what is due', async ({ page, step }) => {
     },
   )
 
+  await step(
+    'Add straight after',
+    'Open a sheet while the message shows and it moves above the sheet, clear of every field. Undo still works there.',
+    async () => {
+      const sheet = page.getByRole('dialog', { name: 'Add' })
+      await page.getByRole('button', { name: 'Tick off Fix shelf' }).click()
+      await page.getByRole('button', { name: 'Add to a list' }).click()
+      /* The day is the field the message used to lie over: a tap there must open the days, not take the tick back. */
+      await pickDate(sheet.getByRole('button', { name: /^Due, / }), '2027-01-15')
+      await write(sheet.getByLabel('To-do', { exact: true }), 'Water the plants')
+      /* Still ticked off, behind the sheet, where a screen reader doesn't look while the sheet is open. */
+      await expect(page.getByRole('button', { name: 'Untick Fix shelf', includeHidden: true })).toBeAttached()
+      await page.getByRole('button', { name: 'Undo' }).click()
+      /* Taking the tick back leaves the sheet, and what was typed in it, alone. */
+      await sheet.getByRole('button', { name: 'Add to-do' }).click()
+      await expect(list('Jay')).toHaveText(['Fix shelfToday', 'Water the plantsTomorrow', 'PaintWed 20 Jan'])
+    },
+  )
+
   await step('Onto the shopping list', 'Moved to Shopping it becomes an item, and loses its day.', async () => {
     await page.getByRole('button', { name: /^Paint/ }).click()
     await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Shopping' }).click()

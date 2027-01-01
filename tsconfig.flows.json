@@ -5,5 +5,12 @@
     /* Flows hand small functions to the browser, so they need its types too. */
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
-  "include": ["playwright.config.ts", "playwright.looks.config.ts", "tests/flows", "tests/looks"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.looks.config.ts",
+    "playwright.fuzz.config.ts",
+    "tests/flows",
+    "tests/looks",
+    "tests/fuzz"
+  ]
 }
