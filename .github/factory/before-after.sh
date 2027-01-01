@@ -2,6 +2,8 @@
 # Writes the `## Before and after` section of a pull request from the pictures that differ between two commits, as
 # `.claude/rules/before-after.md` lays it out. It replaces the section that is there. When no picture differs it
 # leaves the description alone: the builder's own line about that stands.
+# The first changed picture of each part is open, and so is every new or removed one. The rest are folded away, as
+# one change is often on many screens. Nothing here has judged them, and the fold says so.
 # Usage: bash before-after.sh <pull request> <base commit> <head commit>, in a copy that has both commits.
 . "$(dirname "$0")/lib.sh"
 pr=$1
@@ -17,6 +19,9 @@ fi
 
 raw="https://raw.githubusercontent.com/$REPO"
 section=$(mktemp)
+folded=$(mktemp)
+folds=0
+parts=" "
 {
   echo '## Before and after'
   echo
@@ -27,11 +32,26 @@ section=$(mktemp)
     [[ $name =~ ^[A-Za-z0-9._-]+$ ]] || continue
     before="<img alt=\"$name before\" width=\"160\" src=\"$raw/$base/tests/looks/pictures/$name.png\">"
     case $kind in
-      M) printf '**%s**: before, then after\n\n%s <img alt="%s after" width="160" src="%s">\n\n' "$name" "$before" "$name" "$raw/$head/tests/looks/pictures/$name.png" ;;
+      M)
+        entry=$(printf '**%s**: before, then after\n\n%s <img alt="%s after" width="160" src="%s">' "$name" "$before" "$name" "$raw/$head/tests/looks/pictures/$name.png")
+        part=${name%%--*}
+        if [[ $parts == *" $part "* ]]; then
+          printf '%s\n\n' "$entry" >>"$folded"
+          folds=$((folds + 1))
+        else
+          parts+="$part "
+          printf '%s\n\n' "$entry"
+        fi
+        ;;
       A) printf '**%s**: new\n\n<img alt="%s" width="160" src="%s">\n\n' "$name" "$name" "$raw/$head/tests/looks/pictures/$name.png" ;;
       D) printf '**%s**: removed\n\n%s\n\n' "$name" "$before" ;;
     esac
   done <<<"$changes"
+  if [ "$folds" -gt 0 ]; then
+    printf '<details>\n<summary>%s more changed pictures of the same parts, which nobody has looked at yet</summary>\n\n' "$folds"
+    cat "$folded"
+    printf '</details>\n\n'
+  fi
   # The address comes from CI's own comment, and is left out until that is there.
   storybook=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" | jq -rs '
     [.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- storybook-link -->")))][0].body // ""
