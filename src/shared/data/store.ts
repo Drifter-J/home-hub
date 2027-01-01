@@ -5,6 +5,7 @@ import { parseCalendars, parseGoogleStatus, type CalendarList, type GoogleStatus
 import { EMPTY, isFields, parseHub } from './parse'
 import { outcomeOf, type Answer } from './outcome'
 import {
+  aheadOfItsGroup,
   changesBetween,
   fromRow,
   queueWith,
@@ -89,18 +90,19 @@ function readPending(): Change[] {
   }
 }
 
+let pending: Change[] = cloud ? readPending() : []
 const copy = read(DATA_KEY)
-let data = parseHub(copy)
+/* A full phone can have kept a change in the queue but not in the copy, so what is waiting goes back on top. */
+let data = withChanges(parseHub(copy), pending)
 /*
  * Whether Money here is the household's, and not just empty for want of a first fetch. A copy from before there
  * were groups says nothing about which currency an amount is in, and changing one of those could save yen as
  * pounds, so it isn't used. The copy leaves `groups` out until Money has been fetched, so a restart still knows.
  */
 let moneyKnown = !cloud || !!copy?.includes('"groups":')
-if (!moneyKnown) data = { ...data, money: [] }
+if (!moneyKnown) data = { ...data, groups: [], money: [] }
 let me = read(ME_KEY)
 let auth: AuthState = cloud ? { status: 'loading' } : { status: 'local' }
-let pending: Change[] = cloud ? readPending() : []
 let sync: SyncState = { waiting: pending.length, problem: null, refused: 0 }
 let userId: string | null | undefined
 let email: string | null = null
@@ -123,11 +125,15 @@ function setAuth(next: AuthState) {
   auth = next
   tell()
 }
-function setPending(next: Change[], problem = sync.problem, refused = sync.refused) {
+const keepPending = (next: Change[]) => write(PENDING_KEY, JSON.stringify(next))
+function showPending(next: Change[], problem = sync.problem, refused = sync.refused) {
   pending = next
-  write(PENDING_KEY, JSON.stringify(pending))
   sync = { waiting: pending.length, problem, refused }
   tell()
+}
+function setPending(...next: Parameters<typeof showPending>) {
+  keepPending(next[0])
+  showPending(...next)
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -463,16 +469,25 @@ if (cloud) {
  * What the rest of the app uses
  * ---------------------------------------------------------------------------------------------- */
 
-/** Returns false if the change could not be kept, so the screen can say so. */
+/**
+ * Returns false if the change could not be kept, so the screen can say so. With an online account, nothing has
+ * changed then. Without one, the change shows until the app is closed.
+ */
 export function updateHub(change: (old: HubData) => HubData): boolean {
   if (!cloud) return setData(change(data))
   if (auth.status !== 'ready' || auth.role === 'wall') return false
   const before = data
   const after = change(before)
   const changes = changesBetween(before, after)
+  if (changes.length === 0) {
+    setData(after)
+    return true
+  }
+  const queue = queueWith(pending, changes)
+  /* The queue is all that protects a change until it is sent, so one the queue can't hold isn't made at all. */
+  if (aheadOfItsGroup(queue, changes) || !keepPending(queue)) return false
   setData(after)
-  if (changes.length === 0) return true
-  setPending(queueWith(pending, changes), null)
+  showPending(queue, null)
   void flush()
   return true
 }
