@@ -25,6 +25,8 @@ describe('wall times', () => {
     expect(isWallOn(at(14, 10), USUAL_WALL_TIMES, 10, at(14, 0))).toBe(false)
     expect(isWallOn(at(14, 10), USUAL_WALL_TIMES, 30, at(14, 0))).toBe(true)
     expect(isWallOn(at(8, 0), [], 10)).toBe(false)
+    /* One that ends before it starts is ignored. */
+    expect(isWallOn(at(19, 30), [{ from: 20 * 60, to: 19 * 60 }], 10)).toBe(false)
   })
 
   it('ignores a wake time in the future, as after a clock change', () =>

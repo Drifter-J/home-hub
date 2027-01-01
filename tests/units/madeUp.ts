@@ -99,10 +99,8 @@ export const expense: fc.Arbitrary<Expense> = fc
   })
 export const moneyEntry: fc.Arbitrary<MoneyEntry> = fc.oneof(expense, payment)
 
-const period = fc
-  .tuple(fc.integer({ min: 0, max: 1440 }), fc.integer({ min: 0, max: 1440 }))
-  .filter(([a, b]) => a !== b)
-  .map(([a, b]) => ({ from: Math.min(a, b), to: Math.max(a, b) }))
+/* It may end before it starts, while someone is halfway through changing it. */
+const period = fc.record({ from: fc.integer({ min: 0, max: 1440 }), to: fc.integer({ min: 0, max: 1440 }) }, PLAIN)
 export const settings: fc.Arbitrary<Settings> = fc.record(
   { wallTimes: fc.array(period, { maxLength: 4 }), wakeMinutes: fc.integer({ min: 1, max: 1440 }) },
   PLAIN,
