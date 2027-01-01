@@ -31,7 +31,7 @@ The other commands, and how the code is laid out, are in [CLAUDE.md](CLAUDE.md).
 
 4. Once the checks pass, choose **Squash and merge** on GitHub. The pull request's title and description become the commit message on `main`, so write the title to the [commit rules](.claude/rules/commits.md).
 
-A change to only guides, mockups or files in `.github/` gets four stand-in checks from `ci-guides.yml`, which pass at once. Changing `ci.yml` or `ci-guides.yml` itself runs the real ones.
+A change to only guides, mockups or files in `.github/` gets five stand-in checks from `ci-guides.yml`, which pass at once. Changing `ci.yml` or `ci-guides.yml` itself runs the real ones.
 
 ### Stacked pull requests
 
@@ -75,7 +75,7 @@ Without it, CI applies no migrations and doesn't publish the app.
 
 ## Storybook's link
 
-Every pull request that changes code gets a comment with a link to its Storybook, and `main` has one too. They are Cloudflare previews, behind a sign-in. Setting it up is done once:
+Every pull request that changes code gets a comment with a link to its Storybook, and `main` has one too. They are Cloudflare previews, behind a sign-in. A pull request titled `build(deps-dev)`, which updates a package that isn't in the app, gets no link. Setting it up is done once:
 
 1. In Cloudflare, open **Workers & Pages → home-hub-storybook → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses.
 2. Create an API token with one permission, **Account → Workers Scripts → Edit**, for this account only.
@@ -92,7 +92,7 @@ Until the sign-in is there, CI refuses to publish: only a blank page goes up, an
 
 **[Watch the tutorials](https://main-home-hub-tutorials.dev-jaye-p.workers.dev)**: one page that plays a video of each thing the app does. CI records them again each time code reaches `main`, and publishes them at that same address, behind a sign-in. It shows a blank page until the first run on `main` that has the sign-in.
 
-A pull request that changes what a video can show is recorded too, and gets a comment with a link to its own page, behind the same sign-in. One that changes only stories, unit tests, the database's files or the guides is not: recording takes about nine minutes, three times as long as the slowest other check.
+A pull request that changes what a video can show is recorded too, and gets a comment with a link to its own page, behind the same sign-in. One that changes only stories, unit tests, the database's files or the guides is not, and neither is one titled `build(deps-dev)`: recording takes about nine minutes, three times as long as the slowest other check.
 
 Setting it up is done once. In Cloudflare, open **Workers & Pages → home-hub-tutorials → Access**. Choose **Protect this Worker behind Access**, then **Previews only**, with a policy that allows only the household's email addresses. The GitHub secrets are the same two as Storybook's.
 
@@ -133,7 +133,7 @@ Setting it up is done once:
    gh label create needs-human --description "The factory stopped and is waiting for a person"
    ```
 
-5. In the ruleset for `main`, require the status checks `Build`, `Flows`, `Looks` and `Coverage`. Then GitHub itself refuses to merge while one is failing, whoever asks. A change that CI has nothing to check in still gets them, from `ci-guides.yml`.
+5. In the ruleset for `main`, require the status checks `Lint`, `Build`, `Flows`, `Looks` and `Coverage`. Then GitHub itself refuses to merge while one is failing, whoever asks. A change that CI has nothing to check in still gets them, from `ci-guides.yml`.
 
 Until the first three are there, every factory job fails at once and says what is missing.
 

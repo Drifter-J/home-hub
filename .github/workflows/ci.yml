@@ -29,6 +29,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The code's rules and its formatting. Both always run, so one push shows everything there is to fix.
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # `npm run format` fixes whatever this finds.
+      - run: npm run format:check
+        if: ${{ !cancelled() }}
+
   # On main, this build is the one that gets published, so it is built to talk to the real database.
   build:
     name: Build
@@ -151,10 +170,11 @@ jobs:
   # Puts Storybook on a page of its own, behind a sign-in: one address for main, and one for each pull request, with
   # a comment that links to it. It is its own job so that the Cloudflare token and the right to comment are never
   # held while the project's packages run. A pull request from a fork gets neither, so it is skipped there.
+  # One titled `build(deps-dev)` is skipped too: it updates a package that is not in the app.
   storybook-link:
     name: Storybook link
     needs: looks
-    if: ${{ !cancelled() && needs.looks.outputs.storybook && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !cancelled() && needs.looks.outputs.storybook && !startsWith(github.event.pull_request.title, 'build(deps-dev)') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -259,7 +279,7 @@ jobs:
   # It is its own job so that the Supabase token is never held while the project's packages run.
   migrate:
     name: Update the database
-    needs: [build, flows, looks, coverage]
+    needs: [lint, build, flows, looks, coverage]
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -299,7 +319,7 @@ jobs:
   # It is its own job so that the Cloudflare token is never held while the project's packages run.
   deploy:
     name: Publish the app
-    needs: [build, flows, looks, coverage, migrate]
+    needs: [lint, build, flows, looks, coverage, migrate]
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -378,8 +398,11 @@ jobs:
 
   # The same flows, replayed slowly and saved as videos: how to use the app, and what a change looks like.
   # Needs no secrets, like the flows job.
+  # Skipped, and so is the link, for a pull request titled `build(deps-dev)`: it updates a package that is not in
+  # the app. A push to main has no pull request title, so it is always recorded.
   tutorials:
     name: Tutorials
+    if: ${{ !startsWith(github.event.pull_request.title, 'build(deps-dev)') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
