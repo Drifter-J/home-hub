@@ -34,7 +34,7 @@ const { server, ok, offline, refused } = pretend
  * The database is the pretend one, so this proves the app's side of the bargain, not the row rules.
  */
 
-/** This phone is Jaye's. The other one is Meldee's, and the database knows both accounts. */
+/** This phone is Jay's. The other one is Mel's, and the database knows both accounts. */
 const HERE = { user: { id: 'u1' } }
 const MEMBERS = [
   { user_id: 'u1', role: 'jaye' },
