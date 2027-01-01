@@ -34,6 +34,7 @@ dist-test-shared
 dist-storybook
 test-results-looks
 dist-test-fuzz
+dist-test-fuzz-account
 test-results-fuzz
 # What this computer drew. The shared ones, in tests/looks/pictures, are drawn by CI.
 /tests/looks/pictures-here
