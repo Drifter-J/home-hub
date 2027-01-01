@@ -99,6 +99,29 @@ let_in() {
   [ -n "$at" ]
 }
 
+# people_say <pull request> <commit>: `approved`, `other` or `none`, from the last review each person who may run the
+# factory gave, if it is of that commit. One of them asking for changes outweighs another's approval.
+people_say() {
+  local reviews state who said=none
+  reviews=$(gh api --paginate "repos/$REPO/pulls/$1/reviews?per_page=100" | jq -rs --arg sha "$2" '
+    [.[][] | select(.user != null and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))]
+    | group_by(.user.login) | map(max_by(.submitted_at)) | .[] | select(.commit_id == $sha) | "\(.state) \(.user.login)"')
+  while read -r state who; do
+    if [ -z "$who" ] || ! can_run "$who"; then
+      continue
+    fi
+    case $state in
+      CHANGES_REQUESTED)
+        echo other
+        return 0
+        ;;
+      APPROVED) said=approved ;;
+      *) [ "$said" = approved ] || said=other ;;
+    esac
+  done <<<"$reviews"
+  echo "$said"
+}
+
 # rounds <issue> <pull request> <kind>: how many comments of one kind the factory has left on a pull request since
 # a person last took `needs-human` off its issue. Both are on GitHub, so the count is right even when the run that
 # click started was lost.
