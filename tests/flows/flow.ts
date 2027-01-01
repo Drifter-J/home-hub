@@ -235,6 +235,8 @@ export async function pickDate(field: Locator, date: string) {
  * as the browser's own ready-made swipe does nothing on Linux, where CI runs.
  */
 export async function swipeLeft(row: Locator) {
+  /* A screen that has just opened can have its rows in the page a moment before they are drawn. */
+  await expect(row).toBeVisible()
   const box = await row.boundingBox()
   if (!box) throw new Error('The row is not on the page')
   const browser = await row.page().context().newCDPSession(row.page())
