@@ -28,6 +28,14 @@ export const Adding: Story = {
   },
 }
 
+/** Add beside a list's name: that list is chosen, and its field is ready for typing. */
+export const AddingBesideAList: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add to Person 1' }))
+    await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
 /** Switched on, it has a day, and is all day until it is given a time. */
 export const AddingToCalendar: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {

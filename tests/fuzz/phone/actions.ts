@@ -151,7 +151,13 @@ const expenseFields = {
 
 const ACTIONS = {
   /* To-dos */
-  addTodo: fc.record({ title: fc.constantFrom(...TODOS), list, due: maybe(days) }),
+  addTodo: fc.record({
+    title: fc.constantFrom(...TODOS),
+    list,
+    due: maybe(days),
+    /** With Add beside the list's name, or the + when it is false. */
+    beside: fc.boolean(),
+  }),
   /** With "Enter into calendar?" switched on, so a plan is added too. */
   enterTodo: fc.record({
     title: fc.constantFrom(...TODOS),
@@ -370,16 +376,23 @@ function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
   const shopping = made.list === 'shopping'
   const due = made.due === undefined || shopping ? undefined : addDays(TODAY, made.due)
   return {
-    words: `On To-dos, add ${quote(title)} to ${listName(made.list)}${due ? `, due ${due}` : ''}`,
+    words: `On To-dos, add ${quote(title)} to ${listName(made.list)}${due ? `, due ${due}` : ''}, with ${made.beside ? 'Add beside its name' : 'the +'}`,
     run: async () => {
       await open(phone, 'To-dos')
-      await page.getByRole('button', { name: 'Add to a list' }).click()
       const form = sheet(page, 'Add')
-      await form
+      const choice = form
         .getByRole('group', { name: 'List' })
         .getByRole('button', { name: listName(made.list), exact: true })
-        .click()
-      await write(form.getByLabel(shopping ? 'Item' : 'To-do', { exact: true }), text)
+      const field = form.getByLabel(shopping ? 'Item' : 'To-do', { exact: true })
+      if (made.beside) {
+        await page.getByRole('button', { name: `Add to ${listName(made.list)}`, exact: true }).click()
+        await expect(choice, 'the list is already chosen').toHaveAttribute('aria-pressed', 'true')
+        await expect(field, 'its field is ready for typing').toBeFocused()
+      } else {
+        await page.getByRole('button', { name: 'Add to a list' }).click()
+        await choice.click()
+      }
+      await write(field, text)
       if (due) await pickDate(form.getByRole('button', { name: /^Due, / }), due)
       await glance(page)
       await form.getByRole('button', { name: shopping ? 'Add item' : 'Add to-do' }).click()

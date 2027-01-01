@@ -1,5 +1,6 @@
 import { Check, Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -137,16 +138,27 @@ function LockedTodo({ todo, event, onClose }: { todo: ShownTodo; event: Plan; on
 }
 
 /**
- * The one form that adds and changes. Without `todo` it adds, starting on your own list. The list comes first,
- * because the rest follows it: the Groceries list holds items, which have no date. A new to-do can be put in the
- * calendar too. One that is there has a time as well as a day, and needs the day.
+ * The one form that adds and changes. Without `todo` it adds. The list comes first, because the rest follows it:
+ * the Groceries list holds items, which have no date. A new to-do can be put in the calendar too. One that is there
+ * has a time as well as a day, and needs the day.
  */
-function TodoForm({ todo, me, onClose }: { todo?: ShownTodo; me: Person; onClose: () => void }) {
+function TodoForm({
+  todo,
+  startOn,
+  titleField,
+  onClose,
+}: {
+  todo?: ShownTodo
+  /** The list that is chosen to begin with. */
+  startOn: TodoList
+  titleField?: RefObject<HTMLInputElement | null>
+  onClose: () => void
+}) {
   const say = useSay()
   const today = isoDate(useNow())
   const [title, setTitle] = useState(todo?.title ?? '')
   const [due, setDue] = useState(todo?.due)
-  const [list, setList] = useState<TodoList>(todo?.list ?? me)
+  const [list, setList] = useState(startOn)
   const [entering, setEntering] = useState(false)
   const [when, setWhen] = useState(() => whenOf(todo?.event))
   const shopping = list === 'shopping'
@@ -188,7 +200,13 @@ function TodoForm({ todo, me, onClose }: { todo?: ShownTodo; me: Person; onClose
         choices={LISTS.map((value) => ({ value, label: listName[value], owner: listOwner(value) }))}
       />
       <Field label={shopping ? 'Item' : 'To-do'}>
-        <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} enterKeyHint="done" />
+        <input
+          ref={titleField}
+          className={inputClass}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          enterKeyHint="done"
+        />
       </Field>
       {!shopping && (
         <Field label="Due">
@@ -231,23 +249,30 @@ function TodoForm({ todo, me, onClose }: { todo?: ShownTodo; me: Person; onClose
   )
 }
 
-/** One list: its name in its colour, how much is left on it, and what that is. */
+/** One list: its name in its colour, how much is left on it, a button that adds to it, and what is on it. */
 function ListCard({
   list,
   todos,
   today,
+  onAdd,
   onOpen,
 }: {
   list: TodoList
   todos: ShownTodo[]
   today: IsoDate
+  onAdd: () => void
   onOpen: (id: string) => void
 }) {
   return (
-    <section aria-label={listName[list]} className="grid gap-2">
-      <h2 className="px-1 text-label font-semibold text-ink-quiet">
-        <span className={cn('font-bold', ownerText[listOwner(list)])}>{listName[list]}</span> · {todos.length}
-      </h2>
+    <section aria-label={listName[list]} className="grid gap-1">
+      <div className="flex items-center justify-between gap-3 pl-1">
+        <h2 className="text-label font-semibold text-ink-quiet">
+          <span className={cn('font-bold', ownerText[listOwner(list)])}>{listName[list]}</span> · {todos.length}
+        </h2>
+        <Button variant="quiet" aria-label={`Add to ${listName[list]}`} onClick={onAdd}>
+          Add
+        </Button>
+      </div>
       {todos.length === 0 ? (
         <Empty>{list === 'shopping' ? 'Nothing to buy' : 'Nothing to do'}</Empty>
       ) : (
@@ -265,7 +290,9 @@ function ListCard({
 export function TodosScreen({ me }: { me: Person }) {
   const todos = useTodos()
   const now = useNow()
-  const [adding, setAdding] = useState(false)
+  /* The list being added to. `typing` says whether its field is ready for typing as soon as the sheet opens. */
+  const [adding, setAdding] = useState<{ list: TodoList; typing: boolean } | null>(null)
+  const titleField = useRef<HTMLInputElement>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const doneTitle = useId()
   const today = isoDate(now)
@@ -274,12 +301,18 @@ export function TodosScreen({ me }: { me: Person }) {
   const toBuy = left('shopping').length
   const done = todos.filter((todo) => doneToday(todo, startOfToday))
   const open = todos.find((t) => t.id === openId)
+  const typeOnto = (list: TodoList) => {
+    /* An iPhone only brings its keyboard up for a field that is focused during the tap itself, so the sheet is drawn
+       straight away. */
+    flushSync(() => setAdding({ list, typing: true }))
+    titleField.current?.focus()
+  }
   return (
     <>
       <ScreenTitle
         summary={todosSummary(toBuy, todos.filter(isOpen).length - toBuy, dueTodayOrLate(todos, today).length)}
         action={
-          <Button size="icon" aria-label="Add to a list" onClick={() => setAdding(true)}>
+          <Button size="icon" aria-label="Add to a list" onClick={() => setAdding({ list: me, typing: false })}>
             <Plus aria-hidden="true" />
           </Button>
         }
@@ -288,7 +321,14 @@ export function TodosScreen({ me }: { me: Person }) {
       </ScreenTitle>
       <CardStack>
         {LISTS.map((list) => (
-          <ListCard key={list} list={list} todos={left(list)} today={today} onOpen={setOpenId} />
+          <ListCard
+            key={list}
+            list={list}
+            todos={left(list)}
+            today={today}
+            onAdd={() => typeOnto(list)}
+            onOpen={setOpenId}
+          />
         ))}
         {done.length > 0 && (
           <section aria-labelledby={doneTitle} className="grid gap-2 pt-1">
@@ -303,14 +343,19 @@ export function TodosScreen({ me }: { me: Person }) {
           </section>
         )}
       </CardStack>
-      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add">
-        {adding && <TodoForm me={me} onClose={() => setAdding(false)} />}
+      <BottomSheet
+        open={!!adding}
+        onClose={() => setAdding(null)}
+        title="Add"
+        initialFocus={adding?.typing ? titleField : undefined}
+      >
+        {adding && <TodoForm startOn={adding.list} titleField={titleField} onClose={() => setAdding(null)} />}
       </BottomSheet>
       <BottomSheet open={!!open} onClose={() => setOpenId(null)} title="Details">
         {open?.event?.google === 'locked' ? (
           <LockedTodo todo={open} event={open.event} onClose={() => setOpenId(null)} />
         ) : (
-          open && <TodoForm key={open.id} todo={open} me={me} onClose={() => setOpenId(null)} />
+          open && <TodoForm key={open.id} todo={open} startOn={open.list} onClose={() => setOpenId(null)} />
         )}
       </BottomSheet>
     </>
