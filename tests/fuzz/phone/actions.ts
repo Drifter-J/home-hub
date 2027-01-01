@@ -357,7 +357,7 @@ function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
       if (due) await pickDate(form.getByRole('button', { name: /^Due, / }), due)
       await glance(page)
       await form.getByRole('button', { name: shopping ? 'Add item' : 'Add to-do' }).click()
-      /* The sheet stays open for the next item on the shopping list. */
+      /* The sheet stays open for the next item on the Groceries list. */
       if (shopping) await form.getByRole('button', { name: 'Close' }).click()
       change(
         model,

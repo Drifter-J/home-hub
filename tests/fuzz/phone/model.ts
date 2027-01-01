@@ -310,7 +310,7 @@ export function matching(entries: MoneyEntry[], search: string, addedBy: Person 
 
 /* To-dos. */
 
-export const listName = (list: TodoList) => (list === 'shopping' ? 'Shopping' : ownerName[list])
+export const listName = (list: TodoList) => (list === 'shopping' ? 'Groceries' : ownerName[list])
 /** The order the lists are in on the To-dos tab. */
 export const LISTS: TodoList[] = ['shopping', ...PEOPLE]
 export const isOpen = (todo: Todo) => todo.doneAt === undefined

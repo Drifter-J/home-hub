@@ -42,9 +42,9 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
     },
   )
 
-  await step('Shopping', 'Choose Shopping to add items. The sheet stays open, so you can add several.', async () => {
+  await step('Groceries', 'Choose Groceries to add items. The sheet stays open, so you can add several.', async () => {
     await add.click()
-    await lists.getByRole('button', { name: 'Shopping' }).click()
+    await lists.getByRole('button', { name: 'Groceries' }).click()
     await expect(sheet.getByRole('button', { name: /^Due, / })).toBeHidden()
     const item = sheet.getByLabel('Item', { exact: true })
     for (const name of ['Oat milk', 'Eggs', 'Rice']) {
@@ -52,13 +52,13 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
       await sheet.getByRole('button', { name: 'Add item' }).click()
     }
     await sheet.getByRole('button', { name: 'Close' }).click()
-    await expect(list('Shopping').getByRole('listitem')).toHaveText(['Oat milk', 'Eggs', 'Rice'])
+    await expect(list('Groceries').getByRole('listitem')).toHaveText(['Oat milk', 'Eggs', 'Rice'])
     await expect(summary('3 to buy · 2 to do · 1 due today')).toBeVisible()
   })
 
-  await step('One page', 'Shopping comes first, then a list each. Each one counts what is left on it.', async () => {
+  await step('One page', 'Groceries comes first, then a list each. Each one counts what is left on it.', async () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
-      'Shopping · 3',
+      'Groceries · 3',
       'Mel · 0',
       'Jay · 2',
     ])
@@ -147,11 +147,11 @@ test('tick off what is due', async ({ page, step }) => {
     },
   )
 
-  await step('Onto the shopping list', 'Moved to Shopping it becomes an item, and loses its day.', async () => {
+  await step('Onto the Groceries list', 'Moved to Groceries it becomes an item, and loses its day.', async () => {
     await page.getByRole('button', { name: /^Paint/ }).click()
-    await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Shopping' }).click()
+    await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Groceries' }).click()
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(list('Shopping')).toHaveText(['Paint'])
+    await expect(list('Groceries')).toHaveText(['Paint'])
   })
 })
 

@@ -28,12 +28,12 @@ export const Adding: Story = {
   },
 }
 
-/** The shopping list holds items, which have no date. */
+/** The Groceries list holds items, which have no date. */
 export const AddingToShopping: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add to a list' }))
     const sheet = onPage(canvasElement)
-    await userEvent.click(await sheet.findByRole('button', { name: 'Shopping' }))
+    await userEvent.click(await sheet.findByRole('button', { name: 'Groceries' }))
     await userEvent.type(sheet.getByLabelText('Item'), 'Olive oil')
   },
 }

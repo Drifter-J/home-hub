@@ -68,7 +68,7 @@ const A_DATE = 'a date'
 /** `Fri 5 Mar`, as the wall writes a day that is further off than tomorrow. */
 const DATE_WORDS = /^[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2,3}$/
 
-const listName = { ...ownerName, shopping: 'Shopping' }
+const listName = { ...ownerName, shopping: 'Groceries' }
 
 /** Each list as the wall promises it: open ones first, by date, then what was finished today; three, then a count. */
 function listsPromised(todos: Todo[], today: IsoDate): ListShown[] {
