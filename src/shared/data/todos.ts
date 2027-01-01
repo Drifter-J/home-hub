@@ -2,14 +2,14 @@ import { daysBetween, format, fromIso, type IsoDate } from '@/shared/dates'
 import type { Todo, TodoList } from './types'
 
 /** The lists a to-do can be put on, in the order the phone shows them. */
-export const LISTS: TodoList[] = ['shopping', 'meldee', 'jaye']
+export const LISTS: TodoList[] = ['shopping', 'mel', 'jay']
 
-export const listName: Record<TodoList, string> = { meldee: 'Mel', jaye: 'Jay', shopping: 'Shopping' }
+export const listName: Record<TodoList, string> = { mel: 'Mel', jay: 'Jay', shopping: 'Shopping' }
 
 /** Shopping is shared, so it takes the colour for both. */
 export const listColour: Record<TodoList, string> = {
-  meldee: 'var(--person-1)',
-  jaye: 'var(--person-2)',
+  mel: 'var(--person-1)',
+  jay: 'var(--person-2)',
   shopping: 'var(--shared)',
 }
 

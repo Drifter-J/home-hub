@@ -9,7 +9,7 @@ import { parseArrivals, parseStatus, STATIONS } from './live/trains'
 import { retryDelay, untilDue } from './live/useLive'
 import { advise, parseWeather, pickSlots, sky, type Hour } from './live/weather'
 
-const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
+const expense = (pence: number, paidBy: 'mel' | 'jay', shares = splitEqually(pence, paidBy)): MoneyEntry => ({
   kind: 'expense',
   currency: 'GBP',
   id: `${pence}`,
@@ -24,12 +24,12 @@ const expense = (pence: number, paidBy: 'meldee' | 'jaye', shares = splitEqually
 describe('money', () => {
   it('works out who owes whom', () => {
     const entries: MoneyEntry[] = [
-      expense(3840, 'jaye'),
-      expense(5200, 'meldee'),
-      expense(6200, 'jaye', { meldee: 4200, jaye: 2000 }),
+      expense(3840, 'jay'),
+      expense(5200, 'mel'),
+      expense(6200, 'jay', { mel: 4200, jay: 2000 }),
     ]
-    expect(balanceFor(entries, 'jaye')).toBe(1920 - 2600 + 4200)
-    expect(balanceFor(entries, 'meldee')).toBe(-balanceFor(entries, 'jaye'))
+    expect(balanceFor(entries, 'jay')).toBe(1920 - 2600 + 4200)
+    expect(balanceFor(entries, 'mel')).toBe(-balanceFor(entries, 'jay'))
   })
 
   it.each([
@@ -63,12 +63,12 @@ describe('money', () => {
   it('never adds two currencies together, and leaves out what is settled', () => {
     const yen = { currency: 'JPY' } as const
     const entries: MoneyEntry[] = [
-      { ...expense(48000, 'meldee'), ...yen },
-      expense(3840, 'jaye'),
-      { ...expense(1000, 'jaye'), currency: 'EUR' },
-      { ...expense(1000, 'meldee'), currency: 'EUR' },
+      { ...expense(48000, 'mel'), ...yen },
+      expense(3840, 'jay'),
+      { ...expense(1000, 'jay'), currency: 'EUR' },
+      { ...expense(1000, 'mel'), currency: 'EUR' },
     ]
-    expect(balancesFor(entries, 'jaye')).toEqual([
+    expect(balancesFor(entries, 'jay')).toEqual([
       ['GBP', 1920],
       ['JPY', -24000],
     ])
@@ -82,7 +82,7 @@ describe('money by month', () => {
     id,
     date,
     createdAt,
-    from: 'jaye',
+    from: 'jay',
     pence: 100,
   })
   it('puts the newest month, day and entry first, and leaves the list it was given alone', () => {
@@ -125,7 +125,7 @@ describe('to-dos', () => {
 
   const todo = (id: string, extra: Partial<Todo> = {}): Todo => ({
     id,
-    list: 'jaye',
+    list: 'jay',
     title: id,
     createdAt: 1,
     ...extra,
@@ -137,10 +137,10 @@ describe('to-dos', () => {
     todo('late', { due: '2027-01-12' }),
     todo('done today', { doneAt: start + 5 }),
     todo('done yesterday', { doneAt: start - 5 }),
-    todo('hers', { list: 'meldee', due: today }),
+    todo('hers', { list: 'mel', due: today }),
   ]
   it('orders a list and drops what was finished before today', () =>
-    expect(forList(todos, 'jaye', start).map((t) => t.id)).toEqual(['late', 'later', 'no date', 'done today']))
+    expect(forList(todos, 'jay', start).map((t) => t.id)).toEqual(['late', 'later', 'no date', 'done today']))
   it('finds what is due', () => expect(dueTodayOrLate(todos, today).map((t) => t.id)).toEqual(['late', 'hers']))
 })
 
@@ -151,10 +151,28 @@ describe('saved data', () => {
     expect(parseHub('[1,2]')).toEqual(EMPTY)
     expect(parseHub('7')).toEqual(EMPTY)
   })
+  it('still reads a copy saved when Mel and Jay were stored under their older names', () => {
+    const date = '2027-01-14'
+    const base = { date, pence: 100, currency: 'GBP', createdAt: 1 }
+    const shares = { meldee: 40, jaye: 60 }
+    const old = {
+      todos: [{ id: 'a', list: 'meldee', title: 'Bins', createdAt: 1 }],
+      plans: [{ id: 'b', owner: 'jaye', title: 'Dentist', date }],
+      money: [
+        { ...base, kind: 'expense', id: 'c', title: 'Pizza', paidBy: 'jaye', shares, addedBy: 'meldee' },
+        { ...base, kind: 'payment', id: 'd', from: 'meldee' },
+      ],
+    }
+    expect(parseHub(JSON.stringify(old))).toMatchObject({
+      todos: [{ list: 'mel' }],
+      plans: [{ owner: 'jay' }],
+      money: [{ paidBy: 'jay', shares: { mel: 40, jay: 60 }, addedBy: 'mel' }, { from: 'mel' }],
+    })
+  })
   it('keeps good items and drops damaged ones', () => {
     const raw = JSON.stringify({
       todos: [
-        { id: 'a', list: 'jaye', title: 'ok', createdAt: 1 },
+        { id: 'a', list: 'jay', title: 'ok', createdAt: 1 },
         { id: 'b', list: 'nobody', title: 'bad', createdAt: 1 },
         null,
       ],
@@ -166,8 +184,8 @@ describe('saved data', () => {
           date: '2027-01-14',
           title: 't',
           pence: 100,
-          paidBy: 'jaye',
-          shares: { meldee: 50, jaye: 50 },
+          paidBy: 'jay',
+          shares: { mel: 50, jay: 50 },
           createdAt: 1,
         },
         {
@@ -177,11 +195,11 @@ describe('saved data', () => {
           date: '2027-01-14',
           title: 't',
           pence: 100,
-          paidBy: 'jaye',
-          shares: { meldee: 50, jaye: 49 },
+          paidBy: 'jay',
+          shares: { mel: 50, jay: 49 },
           createdAt: 1,
         },
-        { kind: 'payment', currency: 'GBP', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jaye', createdAt: 1 },
+        { kind: 'payment', currency: 'GBP', id: 'p', date: '2027-01-14', pence: 12.5, from: 'jay', createdAt: 1 },
         { kind: 'payment', currency: 'GBP', id: 'q', date: '2027-01-14', pence: 12, from: 'nobody', createdAt: 1 },
         { kind: 'gift', id: 'g', date: '2027-01-14', pence: 12, createdAt: 1 },
       ],
@@ -473,7 +491,7 @@ describe('moving to the secure address', () => {
     '172.16.4.1',
     '172.31.255.1',
     '[::1]',
-    'jayes-mac.local',
+    'jays-mac.local',
   ])('leaves %s alone', (host) => expect(isHomeAddress(host)).toBe(true))
   it.each([
     'home-hub.example.workers.dev',

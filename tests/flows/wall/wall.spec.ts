@@ -114,7 +114,7 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
     start,
     end,
   })
-  const todo = (title: string, extra: object = {}) => ({ id: title, list: 'jaye', title, createdAt: 1, ...extra })
+  const todo = (title: string, extra: object = {}) => ({ id: title, list: 'jay', title, createdAt: 1, ...extra })
   const saved = {
     plans: [
       plan('Breakfast', '14', 480, 540),
@@ -127,7 +127,7 @@ test('a busy week still fits on the wall', async ({ page, context }) => {
     ],
     todos: [
       todo('Post the parcel', { due: '2027-01-12' }),
-      todo('Fix shelf', { list: 'meldee', doneAt: NOW.getTime() - 60_000 }),
+      todo('Fix shelf', { list: 'mel', doneAt: NOW.getTime() - 60_000 }),
       ...['Paint', 'Sweep', 'Iron', 'Hoover'].map((title) => todo(title)),
       todo('Eggs', { list: 'shopping' }),
     ],

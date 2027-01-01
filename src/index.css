@@ -4,11 +4,14 @@
 @import '@fontsource-variable/geist';
 
 @custom-variant dark (&:is(.dark *));
+/* While a bottom sheet is open. The toast uses it to move to the room kept free above every sheet. */
+@custom-variant sheet-open (body:has([data-slot='sheet-content'][data-open]) &);
 
 @theme inline {
   --color-page: var(--page);
   --color-card: var(--card);
   --color-fill: var(--fill);
+  --color-glass-fill: var(--glass-fill);
   --color-edge: var(--edge);
   --color-edge-strong: var(--edge-strong);
   --color-ink: var(--ink);
@@ -63,6 +66,19 @@
   --ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* The surface of what floats over a screen that scrolls: the tab bar and the toast, and nothing else.
+   Solid for anyone who has asked their phone for less transparency. */
+@utility glass {
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass);
+  backdrop-filter: blur(7px) saturate(1.8) brightness(1.25);
+  @media (prefers-reduced-transparency: reduce) {
+    border-color: var(--edge);
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
+}
+
 /* E2 design. Every colour, for the phones and the wall, is set here and nowhere else. */
 :root {
   /* Tells the browser the app is dark, so the parts it draws itself (date and time pickers,
@@ -72,6 +88,10 @@
   --page: #0b0d0f;
   --card: #14181c;
   --fill: #20262c;
+  /* Glass, for the tab bar and the toast only: its tint, its edge, and a fill on it. */
+  --glass: rgb(48 56 64 / 0.4);
+  --glass-edge: rgb(255 255 255 / 0.2);
+  --glass-fill: rgb(255 255 255 / 0.12);
   /* Lines: every edge and hairline, and a stronger one for outlines that have to be found, such as a second button's. */
   --edge: #2a3138;
   --edge-strong: #3a434d;

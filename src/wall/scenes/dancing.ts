@@ -38,6 +38,6 @@ export function dancing(s: Stage) {
       ],
     })
   }
-  dancer('meldee', 50, 66, 0)
-  dancer('jaye', 66, 50, 1)
+  dancer('mel', 50, 66, 0)
+  dancer('jay', 66, 50, 1)
 }

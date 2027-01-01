@@ -16,15 +16,15 @@ const colour = (name) => {
 
 /* The same shapes as BrandMark.tsx. */
 const mark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 60">
-  <circle cx="30" cy="30" r="30" fill="${colour('meldee')}"/>
-  <circle cx="62" cy="30" r="30" fill="${colour('jaye')}"/>
-  <path d="M46 4.623A30 30 0 0 1 46 55.377A30 30 0 0 1 46 4.623Z" fill="${colour('both')}"/>
+  <circle cx="30" cy="30" r="30" fill="${colour('person-1')}"/>
+  <circle cx="62" cy="30" r="30" fill="${colour('person-2')}"/>
+  <path d="M46 4.623A30 30 0 0 1 46 55.377A30 30 0 0 1 46 4.623Z" fill="${colour('shared')}"/>
 </svg>`
 
 /* The mark is 58% of the icon's width, which keeps all of it inside the middle circle (80% across)
    that a phone may crop a maskable icon to. */
 const page = `<!doctype html><style>
-  html, body { margin: 0; height: 100%; background: ${colour('background')}; }
+  html, body { margin: 0; height: 100%; background: ${colour('page')}; }
   body { display: grid; place-items: center; }
   svg { width: 58%; }
 </style>${mark}`

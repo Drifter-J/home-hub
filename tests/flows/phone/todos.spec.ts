@@ -95,7 +95,7 @@ const THURSDAY = new Date('2027-01-14T10:20:00Z')
 
 test('tick off what is due', async ({ page, step }) => {
   await page.clock.install({ time: THURSDAY })
-  const todo = (title: string, due: string) => ({ id: title, list: 'jaye', title, due, createdAt: 1 })
+  const todo = (title: string, due: string) => ({ id: title, list: 'jay', title, due, createdAt: 1 })
   const todos = [todo('Fix shelf', '2027-01-14'), todo('Post the parcel', '2027-01-13'), todo('Paint', '2027-01-20')]
   await openPhoneWith(page, { todos }, '/#/todos')
   const list = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('listitem')
@@ -128,6 +128,25 @@ test('tick off what is due', async ({ page, step }) => {
     },
   )
 
+  await step(
+    'Add straight after',
+    'Open a sheet while the message shows and it moves above the sheet, clear of every field. Undo still works there.',
+    async () => {
+      const sheet = page.getByRole('dialog', { name: 'Add' })
+      await page.getByRole('button', { name: 'Tick off Fix shelf' }).click()
+      await page.getByRole('button', { name: 'Add to a list' }).click()
+      /* The day is the field the message used to lie over: a tap there must open the days, not take the tick back. */
+      await pickDate(sheet.getByRole('button', { name: /^Due, / }), '2027-01-15')
+      await write(sheet.getByLabel('To-do', { exact: true }), 'Water the plants')
+      /* Still ticked off, behind the sheet, where a screen reader doesn't look while the sheet is open. */
+      await expect(page.getByRole('button', { name: 'Untick Fix shelf', includeHidden: true })).toBeAttached()
+      await page.getByRole('button', { name: 'Undo' }).click()
+      /* Taking the tick back leaves the sheet, and what was typed in it, alone. */
+      await sheet.getByRole('button', { name: 'Add to-do' }).click()
+      await expect(list('Jay')).toHaveText(['Fix shelfToday', 'Water the plantsTomorrow', 'PaintWed 20 Jan'])
+    },
+  )
+
   await step('Onto the shopping list', 'Moved to Shopping it becomes an item, and loses its day.', async () => {
     await page.getByRole('button', { name: /^Paint/ }).click()
     await page.getByRole('group', { name: 'List' }).getByRole('button', { name: 'Shopping' }).click()
@@ -138,7 +157,7 @@ test('tick off what is due', async ({ page, step }) => {
 
 test('change or delete a to-do', async ({ page, step }) => {
   await page.clock.setFixedTime(THURSDAY)
-  const todos = [{ id: 'a', list: 'jaye', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
+  const todos = [{ id: 'a', list: 'jay', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
   await openPhoneWith(page, { todos }, '/#/todos')
   const rows = page.getByRole('main').getByRole('listitem')
   const title = page.getByLabel('To-do', { exact: true })
@@ -181,7 +200,7 @@ test('change or delete a to-do', async ({ page, step }) => {
 
 test('swipe a to-do to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
   const todos = [
-    { id: 'a', list: 'jaye', title: 'Fix shelf', createdAt: 1 },
+    { id: 'a', list: 'jay', title: 'Fix shelf', createdAt: 1 },
     { id: 'b', list: 'shopping', title: 'Eggs', createdAt: 1 },
   ]
   await openPhoneWith(page, { todos }, '/#/todos')

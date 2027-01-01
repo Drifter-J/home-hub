@@ -45,18 +45,20 @@ Surfaces:
 - Level 2, field or well: back to the page colour inside a card or sheet. 44px high, 12px corners, 16px text. A well's rows are 44px each.
 - A dropdown (`Dropdown` in `src/phone/parts.tsx`) is a level-2 field. While open it has an accent edge and a turned arrow. Its list opens under it, or above when there is no room: solid, 1px `border-edge-strong` edge, 16px corners, no shadow, rows 44px high. For two to four short choices, use `Segmented`.
 - Level 3, chip or badge: grey fill, 10px corners, 12px bold. Not tappable.
-- No glass, blur or gradients. Surfaces are solid. (test)
+- Glass (`glass` in `index.css`) is only for what floats over a screen that scrolls: the tab bar and the toast. Cards, fields, sheets and a dropdown's list are solid. No other blur, and no gradients. (test)
+- Words on glass are `text-ink` or `text-accent`, never `text-ink-quiet`, which is lost when something bright passes behind. A fill on glass is `bg-glass-fill`. Glass turns solid for anyone who asks their phone for less transparency.
 - Corners: `rounded-md` is 10px, `rounded-lg` 12px (every control), `rounded-xl` 16px (a dropdown's list and the toast) and `rounded-3xl` 24px.
-- The toast (`Toast` in `src/phone/shell.tsx`) is a bar, not a card: 52px high, 16px corners, 1px `border-edge` edge and `shadow-float`. Its Undo is a quiet button 4px inside it, which is why the corners are 16px.
+- The toast (`Toast` in `src/phone/shell.tsx`) is a bar, not a card: 52px high, 16px corners, `glass` and `shadow-float`. Its Undo is a quiet button 4px inside it, which is why the corners are 16px.
+- The toast sits above the tab bar. While a sheet is open it sits at the top of the screen instead (`sheet-open:` in `index.css`), in the 88px that `BottomSheet` always leaves free above itself, so it never lies over a field of the sheet. A dropdown's list is drawn over it.
 - A toast is one of two kinds. Done: a tick in the accent, with Undo when the change can be taken back. Failed (`say(text, 'failed')`): a warning mark in `text-failed`, and never an Undo. Only the mark is red: the edge, fill and words are the same for both.
-- Edges: `border-edge` for a card, field, sheet or the tab bar, `border-edge-strong` for a secondary button's outline.
+- Edges: `border-edge` for a card, field or sheet, `border-edge-strong` for a secondary button's outline.
 - Grey fill is `bg-fill`.
 - Only the tab bar, toast and sheets cast a shadow: `shadow-float` and `shadow-sheet`.
 
 Text:
 - Primary: off-white. Titles, sheet titles, figures and everything else at 16px.
 - Secondary: grey-blue. Summaries, labels and details.
-- Tertiary: badges, hour marks and tab labels.
+- Tertiary: badges and hour marks.
 
 ## Type scale
 - Figures: 40px.
@@ -123,6 +125,9 @@ One value per job, the same in every section.
 - Under the date line come the calendar and the to-dos (300px wide), then one 200px row for each card below them: weather, trains and the quote. The top row takes the height that is left, so a card that is missing gives its space to the calendar's hour grid.
 - Spacing: 48px screen edge, 28px between cards, 32px between the groups in a card, 14px between the things in a group.
 - The quote card holds two lines at 38px beside its mark, or three at 26px. The quote's size follows its length, by `quoteLength` in `src/shared/live/quote.ts`, so that the longest the server sends, 110 characters, still fits. The credit sits in the bottom corner, and the card is left out when there is no quote.
+- Nothing scrolls, so every card must hold the most it can be given. A word with nowhere to break is broken at the end of its line (`overflow-wrap: anywhere` on `.wall`), and text that can't wrap is cut short with an ellipsis. A new kind of text gets a story with a 100-character word in it (`LONG_WORD` in `.storybook/home.ts`).
+- The to-dos card shows three to-dos a list. With a quote on the wall it is 228px shorter, and the third to-do in a list keeps its title to one line when it has a date under it. The sums are in `wall.css`: do them again before changing a size there.
+- A plan's time is never cut off: the "?" after it is how a time says its plan isn't accepted yet. Plans in the two narrow day columns have 6px beside their words instead of 10px, and three plans at once there show no time.
 - Through 2027 a 160px strip of dotted scenes sits at the top of the calendar card: Mel, Jay and the goat, drawn on a canvas by `src/wall/scenes/`. `design/dotted-scenes.html` is the approved look. `pick.ts` there says when each plays: the quiet night when the forecast says the sun is down, the rain when it says rain this hour, each in turn with one of the other six.
 - A plan is tinted with its owner's colour by `color-mix` with `--card`: 16% for the fill, 45% for the edge, and the owner's colour itself for the time. Never a solid block of a person's colour.
 - Type, and no other sizes:

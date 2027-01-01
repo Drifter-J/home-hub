@@ -82,7 +82,7 @@ test('a long history shows six months at a time', async ({ page, step }) => {
         id: `old${i}`,
         date: `2020-0${i + 1}-01`,
         createdAt: 1,
-        from: 'jaye',
+        from: 'jay',
         pence: 100,
       }))
       localStorage.setItem('hub-data-v1', JSON.stringify({ money }))
@@ -178,11 +178,11 @@ test('add an expense for another day', { tag: '@tutorial' }, async ({ page, step
 
 test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page, step }) => {
   const entry = { date: '2027-01-14', createdAt: 1 }
-  const expense = { ...entry, kind: 'expense', pence: 1000, shares: { meldee: 500, jaye: 500 } }
+  const expense = { ...entry, kind: 'expense', pence: 1000, shares: { mel: 500, jay: 500 } }
   const money = [
-    { ...expense, id: 'a', title: 'Pizza', paidBy: 'jaye' },
-    { ...expense, id: 'b', title: 'Taxi', paidBy: 'meldee', addedBy: 'jaye' },
-    { ...entry, kind: 'payment', id: 'c', from: 'meldee', pence: 200 },
+    { ...expense, id: 'a', title: 'Pizza', paidBy: 'jay' },
+    { ...expense, id: 'b', title: 'Taxi', paidBy: 'mel', addedBy: 'jay' },
+    { ...entry, kind: 'payment', id: 'c', from: 'mel', pence: 200 },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const rows = page.getByRole('main').getByRole('listitem')
@@ -215,10 +215,10 @@ test('look back at an entry and delete it', { tag: '@tutorial' }, async ({ page,
 
 test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
-  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, paidBy: 'jaye' }
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, paidBy: 'jay' }
   const money = [
-    { ...expense, id: 'a', title: 'Dinner', pence: 125000, shares: { meldee: 62500, jaye: 62500 } },
-    { ...expense, id: 'b', title: 'Trainers', pence: 6200, shares: { meldee: 4200, jaye: 2000 } },
+    { ...expense, id: 'a', title: 'Dinner', pence: 125000, shares: { mel: 62500, jay: 62500 } },
+    { ...expense, id: 'b', title: 'Trainers', pence: 6200, shares: { mel: 4200, jay: 2000 } },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const rows = page.getByRole('main').getByRole('listitem')
@@ -267,12 +267,12 @@ test('correct an expense', { tag: '@tutorial' }, async ({ page, step }) => {
 })
 
 test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
-  const expense = { kind: 'expense', createdAt: 1, pence: 1000, paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }
+  const expense = { kind: 'expense', createdAt: 1, pence: 1000, paidBy: 'jay', shares: { mel: 500, jay: 500 } }
   const money = [
-    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14', addedBy: 'jaye' },
-    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12', addedBy: 'jaye' },
-    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08', addedBy: 'meldee' },
-    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 200, addedBy: 'meldee' },
+    { ...expense, id: 'a', title: 'Train tickets', date: '2027-01-14', addedBy: 'jay' },
+    { ...expense, id: 'b', title: 'Groceries', date: '2027-01-12', addedBy: 'jay' },
+    { ...expense, id: 'c', title: 'Coach and train', date: '2026-11-08', addedBy: 'mel' },
+    { kind: 'payment', id: 'd', createdAt: 1, date: '2027-01-10', from: 'mel', pence: 200, addedBy: 'mel' },
   ]
   await openPhoneWith(page, { money }, '/#/money')
   const main = page.getByRole('main')
@@ -322,8 +322,8 @@ test('find an expense', { tag: '@tutorial' }, async ({ page, step }) => {
 })
 
 test('swipe an entry to delete it', { tag: '@tutorial' }, async ({ page, step }) => {
-  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, pence: 1000, paidBy: 'jaye' }
-  const shares = { meldee: 500, jaye: 500 }
+  const expense = { kind: 'expense', date: '2027-01-14', createdAt: 1, pence: 1000, paidBy: 'jay' }
+  const shares = { mel: 500, jay: 500 }
   const money = [
     { ...expense, id: 'a', title: 'Pizza', shares },
     { ...expense, id: 'b', title: 'Taxi', shares },
@@ -351,8 +351,8 @@ test('swipe an entry to delete it', { tag: '@tutorial' }, async ({ page, step })
 })
 
 test('pay back part of what is owed', async ({ page, step }) => {
-  const shares = { meldee: 0, jaye: 3000 }
-  const owed = { kind: 'expense', id: 'a', title: 'Gift', date: '2027-01-14', pence: 3000, paidBy: 'meldee', shares }
+  const shares = { mel: 0, jay: 3000 }
+  const owed = { kind: 'expense', id: 'a', title: 'Gift', date: '2027-01-14', pence: 3000, paidBy: 'mel', shares }
   await openPhoneWith(page, { money: [{ ...owed, createdAt: 1 }] }, '/#/money')
   const amount = page.getByLabel('Amount in pounds')
   const record = page.getByRole('button', { name: 'Record payment' })
@@ -383,15 +383,15 @@ test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
   const expense = { kind: 'expense', createdAt: 1 }
   const money = [
-    { kind: 'payment', id: 'c', createdAt: 1, date: '2027-01-10', from: 'meldee', pence: 1000 },
+    { kind: 'payment', id: 'c', createdAt: 1, date: '2027-01-10', from: 'mel', pence: 1000 },
     {
       ...expense,
       id: 'b',
       title: 'Dinner, Dishoom',
       date: '2027-01-05',
       pence: 5200,
-      paidBy: 'meldee',
-      shares: { meldee: 2600, jaye: 2600 },
+      paidBy: 'mel',
+      shares: { mel: 2600, jay: 2600 },
       /* Chosen by a person, so the export doesn't guess. */
       category: 'Entertainment',
     },
@@ -401,8 +401,8 @@ test('export your expenses', { tag: '@tutorial' }, async ({ page, step }) => {
       title: 'Lidl',
       date: '2026-12-28',
       pence: 3840,
-      paidBy: 'jaye',
-      shares: { meldee: 1920, jaye: 1920 },
+      paidBy: 'jay',
+      shares: { mel: 1920, jay: 1920 },
     },
   ]
   await openPhoneWith(page, { money }, '/#/money')
@@ -483,7 +483,7 @@ test('put an expense in a category', { tag: '@tutorial' }, async ({ page, step }
 test('keep a trip apart from home', { tag: '@tutorial' }, async ({ page, step }) => {
   await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
   const lidl = { kind: 'expense', id: 'a', title: 'Lidl', date: '2027-01-12', createdAt: 1, pence: 3840 }
-  const money = [{ ...lidl, paidBy: 'jaye', shares: { meldee: 1920, jaye: 1920 } }]
+  const money = [{ ...lidl, paidBy: 'jay', shares: { mel: 1920, jay: 1920 } }]
   await openPhoneWith(page, { money }, '/#/money')
   const main = page.getByRole('main')
   const balance = main.getByRole('region', { name: 'Balance' })
@@ -568,7 +568,7 @@ test('rename or delete a group', async ({ page, step }) => {
     { id: 'g', name: 'Trip', currency: 'EUR', createdAt: 2 },
   ]
   const taxi = { kind: 'expense', id: 'a', title: 'Taxi', date: '2027-01-14', createdAt: 1, pence: 1000, group: 'g' }
-  const money = [{ ...taxi, currency: 'EUR', paidBy: 'jaye', shares: { meldee: 500, jaye: 500 } }]
+  const money = [{ ...taxi, currency: 'EUR', paidBy: 'jay', shares: { mel: 500, jay: 500 } }]
   await openPhoneWith(page, { groups, money }, '/#/money')
   const main = page.getByRole('main')
   const sheet = page.getByRole('dialog')

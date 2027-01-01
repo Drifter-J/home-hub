@@ -11,7 +11,7 @@ vi.mock('@supabase/supabase-js', () => pretend)
 const { server, ok, offline, refused } = pretend
 
 /** Sharing changes with the other phone and the wall, against a pretend Supabase. */
-const JAYE = { user: { id: 'u1', email: 'someone@example.com' } }
+const JAY = { user: { id: 'u1', email: 'someone@example.com' } }
 const todo = (id: string, title = id): Todo => ({ id, list: 'shopping', title, createdAt: 1000 })
 const row = (id: string, title = id) => ({ id, list: 'shopping', title, created_at: new Date(1000).toISOString() })
 const retried = 15_000
@@ -39,7 +39,7 @@ async function open(role: string | null = 'jaye', todos: unknown[] = []) {
   const app = await load()
   server.rows.members = role && { role }
   server.rows.todos = todos
-  server.session(JAYE)
+  server.session(JAY)
   await settle()
   return app
 }
@@ -83,10 +83,10 @@ describe('who added a money entry', () => {
       asked += 1
       return ok(asked === 1 ? { role: 'jaye' } : [{ user_id: 'u2', role: 'meldee' }])
     }
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     const money = now(() => store.useHub((d) => d.money))
-    expect(money.map((entry) => entry.addedBy)).toEqual(['meldee'])
+    expect(money.map((entry) => entry.addedBy)).toEqual(['mel'])
     act(() => void store.updateHub((old) => ({ ...old, money: old.money.map((e) => ({ ...e, pence: 600 })) })))
     await settle()
     expect(sent()).toHaveLength(1)
@@ -217,7 +217,7 @@ describe('fetching everything', () => {
     const { store, titles } = await load()
     Object.assign(server.rows, { members: { role: 'jaye' }, todos: [row('a'), { id: 'bad' }], plans: null })
     server.rows.settings = { wall_times: [], wake_minutes: 30 }
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     expect(titles()).toEqual(['a'])
     expect(now(() => store.useHub((d) => d.plans))).toEqual([])
@@ -317,9 +317,9 @@ describe('fetching everything', () => {
   })
 
   it('doesn’t use a copy of Money from before there were currencies, as yen would look like pounds', async () => {
-    const shares = { meldee: 1600, jaye: 1600 }
+    const shares = { mel: 1600, jay: 1600 }
     const ramen = { kind: 'expense', id: 'm', title: 'Ramen', date: '2027-01-14', createdAt: 1, pence: 3200, shares }
-    const money = [{ ...ramen, paidBy: 'jaye' }]
+    const money = [{ ...ramen, paidBy: 'jay' }]
     const starts = async () => {
       vi.resetModules()
       const app = await load()
@@ -338,13 +338,13 @@ describe('fetching everything', () => {
     /* A change saved before Money arrives, and a restart, don't make the empty list look like the real one. */
     server.rows.members = { role: 'jaye' }
     server.answer = only('money', 'select', offline)
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     old.add(todo('a'))
     expect(old.known()).toBe(false)
     expect((await starts()).known()).toBe(false)
     server.answer = () => undefined
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     expect(now((await import('./store')).useMoneyKnown)).toBe(true)
   })
@@ -378,7 +378,7 @@ describe('adding to a group the other phone has just deleted', () => {
       table === 'money' && verb === 'upsert' && (asked as { group_id: string | null }).group_id
         ? { data: null, error: { code: '23503' }, status: 409 }
         : undefined
-    const from = { kind: 'payment', id: 'p', date: '2027-01-14', createdAt: 1, from: 'jaye' } as const
+    const from = { kind: 'payment', id: 'p', date: '2027-01-14', createdAt: 1, from: 'jay' } as const
     const paid = { ...from, pence: 3200, currency: 'JPY', group: 'gone' } as const
     act(() => void store.updateHub((old) => ({ ...old, money: [paid, { ...paid, id: 'q', pence: 500 }] })))
     await settle()
@@ -511,16 +511,16 @@ describe('who this is', () => {
     localStorage.setItem('hub-role', 'meldee')
     const { store } = await load()
     server.answer = () => offline
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
-    expect(now(store.useMe)).toBe('meldee')
+    expect(now(store.useMe)).toBe('mel')
     expect(now(store.useEmail)).toBe('someone@example.com')
   })
 
   it('asks for sign-in if it is offline and was never used', async () => {
     const { store } = await load()
     server.answer = () => offline
-    server.session(JAYE)
+    server.session(JAY)
     await settle()
     expect(now(store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
   })
@@ -530,7 +530,7 @@ describe('who this is', () => {
       const app = await load()
       server.rows.members = { role: 'jaye' }
       server.answer = only('members', 'select', offline)
-      server.session(JAYE)
+      server.session(JAY)
       await settle()
       expect(now(app.store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
       server.answer = () => undefined
@@ -539,23 +539,23 @@ describe('who this is', () => {
 
     it('opens when they sign in again', async () => {
       const { store } = await dropped()
-      server.session(JAYE)
+      server.session(JAY)
       await settle()
-      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jay' })
     })
 
     it('opens by itself once the connection is back', async () => {
       const { store } = await dropped()
       dispatchEvent(new Event('online'))
       await settle()
-      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jay' })
     })
   })
 
   it('carries on when the same sign-in is renewed', async () => {
     await open()
     server.asked.length = 0
-    server.session({ user: { id: JAYE.user.id } })
+    server.session({ user: { id: JAY.user.id } })
     await settle()
     expect(server.asked).toEqual([])
   })
@@ -573,16 +573,29 @@ describe('who this is', () => {
 
   it('listens once, even if the role is confirmed again', async () => {
     const { store } = await open()
-    await act(() => store.claimRole('jaye'))
+    await act(() => store.claimRole('jay'))
     expect(server.channels).toBe(1)
+  })
+
+  it('asks for a role by the name the database stores', async () => {
+    const { store } = await open(null)
+    const wanted: unknown[] = []
+    server.claim = (role) => {
+      wanted.push(role)
+      return Promise.resolve({ error: null })
+    }
+    await act(() => store.claimRole('mel'))
+    await act(() => store.claimRole('wall'))
+    expect(wanted).toEqual(['meldee', 'wall'])
   })
 
   it('stays signed out if that happens while a role is being taken', async () => {
     const { store } = await open(null)
     server.session(null)
     await settle()
-    await act(() => store.claimRole('jaye'))
+    await act(() => store.claimRole('jay'))
     expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+    expect(now(store.useMe)).toBeNull()
   })
 })
 
@@ -592,7 +605,7 @@ describe('without online accounts', () => {
   it('has nothing to sign in to', async () => {
     const { store } = await load()
     expect(await store.signIn('someone@example.com', 'x')).toBeNull()
-    expect(await store.claimRole('jaye')).toBeNull()
+    expect(await store.claimRole('jay')).toBeNull()
     await store.signOut()
     expect(now(store.useAuth)).toEqual({ status: 'local' })
   })

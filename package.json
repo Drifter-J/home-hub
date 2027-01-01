@@ -19,6 +19,7 @@
     "tutorial": "TUTORIAL=1 playwright test --grep @tutorial && node tests/flows/tutorial-page.mjs",
     "test:locks": "node tests/security/locks.mjs",
     "test:sync": "sh tests/browser/run-sync.sh",
+    "test:fuzz": "playwright test -c playwright.fuzz.config.ts",
     "test:looks": "npm run build:storybook && playwright test -c playwright.looks.config.ts",
     "accept:looks": "sh scripts/accept-looks.sh",
     "storybook": "storybook dev --port 6006 --no-open",

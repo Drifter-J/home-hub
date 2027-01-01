@@ -234,7 +234,7 @@ const cal=(o={})=>hd(o.t||'January',1,o.plus)+sg(['Day','3 days','Month','List']
 const tile=(t,n,tap)=>`<div class="tl ${tap?'t':''}"><b>${n}</b>${t}</div>`;
 const lr=(t,n,col,s,tap)=>`<div class="l b ${tap?'t':''}"><i class="ic" ${c(col)}></i><div>${t}${s?`<small>${s}</small>`:''}</div><em>${n} ›</em></div>`;
 const LATE='<span class="late">2 days late</span>';
-const lists=(o={})=>`<div class="hd"><h4>To-dos</h4></div><div class="tls">${tile('Today',o.today||3,o.tToday)}${tile('Scheduled',8)}${tile('All',13)}${tile('Done','✓',o.tDone)}</div><h5>Lists</h5>${lr('Mel',3,M)}${lr('Jay',4,J,'',o.jaye)}${lr('Both',1,S)}${lr('Shopping',5,S,'Shared',o.shop)}<div class="nw2 ${o.add?'t':''}">+ New to-do</div>`;
+const lists=(o={})=>`<div class="hd"><h4>To-dos</h4></div><div class="tls">${tile('Today',o.today||3,o.tToday)}${tile('Scheduled',8)}${tile('All',13)}${tile('Done','✓',o.tDone)}</div><h5>Lists</h5>${lr('Mel',3,M)}${lr('Jay',4,J,'',o.jay)}${lr('Both',1,S)}${lr('Shopping',5,S,'Shared',o.shop)}<div class="nw2 ${o.add?'t':''}">+ New to-do</div>`;
 const row=(col,t,s,f='')=>`<div class="l k rw ${f}" ${c(col)}><div>${t}${s?`<small>${s}</small>`:''}</div></div>`;
 const JR=(o={})=>[o.noLate?'':row(J,'Return library books',o.late||LATE,o.fLate||''),o.noBath?'':row(J,'Clean the bathroom','Today',o.fBath||''),row(J,'Wash bedding','Sat, every 2 weeks'),row(J,'Pay council tax','Mon')].join('');
 const list=(t,col,b,o={})=>`<div class="bar"><span>‹ Lists</span><b></b><u>⋯</u></div><h4 style="color:${col};margin-bottom:6px">${t}</h4>${b}${o.noNew?'':`<div class="nw2 ${o.add?'t':''}" style="color:${col}">+ New to-do</div>`}`;
@@ -279,7 +279,7 @@ const F=[
 ['Start',[
 ['Set up your phone','Each of you does this once. A code is used instead of a sign-in link, because a link would open Safari, not the hub.',[
 ph('<b>1.</b> Open the hub’s address in Safari. It shows how to add it to your home screen.',`<div style="margin-top:60px"><h4>Add the hub to your home screen</h4>${note('It then opens full screen and can send you notifications.')}<div class="sec">1. Tap Share in Safari</div><div class="sec">2. Choose Add to Home Screen</div><div class="sec">3. Open Hub from your home screen</div></div>`),
-ph('<b>2.</b> Sign in. Only your two email addresses work.',`<div style="margin-top:50px"><h4>Sign in</h4>${fl('Email','jaye@example.com')}<h5>Code from your email</h5><div class="in" style="letter-spacing:.3em">482 916</div>${bt('Sign in',1,1)}</div>`),
+ph('<b>2.</b> Sign in. Only your two email addresses work.',`<div style="margin-top:50px"><h4>Sign in</h4>${fl('Email','jay@example.com')}<h5>Code from your email</h5><div class="in" style="letter-spacing:.3em">482 916</div>${bt('Sign in',1,1)}</div>`),
 ph('<b>3.</b> Connect Google. You are told about its warning beforehand.',`<div style="margin-top:50px"><h4>Connect your calendar</h4>${note('The hub can see and change your calendars. It can’t open your email or files.')}<div class="opt2">Google will say the app isn’t verified. That’s expected, as it’s only for you two. Tap Advanced, then continue.</div>${bt('Connect Google',1,1)}${bt('Do this later')}</div>`),
 ph('<b>4.</b> Pick the calendars to show, so work can stay private.',bar('','Choose calendars','Next',1)+`<h5>Show in the hub and on the wall</h5>${sw('Jay','1')}${sw('Us',1,'Shared with Mel')}${sw('Work',0)}`),
 ph('<b>5.</b> Turn on notifications.',`<div style="margin-top:50px"><h4>Train alerts</h4>${note('Weekdays 8–10am, if the Central or Mildmay line has severe delays or stops.')}${bt('Turn on notifications',1,1)}${bt('Not now')}</div>`),
@@ -325,7 +325,7 @@ ph('<b>3.</b> One purple plan.',cal({b:wkst(22,'Fri')+tg([{ev:[[20,22,'Dinner wi
 ph('<b>1.</b> Tap Today for what’s due, from every list.',lists({tToday:1}),'To-dos'),
 ph('<b>2.</b> Late jobs come first. They get a white label, as red is kept for trains.',list('Today',I,`<h5 style="color:${J}">Jay</h5>${row(J,'Return library books',LATE)}${row(J,'Clean the bathroom','Today')}<h5 style="color:${M}">Mel</h5>${row(M,'Pick up laundry','Today, 18:00')}`),'To-dos')]],
 ['Add to-dos','You type straight into the list. Return starts the next one, so adding several is quick.',[
-ph('<b>1.</b> Open a list.',lists({jaye:1}),'To-dos'),
+ph('<b>1.</b> Open a list.',lists({jay:1}),'To-dos'),
 ph('<b>2.</b> Tap New to-do, or the empty space under the list.',list('Jay',J,JR(),{add:1}),'To-dos'),
 ph('<b>3.</b> Type it. The buttons above the keyboard set the date without leaving the list.',list('Jay',J,JR()+`<div class="l k rw" ${c(J)}><div>Clean the oven<span class="cur"></span></div><span class="inf">i</span></div>`,{noNew:1})+kb(['Today','Tomorrow','Weekend','Pick'],'Weekend')),
 ph('<b>4.</b> It’s dated Saturday. Return adds it and opens an empty row.',list('Jay',J,JR()+row(J,'Clean the oven','Sat')+`<div class="l k rw" ${c(J)}><div><span class="cur"></span></div></div>`,{noNew:1})+kb(['Today','Tomorrow','Weekend','Pick']))]],

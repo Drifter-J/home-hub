@@ -26,7 +26,7 @@ const plan = (letter: string, title: string, rest: object) => ({
 })
 
 /** Puts a signed-in account on the device, as if it had signed in before. `sub` is `{"sub":"<id>"}` in base64. */
-async function account(context: BrowserContext, id: 'jaye' | 'wall', sub: string) {
+async function account(context: BrowserContext, id: 'jay' | 'wall', sub: string) {
   const user = {
     id,
     aud: 'authenticated',
@@ -77,7 +77,7 @@ export async function signInWall(context: BrowserContext, quote: QuoteReply | nu
 
 /** Signs Jay in and answers everything the app asks. Google starts off not connected. */
 export async function signInJay(context: BrowserContext) {
-  const user = await account(context, 'jaye', 'eyJzdWIiOiJqYXllIn0')
+  const user = await account(context, 'jay', 'eyJzdWIiOiJqYXkifQ')
   const status = {
     id: true,
     connected: false,
@@ -111,8 +111,8 @@ export async function signInJay(context: BrowserContext) {
       if (action === 'calendars')
         return json(route, {
           calendars: [
-            { id: 'meldee@example.com', name: 'Mel', writable: true },
-            { id: 'jaye@example.com', name: 'Jay', writable: true },
+            { id: 'mel@example.com', name: 'Mel', writable: true },
+            { id: 'jay@example.com', name: 'Jay', writable: true },
           ],
           chosen: {},
         })

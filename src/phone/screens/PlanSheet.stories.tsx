@@ -3,13 +3,13 @@ import { day, given, LOCKED_PLAN, PLANS, REPEATING_PLAN, SYNCING } from '../../.
 import { onPage, tap } from '../../../.storybook/page'
 import { PlanSheet, type Draft } from './PlanSheet'
 
-const NEW: Draft = { title: '', owner: 'jaye', date: day(0), start: 13 * 60, end: 14 * 60 }
+const NEW: Draft = { title: '', owner: 'jay', date: day(0), start: 13 * 60, end: 14 * 60 }
 const plan = (id: string): Draft => PLANS.find((saved) => saved.id === id) ?? NEW
 
 const meta = {
   title: 'Plan sheet',
   component: PlanSheet,
-  args: { draft: NEW, me: 'jaye', onClose: () => {} },
+  args: { draft: NEW, me: 'jay', onClose: () => {} },
 } satisfies Meta<typeof PlanSheet>
 export default meta
 type Story = StoryObj<typeof meta>

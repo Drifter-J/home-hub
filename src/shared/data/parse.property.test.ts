@@ -11,9 +11,9 @@ const small = fc.integer({ min: -1, max: 1441 })
 /** Things that are nearly right: a number just out of range, shares that don't add up, a time that runs backwards. */
 const nearly = fc.oneof(
   small,
-  fc.record({ meldee: small, jaye: small }),
+  fc.record({ mel: small, jay: small }),
   fc.array(fc.record({ from: small, to: small }), { maxLength: 2 }),
-  fc.constantFrom('', 'meldee', 'both', 'shopping', '2027-02-31x', '2027-13-01', 1.5, 'XYZ'),
+  fc.constantFrom('', 'mel', 'meldee', 'both', 'shopping', '2027-02-31x', '2027-13-01', 1.5, 'XYZ'),
 )
 /** Those, and anything else that can be saved as text. */
 const junk = fc.oneof({ weight: 3, arbitrary: nearly }, { weight: 1, arbitrary: fc.jsonValue() })
@@ -48,7 +48,7 @@ const isCount = (value: unknown) => Number.isInteger(value) && Number(value) >= 
 const isMinute = (value: unknown) => isCount(value) && Number(value) <= 1440
 const isDay = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const oneOf = (allowed: readonly unknown[]) => (value: unknown) => allowed.includes(value)
-const isPerson = oneOf(['meldee', 'jaye'])
+const isPerson = oneOf(['mel', 'jay'])
 const isCurrency = oneOf(CURRENCY_CODES)
 /** A part that may be left out, but not present and wrong. */
 const ifThere = (check: (value: unknown) => boolean) => (value: unknown) => value === undefined || check(value)
@@ -58,7 +58,7 @@ const TODO: Checks = {
   id: isText,
   title: isText,
   createdAt: isCount,
-  list: oneOf(['meldee', 'jaye', 'shopping']),
+  list: oneOf(['mel', 'jay', 'shopping']),
   due: ifThere(isDay),
   doneAt: ifThere(isCount),
 }
@@ -85,7 +85,7 @@ const PLAN: Checks = {
   id: isText,
   title: isText,
   date: isDay,
-  owner: oneOf(['meldee', 'jaye', 'both']),
+  owner: oneOf(['mel', 'jay', 'both']),
   start: ifThere(isMinute),
   end: ifThere(isMinute),
   tentative: ifThere(oneOf([true])),
@@ -124,8 +124,8 @@ function problemsWith(data: HubData): string[] {
   ].flat()
   const unequal = data.money.filter((item) => {
     if (item.kind === 'payment') return false
-    const { meldee, jaye } = item.shares
-    return !isCount(meldee) || !isCount(jaye) || meldee + jaye !== item.pence || Object.keys(item.shares).length !== 2
+    const { mel, jay } = item.shares
+    return !isCount(mel) || !isCount(jay) || mel + jay !== item.pence || Object.keys(item.shares).length !== 2
   })
   const backwards = [
     ...data.plans.filter((item) => (item.start === undefined) !== (item.end === undefined)),

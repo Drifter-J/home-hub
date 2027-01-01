@@ -30,6 +30,9 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
     contextOptions: { reducedMotion: 'reduce' },
+    /* Chrome on Linux puts coloured fringes round letters, but not on a page with a blur. Without this, adding a blur
+       anywhere changes the letters of the whole picture. Phones never draw the fringes. */
+    launchOptions: { args: ['--disable-lcd-text'] },
   },
   webServer: {
     command: `vite preview --outDir dist-storybook --bypass-lock --host 127.0.0.1 --port ${PORT} --strictPort`,

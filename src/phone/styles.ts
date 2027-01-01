@@ -2,29 +2,29 @@ import type { TodoList } from '@/shared/data/types'
 import type { Owner } from '@/shared/people'
 
 /** Whole class names, so Tailwind can find them. */
-export const ownerText: Record<Owner, string> = { meldee: 'text-person-1', jaye: 'text-person-2', both: 'text-shared' }
-export const ownerBg: Record<Owner, string> = { meldee: 'bg-person-1', jaye: 'bg-person-2', both: 'bg-shared' }
+export const ownerText: Record<Owner, string> = { mel: 'text-person-1', jay: 'text-person-2', both: 'text-shared' }
+export const ownerBg: Record<Owner, string> = { mel: 'bg-person-1', jay: 'bg-person-2', both: 'bg-shared' }
 export const ownerBorder: Record<Owner, string> = {
-  meldee: 'border-person-1',
-  jaye: 'border-person-2',
+  mel: 'border-person-1',
+  jay: 'border-person-2',
   both: 'border-shared',
 }
 /** A plan not everyone has accepted yet: a dashed outline instead of a solid block. */
 export const ownerTentative: Record<Owner, string> = {
-  meldee: 'border-2 border-dashed border-person-1 bg-page text-person-1',
-  jaye: 'border-2 border-dashed border-person-2 bg-page text-person-2',
+  mel: 'border-2 border-dashed border-person-1 bg-page text-person-1',
+  jay: 'border-2 border-dashed border-person-2 bg-page text-person-2',
   both: 'border-2 border-dashed border-shared bg-page text-shared',
 }
 /** A plan on the Calendar: a tint of its owner's colour with a stronger edge, so the title stays off-white. */
 export const ownerTint: Record<Owner, string> = {
-  meldee: 'border-person-1/45 bg-person-1/16',
-  jaye: 'border-person-2/45 bg-person-2/16',
+  mel: 'border-person-1/45 bg-person-1/16',
+  jay: 'border-person-2/45 bg-person-2/16',
   both: 'border-shared/45 bg-shared/16',
 }
 /** The same plan while not everyone has accepted: a dashed edge and no fill. */
 export const ownerDashed: Record<Owner, string> = {
-  meldee: 'border-dashed border-person-1',
-  jaye: 'border-dashed border-person-2',
+  mel: 'border-dashed border-person-1',
+  jay: 'border-dashed border-person-2',
   both: 'border-dashed border-shared',
 }
 /**
@@ -34,8 +34,8 @@ export const ownerDashed: Record<Owner, string> = {
 export const selectedClass = 'border-accent bg-accent/16 font-bold text-ink'
 /** The same for a choice between people, each in their own colour. */
 export const ownerSelected: Record<Owner, string> = {
-  meldee: 'border-person-1 bg-person-1/16 font-bold text-ink',
-  jaye: 'border-person-2 bg-person-2/16 font-bold text-ink',
+  mel: 'border-person-1 bg-person-1/16 font-bold text-ink',
+  jay: 'border-person-2 bg-person-2/16 font-bold text-ink',
   both: 'border-shared bg-shared/16 font-bold text-ink',
 }
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)

@@ -4,9 +4,13 @@ import type { Todo, TodoList } from '@/shared/data/types'
 import { isoDate } from '@/shared/dates'
 
 /** The wall's order, as `design/refresh.html` draws it: a list each, then the shopping. */
-const WALL_LISTS: TodoList[] = ['meldee', 'jaye', 'shopping']
+const WALL_LISTS: TodoList[] = ['mel', 'jay', 'shopping']
 
-/** Each list shows this many, then "+2 more", so three full lists fit the card. */
+/**
+ * Each list shows this many, then "+2 more". Three full lists fit the card with no quote on the wall. Beside a
+ * quote the card is shorter, and the third to-do in a list gives up a line of its title: the sums are with the
+ * to-dos' sizes in `wall.css`.
+ */
 const MAX_TODOS = 3
 
 const colour = (value: string) => ({ '--c': value }) as React.CSSProperties

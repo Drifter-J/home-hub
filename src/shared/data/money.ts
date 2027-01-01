@@ -34,14 +34,14 @@ export const isCategory = (value: unknown): value is Category => CATEGORIES.some
 /** Splits in half. An odd penny goes to the person who paid. */
 export function splitEqually(pence: number, paidBy: Person): Expense['shares'] {
   const half = Math.floor(pence / 2)
-  const shares = { meldee: half, jaye: half }
+  const shares = { mel: half, jay: half }
   shares[paidBy] += pence - half * 2
   return shares
 }
 
 /** The payer covers nothing; the other person owes it all. */
 export function owedInFull(pence: number, paidBy: Person): Expense['shares'] {
-  const shares = { meldee: 0, jaye: 0 }
+  const shares = { mel: 0, jay: 0 }
   shares[otherPerson(paidBy)] = pence
   return shares
 }

@@ -1,0 +1,1172 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+import * as fc from 'fast-check'
+import { pickDate, pickTime, swipeLeft, write } from '../../flows/flow.ts'
+import {
+  CURRENCIES,
+  CURRENCY_CODES,
+  NEW_ID,
+  NEW_TIME,
+  OWNERS,
+  PEOPLE,
+  TODAY,
+  addDays,
+  balances,
+  change,
+  clock,
+  dayWords,
+  dueNow,
+  groupShown,
+  isOpen,
+  listName,
+  moneyShown,
+  newestFirst,
+  otherPerson,
+  owes,
+  ownerName,
+  paymentName,
+  plain,
+  sharesFor,
+  shown,
+  undo,
+  weeksBetween,
+  type Category,
+  type Currency,
+  type Expense,
+  type Model,
+  type MoneyEntry,
+  type Owner,
+  type Plan,
+  type Split,
+  type Tab,
+  type TodoList,
+} from './model.ts'
+import { glance, screenShows } from './rules.ts'
+
+/**
+ * Everything the random-tap test can do on the phone. Each action is drawn by fast-check as plain values, then
+ * performed the way a person would: by role and name, never by class name. An action that isn't possible as things
+ * stand, such as deleting from an empty list, is passed over, not failed.
+ */
+
+/* Made-up values. Nothing here is a real name, place or amount. */
+
+/** Names that are awkward to draw or to save: no gaps to break at, long, emoji, spaces round them, quotes, markup. */
+const AWKWARD = [
+  'Pretendabsolutelyenormouslylongmadeupwordwithnowheretobreakatallanywhereinsideitwhatsoevernotevenonce',
+  'A made-up name that goes on for far longer than anyone would type on a phone, to see where it ends up',
+  '🧪 Pretend 🦄 emoji 👩‍🔬 thing',
+  '   Padded pretend thing   ',
+  '"Quoted" ‘pretend’ “thing”',
+  '<b>Not bold</b> & pretend',
+  '0',
+  'Crème brûlée façade, pretend',
+]
+const TODOS = [
+  'Pretend shelf',
+  'Made-up parcel',
+  'Imaginary oat milk',
+  'Fake eggs',
+  'Sham recycling',
+  'Mock rice',
+  ...AWKWARD,
+]
+const PLANS = [
+  'Pretend ramen',
+  'Made-up dentist',
+  'Imaginary yoga',
+  'Fake lunch',
+  'Sham call',
+  'Mock recycling',
+  ...AWKWARD,
+]
+const EXPENSES = [
+  'Pretend groceries',
+  'Made-up dinner',
+  'Imaginary trainers',
+  'Fake taxi',
+  'Sham cinema',
+  'Mock bill',
+  ...AWKWARD,
+]
+/** A group's name can be 40 characters at most. */
+const GROUPS = [
+  'Pretend trip',
+  'Made-up weekend',
+  '🧳 Imaginary holiday',
+  '  Padded pretend group  ',
+  '"Quoted" ‘group’',
+  '0',
+]
+
+/** Which of the things on screen an action is for, counted round: the fifth of three is the second. */
+const which = fc.nat({ max: 999 })
+const owner = fc.constantFrom(...OWNERS)
+const list = fc.constantFrom<TodoList>('shopping', ...PEOPLE)
+const currency = fc.constantFrom(...CURRENCY_CODES)
+const category = fc.constantFrom<Category>('Groceries', 'Dining out', 'Entertainment', 'Bills', 'Cleaning', 'Etc')
+const split = fc.constantFrom<Split>('equal', 'full', 'amounts')
+const maybe = <T>(value: fc.Arbitrary<T>) => fc.option(value, { nil: undefined })
+
+/** Days from today: mostly this week or next, sometimes more than a year away. */
+const days = fc.oneof(
+  { weight: 3, arbitrary: fc.integer({ min: -7, max: 14 }) },
+  { weight: 1, arbitrary: fc.integer({ min: -400, max: 400 }) },
+)
+/** Days from today for a plan. The Calendar moves a week at a time, so these stay within a couple of months. */
+const planDays = fc.oneof(
+  { weight: 3, arbitrary: fc.integer({ min: -3, max: 6 }) },
+  { weight: 1, arbitrary: fc.integer({ min: -45, max: 45 }) },
+)
+/** A start and a later end on the picker's five-minute steps, the end before midnight. */
+const times = fc
+  .tuple(fc.integer({ min: 0, max: 286 }), fc.integer({ min: 1, max: 60 }))
+  .map(([start, length]) => ({ start: start * 5, end: Math.min(start + length, 287) * 5 }))
+/** From a penny to the most that can be typed: seven figures before the point. */
+const pence = fc.oneof(
+  { weight: 2, arbitrary: fc.integer({ min: 1, max: 200 }) },
+  { weight: 4, arbitrary: fc.integer({ min: 1, max: 50_000 }) },
+  { weight: 1, arbitrary: fc.integer({ min: 1, max: 999_999_999 }) },
+)
+/** How an amount is typed: in full, as short as it goes, with its symbol and commas, or with a comma for the point. */
+const typing = fc.constantFrom('full', 'short', 'symbol', 'comma')
+type Typing = 'full' | 'short' | 'symbol' | 'comma'
+
+const expenseFields = {
+  title: fc.constantFrom(...EXPENSES),
+  pence,
+  typing,
+  /** Missing leaves the currency as it is. */
+  currency: maybe(currency),
+  category: maybe(category),
+  paidByMe: fc.boolean(),
+  split,
+  /** With amounts: how much of the cost the one who didn't pay owes, as a hundredth. */
+  part: fc.integer({ min: 0, max: 100 }),
+  days,
+}
+
+const ACTIONS = {
+  /* To-dos */
+  addTodo: fc.record({ title: fc.constantFrom(...TODOS), list, due: maybe(days) }),
+  editTodo: fc.record({
+    which,
+    /** An empty name can't be saved, so the to-do keeps the one it had. */
+    title: maybe(fc.constantFrom(...TODOS, '   ')),
+    list: maybe(list),
+    due: fc.oneof(fc.constant('keep' as const), fc.constant('none' as const), days),
+  }),
+  tickTodo: fc.record({ which }),
+  tickOnHome: fc.record({ which }),
+  untickTodo: fc.record({ which }),
+  deleteTodo: fc.record({ which, swipe: fc.boolean() }),
+  /* Calendar */
+  addPlan: fc.record({
+    title: fc.constantFrom(...PLANS),
+    owner,
+    days: planDays,
+    /** Go to the day first, or stay put and choose the day in the sheet. */
+    goThere: fc.boolean(),
+    /** Tap this hour on the day, or the + when it is missing. */
+    hour: maybe(fc.integer({ min: 6, max: 22 })),
+    /** Missing keeps the times the sheet offers. */
+    when: maybe(fc.oneof(fc.constant('all day' as const), times)),
+  }),
+  editPlan: fc.record({
+    which,
+    title: maybe(fc.constantFrom(...PLANS)),
+    owner: maybe(owner),
+    days: maybe(planDays),
+    when: maybe(fc.oneof(fc.constant('all day' as const), times)),
+  }),
+  deletePlan: fc.record({ which }),
+  /* Money */
+  addExpense: fc.record(expenseFields),
+  renameExpense: fc.record({ which, title: fc.constantFrom(...EXPENSES) }),
+  editExpense: fc.record({ which, ...expenseFields }),
+  settleUp: fc.record({
+    which,
+    /** How much of what is owed is paid, as a hundredth. */ part: fc.integer({ min: 1, max: 100 }),
+  }),
+  deleteEntry: fc.record({ which, swipe: fc.boolean() }),
+  search: fc.record({ which, for: fc.constantFrom('part of a name', 'something else', 'nothing') }),
+  addedBy: fc.record({ who: fc.constantFrom('Anyone', 'You', 'the other') }),
+  addGroup: fc.record({ name: fc.constantFrom(...GROUPS), currency }),
+  showGroup: fc.record({ which }),
+  editGroup: fc.record({ name: maybe(fc.constantFrom(...GROUPS)), currency: maybe(currency) }),
+  deleteGroup: fc.record({}),
+  /* Everywhere */
+  undo: fc.record({}),
+  switchTab: fc.record({ tab: fc.constantFrom<Tab>('Home', 'Calendar', 'To-dos', 'Money', 'More') }),
+  back: fc.record({}),
+  reload: fc.record({}),
+  switchPerson: fc.record({}),
+  wallTime: fc.record({
+    how: fc.constantFrom('add', 'remove', 'reset', 'from', 'until'),
+    which,
+    time: fc.nat({ max: 287 }),
+  }),
+  wake: fc.record({ minutes: fc.constantFrom(5, 10, 30) }),
+}
+
+type Name = keyof typeof ACTIONS
+type Made<N extends Name> = (typeof ACTIONS)[N] extends fc.Arbitrary<infer Values> ? Values : never
+export type Action = { [N in Name]: { do: N } & Made<N> }[Name]
+
+/** How often each action is drawn, against the others. Adding comes up most, so there is something to act on. */
+const WEIGHTS: Record<Name, number> = {
+  addTodo: 6,
+  editTodo: 4,
+  tickTodo: 4,
+  tickOnHome: 2,
+  untickTodo: 3,
+  deleteTodo: 3,
+  addPlan: 5,
+  editPlan: 4,
+  deletePlan: 2,
+  addExpense: 7,
+  renameExpense: 2,
+  editExpense: 4,
+  settleUp: 4,
+  deleteEntry: 3,
+  search: 2,
+  addedBy: 2,
+  addGroup: 2,
+  showGroup: 2,
+  editGroup: 1,
+  deleteGroup: 1,
+  undo: 8,
+  switchTab: 3,
+  back: 2,
+  reload: 3,
+  switchPerson: 2,
+  wallTime: 3,
+  wake: 1,
+}
+
+const names = Object.keys(ACTIONS) as Name[]
+export const action: fc.Arbitrary<Action> = fc.oneof(
+  ...names.map((name) => ({
+    weight: WEIGHTS[name],
+    arbitrary: (ACTIONS[name] as fc.Arbitrary<object>).map((made) => ({ do: name, ...made }) as Action),
+  })),
+)
+
+/* Performing them. */
+
+export interface Phone {
+  page: Page
+  model: Model
+}
+
+/** An action as it will be done: what to tell a person, and the doing. `run` answers 'skipped' if it found it couldn't. */
+interface Step {
+  words: string
+  run: () => Promise<void | 'skipped'>
+}
+
+const LONGEST_QUOTE = 44
+/** A name in a sentence, cut short when it is one of the long ones. */
+const quote = (text: string) => `“${text.length > LONGEST_QUOTE ? `${text.slice(0, LONGEST_QUOTE)}…` : text}”`
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const at = <T>(items: T[], index: number): T | undefined => items[index % items.length]
+
+/** The name as it is typed, and as it should be saved: without the spaces round it, and not one already taken. */
+function named(wanted: string, taken: string[]): { typed: string; saved: string } {
+  const plainName = wanted.trim()
+  if (!taken.includes(plainName)) return { typed: wanted, saved: plainName }
+  let count = 2
+  while (taken.includes(`${plainName} (${count})`)) count += 1
+  return { typed: `${plainName} (${count})`, saved: `${plainName} (${count})` }
+}
+
+/** An amount as someone might type it. Every way of typing it stands for the same sum. */
+function typed(amount: number, code: Currency, how: Typing): string {
+  const full = plain(amount, code)
+  if (how === 'symbol') return shown(amount, code)
+  if (CURRENCIES[code].digits === 0) return full
+  if (how === 'short') return full.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')
+  return how === 'comma' ? full.replace('.', ',') : full
+}
+
+const main = (page: Page) => page.getByRole('main')
+const sheet = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
+
+/** Shows a tab, by tapping it in the bar at the bottom, unless it is the one on screen. */
+async function open({ page, model }: Phone, tab: Tab) {
+  if (model.tab === tab) return
+  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: tab, exact: true })
+  await link.click()
+  /* The old screen stays for a moment after the tap. Without this wait, a to-do and an expense with the same name
+     are mixed up: the row found is the one on the screen that is about to go. */
+  await expect(link).toHaveAttribute('aria-current', 'page')
+  model.tab = tab
+  model.history.push(tab)
+  model.day = TODAY
+}
+
+/** Picks from a dropdown: opens it, then taps the choice. */
+async function choose(field: Locator, option: string) {
+  await field.click()
+  await field.page().getByRole('option', { name: option, exact: true }).click()
+}
+
+/* To-dos */
+
+/** The row of a to-do on the To-dos tab, or of an expense on Money: the one whose delete button names it. */
+const rowOf = (page: Page, name: string) =>
+  main(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: `Delete ${name}`, exact: true }) })
+
+const todoTitles = (model: Model) => model.saved.todos.map((todo) => todo.title)
+
+function addTodo(phone: Phone, made: Made<'addTodo'>): Step {
+  const { page, model } = phone
+  const { typed: text, saved: title } = named(made.title, todoTitles(model))
+  const shopping = made.list === 'shopping'
+  const due = made.due === undefined || shopping ? undefined : addDays(TODAY, made.due)
+  return {
+    words: `On To-dos, add ${quote(title)} to ${listName(made.list)}${due ? `, due ${due}` : ''}`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      await page.getByRole('button', { name: 'Add to a list' }).click()
+      const form = sheet(page, 'Add')
+      await form
+        .getByRole('group', { name: 'List' })
+        .getByRole('button', { name: listName(made.list), exact: true })
+        .click()
+      await write(form.getByLabel(shopping ? 'Item' : 'To-do', { exact: true }), text)
+      if (due) await pickDate(form.getByRole('button', { name: /^Due, / }), due)
+      await glance(page)
+      await form.getByRole('button', { name: shopping ? 'Add item' : 'Add to-do' }).click()
+      /* The sheet stays open for the next item on the shopping list. */
+      if (shopping) await form.getByRole('button', { name: 'Close' }).click()
+      change(
+        model,
+        'todos',
+        undefined,
+        { id: NEW_ID, list: made.list, title, ...(due && { due }), createdAt: NEW_TIME },
+        false,
+      )
+    },
+  }
+}
+
+function editTodo(phone: Phone, made: Made<'editTodo'>): Step | null {
+  const { page, model } = phone
+  const todo = at(model.saved.todos, made.which)
+  if (!todo) return null
+  const others = todoTitles(model).filter((title) => title !== todo.title)
+  const renamed = made.title === undefined || made.title.trim() === '' ? undefined : named(made.title, others)
+  const title = renamed?.saved ?? todo.title
+  const onList = made.list ?? todo.list
+  const due = made.due === 'keep' ? todo.due : made.due === 'none' ? undefined : addDays(TODAY, made.due)
+  const kept = onList === 'shopping' ? undefined : due
+  const { due: _old, ...rest } = todo
+  const changes = [
+    made.title !== undefined && (renamed ? `call it ${quote(title)}` : 'clear its name'),
+    made.list !== undefined && `put it on ${listName(onList)}`,
+    onList !== 'shopping' && made.due !== 'keep' && (due ? `make it due ${due}` : 'take its date off'),
+  ].filter(Boolean)
+  return {
+    words: `On To-dos, open ${quote(todo.title)}, ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      await rowOf(page, todo.title).getByRole('button').nth(1).click()
+      const form = sheet(page, 'Details')
+      if (made.list !== undefined)
+        await form
+          .getByRole('group', { name: 'List' })
+          .getByRole('button', { name: listName(onList), exact: true })
+          .click()
+      if (made.title !== undefined) await write(form.getByRole('textbox'), renamed?.typed ?? made.title)
+      if (onList !== 'shopping' && made.due !== 'keep') {
+        const field = form.getByRole('button', { name: /^Due, / })
+        if (due) await pickDate(field, due)
+        else {
+          await field.click()
+          await sheet(page, 'Due').getByRole('button', { name: 'No date' }).click()
+        }
+      }
+      await glance(page)
+      await form.getByRole('button', { name: 'Save', exact: true }).click()
+      change(model, 'todos', todo, { ...rest, list: onList, title, ...(kept && { due: kept }) }, false)
+    },
+  }
+}
+
+function tickTodo(phone: Phone, made: Made<'tickTodo'>, onHome = false): Step | null {
+  const { page, model } = phone
+  const todo = at(onHome ? dueNow(model.saved.todos) : model.saved.todos.filter(isOpen), made.which)
+  if (!todo) return null
+  return {
+    words: `On ${onHome ? 'Home' : 'To-dos'}, tick off ${quote(todo.title)}`,
+    run: async () => {
+      await open(phone, onHome ? 'Home' : 'To-dos')
+      await main(page)
+        .getByRole('button', { name: `Tick off ${todo.title}`, exact: true })
+        .click()
+      change(model, 'todos', todo, { ...todo, doneAt: NEW_TIME }, true)
+    },
+  }
+}
+
+function untickTodo(phone: Phone, made: Made<'untickTodo'>): Step | null {
+  const { page, model } = phone
+  const todo = at(
+    model.saved.todos.filter((one) => !isOpen(one)),
+    made.which,
+  )
+  if (!todo) return null
+  const { doneAt: _done, ...open_ } = todo
+  return {
+    words: `On To-dos, untick ${quote(todo.title)}`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      await main(page)
+        .getByRole('button', { name: `Untick ${todo.title}`, exact: true })
+        .click()
+      /* No message, so the one before it, and its Undo, stay. */
+      change(model, 'todos', todo, open_, false)
+    },
+  }
+}
+
+function deleteTodo(phone: Phone, made: Made<'deleteTodo'>): Step | null {
+  const { page, model } = phone
+  const todo = at(model.saved.todos, made.which)
+  if (!todo) return null
+  return {
+    words: `On To-dos, ${made.swipe ? 'swipe' : 'open'} ${quote(todo.title)} ${made.swipe ? 'left and tap its bin' : 'and tap Delete'}`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      const row = rowOf(page, todo.title)
+      if (made.swipe) {
+        await swipeLeft(row)
+        await row.getByRole('button', { name: `Delete ${todo.title}`, exact: true }).click()
+      } else {
+        await row.getByRole('button').nth(1).click()
+        await sheet(page, 'Details').getByRole('button', { name: 'Delete', exact: true }).click()
+      }
+      change(model, 'todos', todo, undefined, true)
+    },
+  }
+}
+
+/* Calendar */
+
+/** Shows a day on the Calendar: a week at a time to its week, then a tap on the day. */
+async function showDay(phone: Phone, day: string) {
+  const { page, model } = phone
+  await open(phone, 'Calendar')
+  const weeks = weeksBetween(model.day, day)
+  const arrow = page.getByRole('button', { name: weeks > 0 ? 'Next week' : 'Previous week' })
+  for (let tapped = 0; tapped < Math.abs(weeks); tapped += 1) await arrow.click()
+  await main(page)
+    .getByRole('button', { name: dayWords(day), exact: true })
+    .click()
+  model.day = day
+}
+
+/** Sets the plan sheet's times, or turns All day on. `allDay` is how the sheet stands. */
+async function setWhen(page: Page, allDay: boolean, when: 'all day' | { start: number; end: number }) {
+  const toggle = page.getByRole('switch', { name: 'All day' })
+  if (when === 'all day') {
+    if (!allDay) await toggle.click()
+    return
+  }
+  if (allDay) await toggle.click()
+  const field = page.getByRole('button', { name: /^Time, / })
+  await pickTime(field, clock(when.start), 'Starts')
+  await pickTime(field, clock(when.end), 'Ends')
+}
+
+const whenWords = (when: 'all day' | { start: number; end: number }) =>
+  when === 'all day' ? 'all day' : `from ${clock(when.start)} to ${clock(when.end)}`
+
+const planTitles = (model: Model) => model.saved.plans.map((plan) => plan.title)
+
+function addPlan(phone: Phone, made: Made<'addPlan'>): Step {
+  const { page, model } = phone
+  const { typed: text, saved: title } = named(made.title, planTitles(model))
+  const date = addDays(TODAY, made.days)
+  return {
+    words:
+      `On Calendar, ${made.goThere ? `go to ${date} and add` : `add for ${date}`} ${quote(title)} for ${ownerName[made.owner]}, ` +
+      `${made.hour === undefined ? 'with the +' : `by tapping ${clock(made.hour * 60)}`}, ` +
+      `${made.when ? whenWords(made.when) : 'at the time offered'}`,
+    run: async () => {
+      if (made.goThere) await showDay(phone, date)
+      else await open(phone, 'Calendar')
+      /* What the sheet offers: the hour tapped, the next hour today, or nine on another day. */
+      const start = made.hour !== undefined ? made.hour * 60 : model.day === TODAY ? 11 * 60 : 9 * 60
+      /* The far left of the hour, which no plan covers. */
+      if (made.hour !== undefined)
+        await page.getByRole('button', { name: `Add a plan at ${clock(start)}` }).click({ position: { x: 16, y: 12 } })
+      else await page.getByRole('button', { name: 'Add a plan', exact: true }).click()
+      const form = sheet(page, 'New plan')
+      await write(form.getByLabel('Plan', { exact: true }), text)
+      await form
+        .getByRole('group', { name: 'Who' })
+        .getByRole('button', { name: ownerName[made.owner], exact: true })
+        .click()
+      if (!made.goThere) await pickDate(form.getByRole('button', { name: /^Date, / }), date)
+      if (made.when) await setWhen(page, false, made.when)
+      await glance(page)
+      await form.getByRole('button', { name: 'Save plan' }).click()
+      const span = made.when === 'all day' ? {} : (made.when ?? { start, end: start + 60 })
+      change(model, 'plans', undefined, { id: NEW_ID, owner: made.owner, title, date, ...span }, true)
+    },
+  }
+}
+
+/**
+ * Opens a plan from its day. Answers false when it isn't drawn because too many plans clash at that time:
+ * the day then shows a count such as "+2" in their place.
+ */
+async function openPlan(phone: Phone, plan: Plan): Promise<boolean> {
+  const { page } = phone
+  await showDay(phone, plan.date)
+  const drawn =
+    plan.start === undefined
+      ? main(page).getByRole('button', { name: `${plan.title} All day`, exact: true })
+      : main(page).getByRole('button', {
+          name: new RegExp(`^${escaped(plan.title)}\\s*\\d\\d:\\d\\d to \\d\\d:\\d\\d`),
+        })
+  const counted = main(page).getByRole('button', { name: /^\+\d+$/ })
+  await expect(drawn.or(counted).first()).toBeVisible()
+  if (!(await drawn.isVisible())) return false
+  await drawn.click()
+  return true
+}
+
+function editPlan(phone: Phone, made: Made<'editPlan'>): Step | null {
+  const { page, model } = phone
+  const plan = at(model.saved.plans, made.which)
+  if (!plan) return null
+  const others = planTitles(model).filter((title) => title !== plan.title)
+  const renamed = made.title === undefined ? undefined : named(made.title, others)
+  const date = made.days === undefined ? plan.date : addDays(TODAY, made.days)
+  const { start: _start, end: _end, ...rest } = plan
+  const span =
+    made.when === 'all day' ? {} : (made.when ?? (plan.start === undefined ? {} : { start: plan.start, end: plan.end }))
+  const changes = [
+    renamed && `call it ${quote(renamed.saved)}`,
+    made.owner !== undefined && `make it ${ownerName[made.owner]}’s`,
+    made.days !== undefined && `move it to ${date}`,
+    made.when && `set it ${whenWords(made.when)}`,
+  ].filter(Boolean)
+  return {
+    words: `On Calendar, open ${quote(plan.title)} on ${plan.date}, ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
+    run: async () => {
+      if (!(await openPlan(phone, plan))) return 'skipped'
+      const form = sheet(page, 'Edit plan')
+      if (renamed) await write(form.getByLabel('Plan', { exact: true }), renamed.typed)
+      if (made.owner !== undefined)
+        await form
+          .getByRole('group', { name: 'Who' })
+          .getByRole('button', { name: ownerName[made.owner], exact: true })
+          .click()
+      if (made.days !== undefined) await pickDate(form.getByRole('button', { name: /^Date, / }), date)
+      if (made.when) await setWhen(page, plan.start === undefined, made.when)
+      await glance(page)
+      await form.getByRole('button', { name: 'Save plan' }).click()
+      const owner_: Owner = made.owner ?? plan.owner
+      change(model, 'plans', plan, { ...rest, title: renamed?.saved ?? plan.title, owner: owner_, date, ...span }, true)
+    },
+  }
+}
+
+function deletePlan(phone: Phone, made: Made<'deletePlan'>): Step | null {
+  const { page, model } = phone
+  const plan = at(model.saved.plans, made.which)
+  if (!plan) return null
+  return {
+    words: `On Calendar, open ${quote(plan.title)} on ${plan.date} and tap Delete`,
+    run: async () => {
+      if (!(await openPlan(phone, plan))) return 'skipped'
+      await sheet(page, 'Edit plan').getByRole('button', { name: 'Delete', exact: true }).click()
+      change(model, 'plans', plan, undefined, true)
+    },
+  }
+}
+
+/* Money */
+
+const isExpense = (entry: MoneyEntry): entry is Expense => entry.kind === 'expense'
+const expenseTitles = (model: Model) => model.saved.money.filter(isExpense).map((expense) => expense.title)
+const groupWords = (model: Model) => (groupShown(model) ? ` (in ${quote(groupShown(model)?.name ?? '')})` : '')
+
+/** Shows every entry of the group on Money: clears the search and the "Added by" choice, and asks for the older months. */
+async function showAll(phone: Phone) {
+  const { page } = phone
+  await open(phone, 'Money')
+  const search = page.getByRole('searchbox', { name: 'Search by name' })
+  if ((await search.inputValue()) !== '') await search.fill('')
+  const anyone = main(page).getByRole('group', { name: 'Added by' }).getByRole('button', { name: 'Anyone' })
+  if ((await anyone.getAttribute('aria-pressed')) !== 'true') await anyone.click()
+  const older = main(page).getByRole('button', { name: 'Show older' })
+  while (await older.isVisible()) await older.click()
+}
+
+/** The row of an entry on Money. Payments between the same two people share a name, so they are told apart by their order. */
+function entryRow(phone: Phone, entry: MoneyEntry): Locator {
+  if (entry.kind === 'expense') return rowOf(phone.page, entry.title)
+  const alike = newestFirst(moneyShown(phone.model)).filter(
+    (other) => other.kind === 'payment' && other.from === entry.from,
+  )
+  return rowOf(phone.page, paymentName(entry)).nth(alike.indexOf(entry))
+}
+
+/** Fills in the expense sheet, and answers what should be saved from it. */
+async function fillExpense(
+  phone: Phone,
+  form: Locator,
+  made: Made<'addExpense'>,
+  title: { typed: string },
+  was?: Expense,
+) {
+  const { page, model } = phone
+  const code = made.currency ?? was?.currency ?? groupShown(model)?.currency ?? 'GBP'
+  const paidBy = made.paidByMe ? model.me : otherPerson(model.me)
+  const share = Math.round((made.pence * made.part) / 100)
+  const date = addDays(TODAY, made.days)
+  await write(form.getByLabel('What for'), title.typed)
+  if (made.category) await choose(form.getByRole('combobox', { name: 'Category' }), made.category)
+  if (made.currency) await choose(form.getByRole('combobox', { name: 'Currency' }), made.currency)
+  await write(form.getByLabel(/^Cost in /), typed(made.pence, code, made.typing))
+  await form
+    .getByRole('group', { name: 'Paid by' })
+    .getByRole('button', { name: made.paidByMe ? 'You' : ownerName[paidBy], exact: true })
+    .click()
+  const label = { equal: 'Equally', full: 'Owed in full', amounts: 'Amounts' }[made.split]
+  await form.getByRole('group', { name: 'Split' }).getByRole('button', { name: label }).click()
+  if (made.split === 'amounts') await write(form.getByLabel(/ share in /), plain(share, code))
+  await pickDate(form.getByRole('button', { name: /^Date, / }), date)
+  await glance(page)
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  const chosen = made.category ?? was?.category
+  return {
+    date,
+    pence: made.pence,
+    paidBy,
+    shares: sharesFor(made.pence, paidBy, made.split, share),
+    currency: code,
+    ...(chosen && { category: chosen }),
+  }
+}
+
+const expenseWords = (model: Model, made: Made<'addExpense'>, code: Currency) =>
+  `${shown(made.pence, code)} (typed ${quote(typed(made.pence, code, made.typing))}), ` +
+  `paid by ${made.paidByMe ? 'you' : ownerName[otherPerson(model.me)]}, ` +
+  `${{ equal: 'split equally', full: 'owed in full', amounts: `with ${shown(Math.round((made.pence * made.part) / 100), code)} of it the other one’s share` }[made.split]}, ` +
+  `dated ${addDays(TODAY, made.days)}${made.category ? `, category ${made.category}` : ''}`
+
+function addExpense(phone: Phone, made: Made<'addExpense'>): Step {
+  const { page, model } = phone
+  const title = named(made.title, expenseTitles(model))
+  const code = made.currency ?? groupShown(model)?.currency ?? 'GBP'
+  return {
+    words: `On Money${groupWords(model)}, add the expense ${quote(title.saved)}: ${expenseWords(model, made, code)}`,
+    run: async () => {
+      await open(phone, 'Money')
+      await page.getByRole('button', { name: 'Add expense' }).click()
+      const filled = await fillExpense(phone, sheet(page, 'Add expense'), made, title)
+      const group = groupShown(model)?.id
+      const expense: Expense = {
+        kind: 'expense',
+        id: NEW_ID,
+        createdAt: NEW_TIME,
+        title: title.saved,
+        addedBy: model.me,
+        ...(group !== undefined && { group }),
+        ...filled,
+      }
+      change(model, 'money', undefined, expense, true)
+    },
+  }
+}
+
+function renameExpense(phone: Phone, made: Made<'renameExpense'>): Step | null {
+  const { page, model } = phone
+  const expense = at(moneyShown(model).filter(isExpense), made.which)
+  if (!expense) return null
+  const title = named(
+    made.title,
+    expenseTitles(model).filter((one) => one !== expense.title),
+  )
+  return {
+    words: `On Money${groupWords(model)}, open ${quote(expense.title)}, tap Edit, call it ${quote(title.saved)} and save`,
+    run: async () => {
+      await showAll(phone)
+      await entryRow(phone, expense).getByRole('button').first().click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
+      const form = sheet(page, 'Edit expense')
+      await write(form.getByLabel('What for'), title.typed)
+      await glance(page)
+      await form.getByRole('button', { name: 'Save', exact: true }).click()
+      /* Nothing else was touched, so nothing else may change: not the amount, the shares, the date or who added it. */
+      change(model, 'money', expense, { ...expense, title: title.saved }, true)
+    },
+  }
+}
+
+function editExpense(phone: Phone, made: Made<'editExpense'>): Step | null {
+  const { page, model } = phone
+  const expense = at(moneyShown(model).filter(isExpense), made.which)
+  if (!expense) return null
+  const title = named(
+    made.title,
+    expenseTitles(model).filter((one) => one !== expense.title),
+  )
+  const code = made.currency ?? expense.currency
+  return {
+    words:
+      `On Money${groupWords(model)}, open ${quote(expense.title)}, tap Edit and make it ${quote(title.saved)}: ` +
+      expenseWords(model, made, code),
+    run: async () => {
+      await showAll(phone)
+      await entryRow(phone, expense).getByRole('button').first().click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
+      const filled = await fillExpense(phone, sheet(page, 'Edit expense'), made, title, expense)
+      change(model, 'money', expense, { ...expense, title: title.saved, ...filled }, true)
+    },
+  }
+}
+
+/** The most that can be typed as one amount: seven figures before the point, or nine in a currency without one. */
+const MOST_TYPED = 999_999_999
+
+function settleUp(phone: Phone, made: Made<'settleUp'>): Step | null {
+  const { page, model } = phone
+  const owed = balances(moneyShown(model), model.me)
+  const settling = at(owed, made.which)
+  if (!settling) return null
+  const [code, balance] = settling
+  const paid = Math.min(Math.max(1, Math.round((Math.abs(balance) * made.part) / 100)), MOST_TYPED)
+  const from = balance > 0 ? otherPerson(model.me) : model.me
+  return {
+    words:
+      `On Money${groupWords(model)}, tap Settle up${owed.length > 1 ? `, choose ${quote(owes(balance, model.me, code))}` : ''} ` +
+      `and record ${paid === Math.abs(balance) ? 'the amount offered' : shown(paid, code)}`,
+    run: async () => {
+      await open(phone, 'Money')
+      await main(page).getByRole('button', { name: 'Settle up' }).click()
+      const form = sheet(page, 'Record a payment')
+      if (settling !== owed[0])
+        await choose(form.getByRole('combobox', { name: 'What to settle' }), owes(balance, model.me, code))
+      if (paid !== Math.abs(balance)) await write(form.getByLabel(/^Amount in /), plain(paid, code))
+      await glance(page)
+      await form.getByRole('button', { name: 'Record payment' }).click()
+      const group = groupShown(model)?.id
+      change(
+        model,
+        'money',
+        undefined,
+        {
+          kind: 'payment',
+          id: NEW_ID,
+          createdAt: NEW_TIME,
+          date: TODAY,
+          from,
+          pence: paid,
+          addedBy: model.me,
+          currency: code,
+          ...(group !== undefined && { group }),
+        },
+        true,
+      )
+    },
+  }
+}
+
+const entryName = (entry: MoneyEntry) =>
+  entry.kind === 'expense' ? entry.title : `the payment of ${shown(entry.pence, entry.currency)}`
+
+function deleteEntry(phone: Phone, made: Made<'deleteEntry'>): Step | null {
+  const { page, model } = phone
+  const entry = at(moneyShown(model), made.which)
+  if (!entry) return null
+  const name = entry.kind === 'expense' ? quote(entry.title) : entryName(entry)
+  return {
+    words: `On Money${groupWords(model)}, ${made.swipe ? `swipe ${name} left and tap its bin` : `open ${name} and tap Delete`}`,
+    run: async () => {
+      await showAll(phone)
+      const row = entryRow(phone, entry)
+      if (made.swipe) {
+        await swipeLeft(row)
+        await row.getByRole('button', { name: /^Delete / }).click()
+      } else {
+        await row.getByRole('button').first().click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+      }
+      change(model, 'money', entry, undefined, true)
+    },
+  }
+}
+
+function search(phone: Phone, made: Made<'search'>): Step | null {
+  const { page, model } = phone
+  if (moneyShown(model).length === 0) return null
+  const expense = at(moneyShown(model).filter(isExpense), made.which)
+  const text =
+    made.for === 'nothing'
+      ? ''
+      : made.for === 'part of a name' && expense
+        ? ` ${[...expense.title].slice(1, 6).join('').toUpperCase()} `
+        : 'zzz'
+  return {
+    words: `On Money${groupWords(model)}, ${text === '' ? 'clear the search' : `search for ${quote(text)}`}`,
+    run: async () => {
+      await open(phone, 'Money')
+      await write(page.getByRole('searchbox', { name: 'Search by name' }), text)
+    },
+  }
+}
+
+function addedBy(phone: Phone, made: Made<'addedBy'>): Step | null {
+  const { page, model } = phone
+  if (moneyShown(model).length === 0) return null
+  const label = made.who === 'the other' ? ownerName[otherPerson(model.me)] : made.who
+  return {
+    words: `On Money${groupWords(model)}, show what was added by ${label}`,
+    run: async () => {
+      await open(phone, 'Money')
+      await main(page)
+        .getByRole('group', { name: 'Added by' })
+        .getByRole('button', { name: label, exact: true })
+        .click()
+    },
+  }
+}
+
+const groupNames = (model: Model) => ['Home', ...model.saved.groups.map((group) => group.name)]
+
+/** Opens the list of groups from the button on Money that names the one shown. */
+async function openGroups(phone: Phone) {
+  await open(phone, 'Money')
+  await main(phone.page)
+    .getByRole('button', { name: /^Group, / })
+    .click()
+  return sheet(phone.page, 'Groups')
+}
+
+function addGroup(phone: Phone, made: Made<'addGroup'>): Step | null {
+  const { page, model } = phone
+  /* More than a few and the list of them is all the test would look at. */
+  if (model.saved.groups.length >= 3) return null
+  const name = named(made.name, groupNames(model))
+  return {
+    words: `On Money, add the group ${quote(name.saved)}, usually in ${CURRENCIES[made.currency].plural}`,
+    run: async () => {
+      await (await openGroups(phone)).getByRole('button', { name: 'New group' }).click()
+      const form = sheet(page, 'New group')
+      await write(form.getByLabel('Name'), name.typed)
+      await choose(form.getByRole('combobox', { name: 'Usual currency' }), CURRENCIES[made.currency].name)
+      await glance(page)
+      await form.getByRole('button', { name: 'Save', exact: true }).click()
+      const group = { id: NEW_ID, name: name.saved, currency: made.currency, createdAt: NEW_TIME }
+      change(model, 'groups', undefined, group, true)
+      model.group = group
+    },
+  }
+}
+
+function showGroup(phone: Phone, made: Made<'showGroup'>): Step | null {
+  const { page, model } = phone
+  const shownNow = groupShown(model)
+  const group = at(
+    [undefined, ...model.saved.groups].filter((one) => one !== shownNow),
+    made.which,
+  )
+  if (model.saved.groups.length === 0) return null
+  const name = group?.name ?? 'Home'
+  const currencyName = CURRENCIES[group?.currency ?? 'GBP'].name
+  return {
+    words: `On Money, show the group ${quote(name)}`,
+    run: async () => {
+      const groups = await openGroups(phone)
+      await glance(page)
+      await groups.getByRole('button', { name: new RegExp(`^${escaped(name)}\\s+${escaped(currencyName)}`) }).click()
+      model.group = group
+    },
+  }
+}
+
+function editGroup(phone: Phone, made: Made<'editGroup'>): Step | null {
+  const { page, model } = phone
+  const group = groupShown(model)
+  if (!group) return null
+  const name =
+    made.name === undefined
+      ? undefined
+      : named(
+          made.name,
+          groupNames(model).filter((one) => one !== group.name),
+        )
+  const changes = [
+    name && `call it ${quote(name.saved)}`,
+    made.currency && `make it usually in ${CURRENCIES[made.currency].plural}`,
+  ].filter(Boolean)
+  return {
+    words: `On Money, edit the group ${quote(group.name)}: ${changes.length > 0 ? changes.join(', ') : 'change nothing'} and save`,
+    run: async () => {
+      await (await openGroups(phone)).getByRole('button', { name: 'Edit this group' }).click()
+      const form = sheet(page, 'Edit group')
+      if (name) await write(form.getByLabel('Name'), name.typed)
+      if (made.currency)
+        await choose(form.getByRole('combobox', { name: 'Usual currency' }), CURRENCIES[made.currency].name)
+      await glance(page)
+      await form.getByRole('button', { name: 'Save', exact: true }).click()
+      change(
+        model,
+        'groups',
+        group,
+        { ...group, name: name?.saved ?? group.name, currency: made.currency ?? group.currency },
+        true,
+      )
+    },
+  }
+}
+
+function deleteGroup(phone: Phone): Step | null {
+  const { page, model } = phone
+  const group = groupShown(model)
+  /* A group can only be deleted when nothing is in it. */
+  if (!group || moneyShown(model).length > 0) return null
+  return {
+    words: `On Money, edit the group ${quote(group.name)} and tap Delete`,
+    run: async () => {
+      await (await openGroups(phone)).getByRole('button', { name: 'Edit this group' }).click()
+      await sheet(page, 'Edit group').getByRole('button', { name: 'Delete', exact: true }).click()
+      change(model, 'groups', group, undefined, true)
+      model.group = undefined
+    },
+  }
+}
+
+/* Everywhere */
+
+function tapUndo({ page, model }: Phone): Step | null {
+  if (!model.undo) return null
+  return {
+    words: 'Tap Undo on the message',
+    run: async () => {
+      const button = page.getByRole('button', { name: 'Undo', exact: true })
+      /* The message leaves by itself after five seconds. If it has, there is nothing to tap, and nothing to take back. */
+      const tapped = await button.click({ timeout: 1_000 }).then(
+        () => true,
+        () => false,
+      )
+      if (tapped) return undo(model)
+      await expect(button).toBeHidden()
+      model.undo = undefined
+      return 'skipped'
+    },
+  }
+}
+
+function switchTab(phone: Phone, made: Made<'switchTab'>): Step | null {
+  if (phone.model.tab === made.tab) return null
+  return { words: `Tap ${made.tab} in the tab bar`, run: () => open(phone, made.tab) }
+}
+
+function back({ page, model }: Phone): Step | null {
+  /* With nowhere to go back to, Back would leave the app. */
+  const before = model.history.at(-2)
+  if (!before) return null
+  return {
+    words: `Press the phone’s Back, to ${before}`,
+    run: async () => {
+      await page.goBack()
+      model.history.pop()
+      model.tab = before
+      model.day = TODAY
+    },
+  }
+}
+
+const TABS: Tab[] = ['Home', 'Calendar', 'To-dos', 'Money', 'More']
+
+function reload(phone: Phone): Step {
+  const { page, model } = phone
+  const from = model.tab
+  return {
+    words: `Reload the page, look at every tab and come back to ${from}`,
+    run: async () => {
+      await page.reload()
+      /* The message goes, and each screen starts afresh: the Calendar on today and Money on Home. */
+      model.undo = undefined
+      model.day = TODAY
+      model.group = undefined
+      /* Nothing may be lost. What was saved is compared after every action, and here each screen is too. */
+      for (const tab of [...TABS.filter((tab) => tab !== from), from]) {
+        await screenShows(page, model)
+        await open(phone, tab)
+      }
+    },
+  }
+}
+
+function switchPerson(phone: Phone): Step {
+  const { page, model } = phone
+  const other = otherPerson(model.me)
+  return {
+    words: `In Settings, say ${ownerName[other]} is using this phone`,
+    run: async () => {
+      await open(phone, 'More')
+      const who = main(page).getByRole('group', { name: 'Who is using this phone' })
+      await who.getByRole('button', { name: ownerName[other], exact: true }).click()
+      model.me = other
+    },
+  }
+}
+
+/** The last time the picker can give that still leaves room for a later one. */
+const LAST_STEP = 287
+const MOST_WALL_TIMES = 5
+
+function wallTime(phone: Phone, made: Made<'wallTime'>): Step | null {
+  const { page, model } = phone
+  const { settings } = model.saved
+  const { wallTimes } = settings
+  const index = wallTimes.length === 0 ? 0 : made.which % wallTimes.length
+  const period = wallTimes[index]
+  const save = (changed: typeof wallTimes) => {
+    model.saved = { ...model.saved, settings: { ...settings, wallTimes: changed } }
+  }
+  const card = main(page).getByRole('region', { name: 'Wall screen' })
+  if (made.how === 'add') {
+    if (wallTimes.length >= MOST_WALL_TIMES) return null
+    return {
+      words: 'In Settings, tap Add time for the wall',
+      run: async () => {
+        await open(phone, 'More')
+        await card.getByRole('button', { name: 'Add time' }).click()
+        save([...wallTimes, { from: 12 * 60, to: 13 * 60 }])
+      },
+    }
+  }
+  if (made.how === 'reset')
+    return {
+      words: 'In Settings, tap Reset for the wall’s times',
+      run: async () => {
+        await open(phone, 'More')
+        await card.getByRole('button', { name: 'Reset', exact: true }).click()
+        save([
+          { from: 7 * 60 + 30, to: 9 * 60 },
+          { from: 17 * 60 + 30, to: 19 * 60 },
+        ])
+      },
+    }
+  if (!period) return null
+  const place = `the wall’s ${['first', 'second', 'third', 'fourth', 'fifth'][index]} time`
+  if (made.how === 'remove')
+    return {
+      words: `In Settings, remove ${place}`,
+      run: async () => {
+        await open(phone, 'More')
+        await card.getByRole('button', { name: 'Remove this time' }).nth(index).click()
+        save(wallTimes.filter((_, i) => i !== index))
+      },
+    }
+  /* A time whose end isn't after its start is ignored by the wall and dropped when the app next loads, so none is made. */
+  const from = made.how === 'from' ? (made.time % (period.to / 5)) * 5 : period.from
+  const to = made.how === 'until' ? period.from + 5 * (1 + (made.time % (LAST_STEP - period.from / 5))) : period.to
+  if (!(to > from) || to > LAST_STEP * 5) return null
+  return {
+    words: `In Settings, set ${place} ${made.how === 'from' ? `to start at ${clock(from)}` : `to end at ${clock(to)}`}`,
+    run: async () => {
+      await open(phone, 'More')
+      if (made.how === 'from') await pickTime(card.getByRole('button', { name: /^From, / }).nth(index), clock(from))
+      else await pickTime(card.getByRole('button', { name: /^Until, / }).nth(index), clock(to))
+      save(wallTimes.map((one, i) => (i === index ? { from, to } : one)))
+    },
+  }
+}
+
+function wake(phone: Phone, made: Made<'wake'>): Step {
+  const { page, model } = phone
+  return {
+    words: `In Settings, keep the wall on for ${made.minutes} min when woken`,
+    run: async () => {
+      await open(phone, 'More')
+      const choices = main(page).getByRole('group', { name: 'When someone wakes it, stay on for' })
+      await choices.getByRole('button', { name: `${made.minutes} min`, exact: true }).click()
+      model.saved = { ...model.saved, settings: { ...model.saved.settings, wakeMinutes: made.minutes } }
+    },
+  }
+}
+
+/** The step for an action as things stand, or null when it can't be done now. */
+function stepFor(phone: Phone, made: Action): Step | null {
+  switch (made.do) {
+    case 'addTodo':
+      return addTodo(phone, made)
+    case 'editTodo':
+      return editTodo(phone, made)
+    case 'tickTodo':
+      return tickTodo(phone, made)
+    case 'tickOnHome':
+      return tickTodo(phone, made, true)
+    case 'untickTodo':
+      return untickTodo(phone, made)
+    case 'deleteTodo':
+      return deleteTodo(phone, made)
+    case 'addPlan':
+      return addPlan(phone, made)
+    case 'editPlan':
+      return editPlan(phone, made)
+    case 'deletePlan':
+      return deletePlan(phone, made)
+    case 'addExpense':
+      return addExpense(phone, made)
+    case 'renameExpense':
+      return renameExpense(phone, made)
+    case 'editExpense':
+      return editExpense(phone, made)
+    case 'settleUp':
+      return settleUp(phone, made)
+    case 'deleteEntry':
+      return deleteEntry(phone, made)
+    case 'search':
+      return search(phone, made)
+    case 'addedBy':
+      return addedBy(phone, made)
+    case 'addGroup':
+      return addGroup(phone, made)
+    case 'showGroup':
+      return showGroup(phone, made)
+    case 'editGroup':
+      return editGroup(phone, made)
+    case 'deleteGroup':
+      return deleteGroup(phone)
+    case 'undo':
+      return tapUndo(phone)
+    case 'switchTab':
+      return switchTab(phone, made)
+    case 'back':
+      return back(phone)
+    case 'reload':
+      return reload(phone)
+    case 'switchPerson':
+      return switchPerson(phone)
+    case 'wallTime':
+      return wallTime(phone, made)
+    case 'wake':
+      return wake(phone, made)
+  }
+}
+
+/**
+ * Does one action, and adds what it did to `did`. Answers whether anything was done: an action that isn't
+ * possible as things stand is passed over.
+ */
+export async function perform(phone: Phone, made: Action, did: string[]): Promise<boolean> {
+  const step = stepFor(phone, made)
+  if (!step) return false
+  did.push(step.words)
+  if ((await step.run()) !== 'skipped') return true
+  did.pop()
+  return false
+}

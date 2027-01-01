@@ -34,8 +34,8 @@ export function night(s: Stage) {
     for (const dx of [0, 1]) for (const dy of [0, 1]) s.put(cup + face * dx, 10 + up + dy, BIG, 'ink')
     if (sip === 0) steam(s, cup, 12 + up, 0.8)
   }
-  drinker('jaye', 45, 1, 2, 2.2)
-  drinker('meldee', 57, -1, 7, 1)
+  drinker('jay', 45, 1, 2, 2.2)
+  drinker('mel', 57, -1, 7, 1)
 
   goat(s, 80, { lie: true, blink: true })
   for (let k = 0; k < 3; k++) {

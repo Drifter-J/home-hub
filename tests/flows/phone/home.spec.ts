@@ -108,7 +108,7 @@ test('Home shows what is left of today', async ({ page, step }) => {
   await page.clock.setFixedTime(new Date('2027-01-14T10:20:00Z'))
   const date = '2027-01-14'
   const plan = (title: string, start?: number, end?: number) => ({ id: title, owner: 'both', title, date, start, end })
-  const todo = (title: string, due: string) => ({ id: title, list: 'jaye', title, due, createdAt: 1 })
+  const todo = (title: string, due: string) => ({ id: title, list: 'jay', title, due, createdAt: 1 })
   await openPhoneWith(page, {
     plans: [
       plan('Cinema', 1200, 1320),

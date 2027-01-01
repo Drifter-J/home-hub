@@ -25,7 +25,7 @@ import type { HubData, MoneyEntry, Plan, Todo } from './types'
 
 const todo: Todo = {
   id: 'a'.repeat(24),
-  list: 'jaye',
+  list: 'jay',
   title: 'Clean',
   due: '2027-01-14',
   doneAt: 1_800_000_000_000,
@@ -33,15 +33,15 @@ const todo: Todo = {
 }
 const bare: Todo = { id: 'b'.repeat(24), list: 'shopping', title: 'Eggs', createdAt: 1_799_999_000_000 }
 const timed: Plan = { id: 'c'.repeat(24), owner: 'both', title: 'Ramen', date: '2027-01-18', start: 1140, end: 1260 }
-const allDay: Plan = { id: 'd'.repeat(24), owner: 'jaye', title: 'Recycling', date: '2027-01-15' }
+const allDay: Plan = { id: 'd'.repeat(24), owner: 'jay', title: 'Recycling', date: '2027-01-15' }
 const expense: MoneyEntry = {
   kind: 'expense',
   id: 'e'.repeat(24),
   date: '2027-01-14',
   title: 'Groceries',
   pence: 3841,
-  paidBy: 'jaye',
-  shares: { meldee: 1920, jaye: 1921 },
+  paidBy: 'jay',
+  shares: { mel: 1920, jay: 1921 },
   currency: 'GBP',
   createdAt: 1_799_999_000_000,
 }
@@ -49,7 +49,7 @@ const payment: MoneyEntry = {
   kind: 'payment',
   id: 'f'.repeat(24),
   date: '2027-01-14',
-  from: 'meldee',
+  from: 'mel',
   pence: 1920,
   currency: 'GBP',
   createdAt: 1_799_999_000_000,
@@ -70,7 +70,7 @@ describe('the category of an expense', () => {
       return change?.kind === 'save' ? change.row : null
     }
     const chosen: MoneyEntry = { ...expense, category: 'Bills' }
-    const dearer = { pence: 4000, shares: { meldee: 2000, jaye: 2000 } }
+    const dearer = { pence: 4000, shares: { mel: 2000, jay: 2000 } }
     expect(sent([], [expense])).not.toHaveProperty('category')
     expect(sent([], [payment])).not.toHaveProperty('category')
     expect(sent([expense], [{ ...expense, ...dearer }])).not.toHaveProperty('category')
@@ -117,8 +117,8 @@ describe('who added a money entry', () => {
     return moneyFromRow(row)?.addedBy
   }
   it('comes from the account the database noted, whoever paid', () => {
-    expect(addedBy('u1')).toBe('jaye')
-    expect(addedBy('u2')).toBe('meldee')
+    expect(addedBy('u1')).toBe('jay')
+    expect(addedBy('u2')).toBe('mel')
   })
   it('is left out when the account is gone, and the entry still shows', () => {
     expect(addedBy(null)).toBeUndefined()
@@ -126,10 +126,25 @@ describe('who added a money entry', () => {
     expect(withAddedBy(['not a row'], members)).toEqual(['not a row'])
   })
   it('is kept while the entry waits to be sent, and never sent', () => {
-    const row = moneyToRow({ ...expense, addedBy: 'jaye' })
-    expect(moneyFromRow(row)?.addedBy).toBe('jaye')
+    const row = moneyToRow({ ...expense, addedBy: 'jay' })
+    expect(moneyFromRow(row)?.addedBy).toBe('jay')
     expect(rowToSend({ table: 'money', kind: 'save', id: expense.id, row })).not.toHaveProperty('added_by')
     expect(rowToSend({ table: 'todos', kind: 'save', id: todo.id, row: todoToRow(todo) })).toEqual(todoToRow(todo))
+  })
+})
+
+describe('the names people are stored under', () => {
+  it('are what the database gets, whatever the app calls them', () => {
+    expect(todoToRow(todo).list).toBe('jaye')
+    expect(todoToRow(bare).list).toBe('shopping')
+    expect([timed, allDay].map((plan) => planToRow(plan).owner)).toEqual(['both', 'jaye'])
+    expect(moneyToRow({ ...expense, addedBy: 'mel' })).toMatchObject({
+      paid_by: 'jaye',
+      share_meldee: 1920,
+      share_jaye: 1921,
+      added_by: 'meldee',
+    })
+    expect(moneyToRow(payment).from_person).toBe('meldee')
   })
 })
 
