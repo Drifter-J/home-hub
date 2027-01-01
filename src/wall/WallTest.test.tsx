@@ -93,6 +93,32 @@ describe('keeping the screen awake', () => {
     expect(held.release).toHaveBeenCalledOnce()
   })
 
+  it('lets the screen sleep whenever the wall is off', async () => {
+    /* On from 11:00 to 11:01. It is ten seconds to eleven. */
+    const settings = { wallTimes: [{ from: 660, to: 661 }], wakeMinutes: 10 }
+    localStorage.setItem('hub-data-v1', JSON.stringify({ settings }))
+    const held = lock()
+    const request = vi.fn<() => Promise<typeof held>>(() => Promise.resolve(held))
+    give('wakeLock', { request })
+    await open('')
+    /* A screen switched on while the wall is off is not kept on either. */
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(request).not.toHaveBeenCalled()
+
+    await wait(15_000)
+    expect(request).toHaveBeenCalledOnce()
+    expect(held.release).not.toHaveBeenCalled()
+    await wait(60_000)
+    expect(held.release).toHaveBeenCalledOnce()
+
+    press('Wake the wall')
+    await wait(9 * 60_000)
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(held.release).toHaveBeenCalledOnce()
+    await wait(2 * 60_000)
+    expect(held.release).toHaveBeenCalledTimes(2)
+  })
+
   it('gives back a lock that arrives after the wall has closed', async () => {
     const held = lock()
     let arrive = () => {}

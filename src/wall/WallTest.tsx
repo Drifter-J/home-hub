@@ -50,7 +50,6 @@ function useHealth() {
   )
   const [now, setNow] = useState(() => new Date())
   const [fps, setFps] = useState(0)
-  const [awake, setAwake] = useState('Checking')
   const [battery, setBattery] = useState('Not available')
   const [startedAt] = useState(() => Date.now())
   const frames = useRef(0)
@@ -123,7 +122,17 @@ function useHealth() {
       .catch(() => setBattery('Not available'))
   }, [])
 
+  return { log, now, fps, battery, startedAt, note, clear, refresh }
+}
+
+/**
+ * Keeps the screen awake while the wall is on, and says whether that worked. While the wall is off nothing is held,
+ * so the device's own screen time-out can switch the screen off.
+ */
+function useScreenAwake(on: boolean) {
+  const [awake, setAwake] = useState('Checking')
   useEffect(() => {
+    if (!on) return
     let lock: WakeLockSentinel | null = null
     let stopped = false
     const ask = async () => {
@@ -146,9 +155,8 @@ function useHealth() {
       document.removeEventListener('visibilitychange', ask)
       void lock?.release()
     }
-  }, [])
-
-  return { log, now, fps, awake, battery, startedAt, note, clear, refresh }
+  }, [on])
+  return awake
 }
 
 const time = (at: number) =>
@@ -168,6 +176,7 @@ export default function WallTest() {
   const scale = fitScale(w, h, rotation)
   const { wallTimes, wakeMinutes } = useHub((d) => d.settings)
   const on = alwaysOn || isWallOn(health.now, wallTimes, wakeMinutes, wokenAt)
+  const awake = useScreenAwake(on)
   const { note } = health
 
   const wasOn = useRef(on)
@@ -199,7 +208,7 @@ export default function WallTest() {
       minutesUp < 60 ? `${Math.max(0, minutesUp)} min` : `${Math.floor(minutesUp / 60)} h ${minutesUp % 60} min`,
     ],
     ['Frames a second', String(health.fps)],
-    ['Kept awake', health.awake],
+    ['Kept awake', awake],
     ['Battery', health.battery],
     ['Screen', `${w} × ${h}, turned ${rotation}°`],
     [
