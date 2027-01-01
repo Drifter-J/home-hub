@@ -74,6 +74,29 @@ describe('syncing after a change', () => {
     expect(await change({ ...WORKING, ready: false }, 'plan')).toEqual([]))
 })
 
+describe('syncing a plan that was waiting when the app was closed', () => {
+  beforeEach(() => {
+    const row = { id: 'a', owner: 'jaye', title: 'Dentist', on_date: '2027-01-14' }
+    localStorage.setItem('hub-pending-v1', JSON.stringify([{ table: 'plans', kind: 'save', id: 'a', row }]))
+    localStorage.setItem('hub-role', 'jaye')
+  })
+
+  it('asks for a sync when the app opens', async () => {
+    await open()
+    expect(actions()).toEqual(['sync'])
+  })
+
+  it('asks for a sync once the connection is back', async () => {
+    server.answer = () => offline
+    await open()
+    expect(actions()).toEqual([])
+    server.answer = () => undefined
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(actions()).toEqual(['sync'])
+  })
+})
+
 describe('asking for things', () => {
   it('only ever sends someone to Google’s own page', async () => {
     const { store } = await open()

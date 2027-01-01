@@ -299,6 +299,14 @@ describe('fetching everything', () => {
     expect(server.asked.filter((asked) => asked.table === 'todos')).toHaveLength(times)
   })
 
+  it('does nothing for an account that has no role yet', async () => {
+    await open(null)
+    server.asked.length = 0
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(server.asked).toEqual([])
+  })
+
   it('does nothing when nobody is signed in', async () => {
     await load()
     server.session(null)
@@ -466,6 +474,15 @@ describe('live updates', () => {
     expect(server.asked.filter((asked) => asked.verb === 'select')).toEqual([])
   })
 
+  it('keeps a wall time that ends before it starts, as someone may be halfway through changing it', async () => {
+    const { store } = await open()
+    const halfway = [{ from: 1200, to: 1140 }]
+    act(() => void store.updateHub((old) => ({ ...old, settings: { ...old.settings, wallTimes: halfway } })))
+    await settle()
+    act(() => void server.live('settings', { new: server.rows.settings }))
+    expect(now(() => store.useHub((d) => d.settings.wallTimes))).toEqual(halfway)
+  })
+
   it('takes new settings, but not damaged ones', async () => {
     const { store } = await open()
     const minutes = () => now(() => store.useHub((d) => d.settings.wakeMinutes))
@@ -505,7 +522,34 @@ describe('who this is', () => {
     server.answer = () => offline
     server.session(JAYE)
     await settle()
-    expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+    expect(now(store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
+  })
+
+  describe('when the connection drops during a first sign-in', () => {
+    const dropped = async () => {
+      const app = await load()
+      server.rows.members = { role: 'jaye' }
+      server.answer = only('members', 'select', offline)
+      server.session(JAYE)
+      await settle()
+      expect(now(app.store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
+      server.answer = () => undefined
+      return app
+    }
+
+    it('opens when they sign in again', async () => {
+      const { store } = await dropped()
+      server.session(JAYE)
+      await settle()
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+    })
+
+    it('opens by itself once the connection is back', async () => {
+      const { store } = await dropped()
+      dispatchEvent(new Event('online'))
+      await settle()
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+    })
   })
 
   it('carries on when the same sign-in is renewed', async () => {
