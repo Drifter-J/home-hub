@@ -206,3 +206,18 @@ test('the wall marks a plan nobody has accepted yet', async ({ page, context, st
     await expect(calendar.getByText('Trip')).toHaveCSS('border-style', 'dashed')
   })
 })
+
+test('a to-do that is in the calendar says what the calendar says', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  /* They share an id. The plan was moved and renamed after the to-do was saved. */
+  const saved = {
+    todos: [{ id: 'a', list: 'jay', title: 'Collect the parcel', due: '2027-01-12', createdAt: 1 }],
+    plans: [{ id: 'a', owner: 'jay', title: 'Collect both parcels', date: '2027-01-15', start: 600, end: 660 }],
+  }
+  await page.addInitScript((data) => localStorage.setItem('hub-data-v1', data), JSON.stringify(saved))
+  await page.goto('/wall?on=always&rotate=0')
+  await expect(page.getByRole('region', { name: 'To-dos' }).getByRole('listitem')).toHaveText([
+    'Collect both parcelsTomorrow',
+  ])
+})

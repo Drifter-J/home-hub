@@ -66,7 +66,7 @@ export const plansFrom = (from = NOW): Plan[] => [
   { id: 'film', owner: 'jay', title: 'Film club', date: day(3, from), start: at(18), end: at(20) },
   { id: 'calls', owner: 'jay', title: 'Call home', date: day(3, from), start: at(20, 30), end: at(21) },
   {
-    id: 'boiler',
+    id: 'boiler-service',
     owner: 'both',
     title: 'Boiler service',
     date: day(4, from),
@@ -155,6 +155,34 @@ export const todosFrom = (from = NOW): Todo[] => {
 }
 export const TODOS = todosFrom()
 
+/**
+ * To-dos that are in the calendar, each with the id of its plan: one at a time today, one all day, one whose title
+ * wraps beside a long date, one that is late, and one only Google can change.
+ */
+const CALENDAR_PLANS: Plan[] = [
+  { id: 'todo-parcel', owner: 'jay', title: 'Collect the parcel', date: day(0), start: at(14), end: at(14, 30) },
+  { id: 'todo-form', owner: 'jay', title: 'Send the form back', date: day(1) },
+  {
+    id: 'todo-keys',
+    owner: 'jay',
+    title: 'Hand the spare keys back to the neighbours',
+    date: day(14),
+    start: at(10),
+    end: at(11),
+    google: 'open',
+  },
+  { id: 'todo-meter', owner: 'jay', title: 'Read the meter', date: day(-1), start: at(9), end: at(10) },
+  {
+    id: 'todo-viewing',
+    owner: 'mel',
+    title: 'View the allotment',
+    date: day(3),
+    start: at(11),
+    end: at(12),
+    google: 'locked',
+  },
+]
+
 /** When a sample to-do was written down: three days ago, in the order given. */
 const writtenDown = (order: number) => NOW.getTime() - 3 * 86_400_000 + order
 
@@ -239,6 +267,19 @@ export const FULL: HubData = {
   todos: TODOS,
   groups: [TRIP],
   money: [...HOME_MONEY, ...TRIP_MONEY],
+}
+
+/** A home with to-dos that are in the calendar. */
+export const IN_CALENDAR: HubData = {
+  ...EMPTY,
+  plans: CALENDAR_PLANS,
+  todos: CALENDAR_PLANS.map(({ id, owner, title, date }, order) => ({
+    id,
+    list: owner === 'mel' ? 'mel' : 'jay',
+    title,
+    due: date,
+    createdAt: writtenDown(order),
+  })),
 }
 
 /* ------------------------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import {
   openPhone,
   openPhoneWith,
   pickDate,
+  pickTime,
   swipeLeft,
   test,
   write,
@@ -219,5 +220,174 @@ test('swipe a to-do to delete it', { tag: '@tutorial' }, async ({ page, step }) 
     await expect(rows).toHaveText(['Fix shelf'])
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(rows).toHaveText(['Eggs', 'Fix shelf'])
+  })
+})
+
+test('put a to-do in the calendar', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.setFixedTime(THURSDAY)
+  await openPhoneWith(page, {}, '/#/todos')
+  const tab = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
+  const rows = page.getByRole('main').getByRole('listitem')
+  const sheet = page.getByRole('dialog', { name: 'Add' })
+  const enter = sheet.getByRole('switch', { name: 'Enter into calendar?' })
+  const allDay = page.getByRole('switch', { name: 'All day' })
+  const due = sheet.getByRole('button', { name: /^Due, / })
+  const time = page.getByRole('button', { name: /^Time, / })
+
+  await step(
+    'Enter into calendar?',
+    'Switch it on when you add a to-do and it goes in the calendar too. It is for today until you pick a day.',
+    async () => {
+      await page.getByRole('button', { name: 'Add to a list' }).click()
+      await write(sheet.getByLabel('To-do', { exact: true }), 'Collect the parcel')
+      await expect(enter).toHaveAttribute('aria-checked', 'false')
+      await expect(allDay).toBeHidden()
+      await enter.click()
+      await expect(due).toHaveText('Thursday 14 JanuaryToday')
+      await expect(allDay).toHaveAttribute('aria-checked', 'true')
+      /* Switched off again, the rest folds away and the to-do needs no day. */
+      await enter.click()
+      await expect(allDay).toBeHidden()
+      await expect(due).toHaveText('No date')
+      await enter.click()
+    },
+  )
+
+  await step('At a time', 'It is all day unless you switch that off and say from when to when.', async () => {
+    await pickDate(due, '2027-01-15')
+    await allDay.click()
+    await expect(time).toHaveAccessibleName('Time, 09:00 to 10:00')
+    await pickTime(time, '14:00', 'Starts')
+    await expect(sheet.getByRole('button', { name: 'Add to-do' })).toBeDisabled()
+    await pickTime(time, '14:30', 'Ends')
+    await expectFitsPhone(page)
+    await sheet.getByRole('button', { name: 'Add to-do' }).click()
+    await expect(rows).toHaveText(['Collect the parcelTomorrow, 14:00'])
+  })
+
+  await step('In the calendar', 'Change it there, and the to-do changes too.', async () => {
+    await tab('Calendar').click()
+    await page.getByRole('button', { name: 'Friday 15 January' }).click()
+    await page.getByRole('button', { name: /^Collect the parcel\s*14:00 to 14:30 · Jay$/ }).click()
+    await write(page.getByLabel('Plan', { exact: true }), 'Collect both parcels')
+    await pickTime(time, '16:00', 'Ends')
+    await pickTime(time, '15:00', 'Starts')
+    await page.getByRole('button', { name: 'Save plan' }).click()
+    await tab('To-dos').click()
+    await expect(rows).toHaveText(['Collect both parcelsTomorrow, 15:00'])
+  })
+
+  await step('Or on the list', 'Change the to-do, and the calendar changes too.', async () => {
+    await page.getByRole('button', { name: /^Collect both parcels/ }).click()
+    await write(page.getByLabel('To-do', { exact: true }), 'Collect three parcels')
+    await pickDate(page.getByRole('button', { name: /^Due, / }), '2027-01-14')
+    await allDay.click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(rows).toHaveText(['Collect three parcelsToday'])
+  })
+
+  await step('Tick it off', 'The to-do is done, and the calendar keeps its plan.', async () => {
+    await page.getByRole('button', { name: 'Tick off Collect three parcels' }).click()
+    await expect(page.getByRole('region', { name: 'Done today · 1' })).toBeVisible()
+    await tab('Calendar').click()
+    await expect(page.getByRole('button', { name: /^Collect three parcels\s*All day$/ })).toBeVisible()
+  })
+})
+
+test('a to-do that is in the calendar', async ({ page, step }) => {
+  await page.clock.setFixedTime(THURSDAY)
+  /* A to-do and its plan share an id. The plans have been changed in the calendar since the to-dos were saved. */
+  const linked = (id: string, title: string, owner: string, rest: object = {}) => ({
+    todo: { id, list: 'jay', title: `${title}, as it was`, due: '2027-01-12', createdAt: Number(id) },
+    plan: { id, owner, title, date: '2027-01-14', start: 600 + Number(id), end: 660, google: 'open', ...rest },
+  })
+  const both = [
+    linked('1', 'Parcel', 'jay'),
+    linked('2', 'Viewing', 'both'),
+    linked('3', 'Keys', 'jay'),
+    linked('4', 'Allotment', 'jay', { google: 'locked' }),
+  ]
+  const saved = { todos: both.map(({ todo }) => todo), plans: both.map(({ plan }) => plan) }
+  await openPhoneWith(page, saved, '/#/todos')
+  const tab = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
+  const list = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('listitem')
+  const lists = page.getByRole('group', { name: 'List' })
+  const save = page.getByRole('button', { name: 'Save' })
+  const onDay = (name: RegExp) => page.getByRole('main').getByRole('button', { name })
+
+  await step('It always has a day', 'Its event needs one, so there is no choice of no date.', async () => {
+    await expect(list('Jay')).toHaveText([
+      'ParcelToday, 10:01',
+      'ViewingToday, 10:02',
+      'KeysToday, 10:03',
+      'AllotmentToday, 10:04',
+    ])
+    await page.getByRole('button', { name: /^Parcel/ }).click()
+    await page.getByRole('button', { name: /^Due, / }).click()
+    const days = page.getByRole('dialog', { name: 'Due' })
+    await expect(days.getByRole('button', { name: 'Tomorrow' })).toBeVisible()
+    await expect(days.getByRole('button', { name: 'No date' })).toBeHidden()
+    await days.getByRole('button', { name: 'Close' }).click()
+  })
+
+  await step('Hand one over', 'Its event moves to the other person’s calendar, unless it is for both.', async () => {
+    await lists.getByRole('button', { name: 'Mel' }).click()
+    await save.click()
+    await page.getByRole('button', { name: /^Viewing/ }).click()
+    await lists.getByRole('button', { name: 'Mel' }).click()
+    await save.click()
+    await expect(list('Mel')).toHaveText(['ParcelToday, 10:01', 'ViewingToday, 10:02'])
+    await tab('Calendar').click()
+    await expect(onDay(/^Parcel\s*10:01 to 11:00/)).toContainText('10:01 to 11:00')
+    await onDay(/^Parcel/).click()
+    const who = page.getByRole('group', { name: 'Who' })
+    await expect(who.getByRole('button', { pressed: true })).toHaveText('Mel')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await onDay(/^Viewing/).click()
+    await expect(who.getByRole('button', { pressed: true })).toHaveText('Both')
+    await page.getByRole('button', { name: 'Close' }).click()
+  })
+
+  await step('Delete its event', 'The to-do stays as the event last said, and is an ordinary one.', async () => {
+    await onDay(/^Parcel/).click()
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await tab('To-dos').click()
+    await expect(list('Mel')).toHaveText(['ParcelToday', 'ViewingToday, 10:02'])
+  })
+
+  await step('Onto the Groceries list', 'It leaves its event behind. Undo puts the two together again.', async () => {
+    const toGroceries = async () => {
+      await page.getByRole('button', { name: /^Keys/ }).click()
+      await lists.getByRole('button', { name: 'Groceries' }).click()
+      await save.click()
+      await expect(list('Groceries')).toHaveText(['Keys'])
+    }
+    await toGroceries()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(list('Jay')).toHaveText(['KeysToday, 10:03', 'AllotmentToday, 10:04'])
+    await toGroceries()
+    /* Back on a list, it has nothing to do with the event any more. */
+    await page.getByRole('button', { name: /^Keys/ }).click()
+    await lists.getByRole('button', { name: 'Jay' }).click()
+    await save.click()
+    await expect(list('Jay')).toHaveText(['AllotmentToday, 10:04', 'Keys'])
+  })
+
+  await step(
+    'Only Google can change it',
+    'Nor can the to-do be changed here, but it can be ticked off or deleted.',
+    async () => {
+      await page.getByRole('button', { name: /^Allotment/ }).click()
+      const sheet = page.getByRole('dialog', { name: 'Details' })
+      await expect(sheet.getByText(/only be changed in Google Calendar/)).toBeVisible()
+      await expect(save).toBeHidden()
+      await sheet.getByRole('button', { name: 'Delete' }).click()
+      await expect(list('Jay')).toHaveText(['Keys'])
+    },
+  )
+
+  await step('The events stay', 'Nothing done to a to-do takes its event away.', async () => {
+    await tab('Calendar').click()
+    await expect(page.getByText('Thursday 14 January · 3 plans')).toBeVisible()
   })
 })

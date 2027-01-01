@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useHub } from '@/shared/data/store'
+import { useTodos } from '@/shared/data/useTodos'
 import { format, minuteOfDay } from '@/shared/dates'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
 import { useTrains, useWeather } from '@/shared/live/hooks'
@@ -23,7 +24,7 @@ const Broken = ({ what }: { what: string }) => (
 
 export function WallView({ now }: { now: Date }) {
   const plans = useHub((d) => d.plans)
-  const todos = useHub((d) => d.todos)
+  const todos = useTodos()
   const weather = useWeather()
   const trains = useTrains()
   /*

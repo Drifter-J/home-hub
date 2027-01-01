@@ -5,6 +5,7 @@ import type { Owner, Person } from '@/shared/people'
 export type TodoList = Person | 'shopping'
 
 export interface Todo {
+  /** The same as its plan's when it is in the calendar, which is all that links the two: see `todos.ts`. */
   id: string
   list: TodoList
   title: string

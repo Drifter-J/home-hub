@@ -85,6 +85,13 @@ it('holds everything of one person’s and everything shared, as the app shows i
   })
 })
 
+it('gives a to-do that is in the calendar the title and day the calendar has', () => {
+  const [first] = HUB.todos
+  const plans = [{ id: 'a', owner: 'jay' as const, title: 'Water every plant', date: '2027-01-16' }]
+  const held: unknown = JSON.parse(myData({ ...HUB, todos: first ? [first] : [], plans }, 'jay', null, new Date(0)))
+  expect(held).toMatchObject({ todos: [{ title: 'Water every plant', due: '2027-01-16' }] })
+})
+
 it('leaves out the other person’s own things, whoever asks', () => {
   for (const [me, other] of [
     ['jay', 'Only for Mel'],

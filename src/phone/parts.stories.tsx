@@ -19,6 +19,7 @@ import {
   Segmented,
   Skeleton,
   SwipeRow,
+  SwitchRow,
 } from './parts'
 import { cardClass, inputClass, wellClass } from './styles'
 
@@ -194,6 +195,16 @@ export const Sheet: StoryObj = {
         <Button>Delete</Button>
       </ButtonRow>
     </BottomSheet>
+  ),
+}
+
+/** On and off, as the rows of a well. */
+export const SwitchRows: StoryObj = {
+  render: () => (
+    <div className={wellClass}>
+      <SwitchRow label="All day" checked onChange={nothing} className="border-b border-edge" />
+      <SwitchRow label="Enter into calendar?" checked={false} onChange={nothing} />
+    </div>
   ),
 }
 

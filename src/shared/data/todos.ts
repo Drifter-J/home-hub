@@ -1,5 +1,6 @@
 import { daysBetween, format, fromIso, type IsoDate } from '@/shared/dates'
-import type { Todo, TodoList } from './types'
+import type { Person } from '@/shared/people'
+import type { Plan, Todo, TodoList } from './types'
 
 /** The lists a to-do can be put on, in the order the phone shows them. */
 export const LISTS: TodoList[] = ['shopping', 'mel', 'jay']
@@ -45,3 +46,58 @@ export const dueTodayOrLate = (todos: Todo[], today: IsoDate) =>
   todos
     .filter((todo): todo is Todo & { due: IsoDate } => isOpen(todo) && todo.due !== undefined && todo.due <= today)
     .sort((a, b) => a.due.localeCompare(b.due))
+
+/* ------------------------------------------------------------------------------------------------
+ * To-dos that are in the calendar
+ *
+ * A to-do and the plan it was put in the calendar as share one id, and nothing else says they belong together.
+ * The plan is what the Google sync changes, so its title and day win wherever the to-do is shown. Items on the
+ * Groceries list have no date, so they never have an event.
+ * ---------------------------------------------------------------------------------------------- */
+
+/** A to-do as the screens show it. `event` is its plan, while there is one. */
+export interface ShownTodo extends Todo {
+  event?: Plan
+}
+
+/** What the sync calls a private event, as its real name never leaves Google. */
+const PRIVATE = 'Busy'
+
+/** The to-do with its event's latest title and day. The same object when there is nothing new. */
+function withLatest(todo: Todo, event: Plan): Todo {
+  const title = event.google === 'locked' && event.title === PRIVATE ? todo.title : event.title
+  return title === todo.title && event.date === todo.due ? todo : { ...todo, title, due: event.date }
+}
+
+const byId = (plans: Plan[]) => new Map(plans.map((plan) => [plan.id, plan]))
+
+/** The plan a to-do is in the calendar as. */
+const eventOf = (todo: Todo, events: Map<string, Plan>) => (todo.list === 'shopping' ? undefined : events.get(todo.id))
+
+export function shownTodos(todos: Todo[], plans: Plan[]): ShownTodo[] {
+  const events = byId(plans)
+  return todos.map((todo) => {
+    const event = eventOf(todo, events)
+    return event ? { ...withLatest(todo, event), event } : todo
+  })
+}
+
+/** The to-do to save, with what its event says now, so that it still says so if the event goes. */
+export function caughtUp(todo: Todo, plans: Plan[]): Todo {
+  const event = eventOf(todo, byId(plans))
+  return event ? withLatest(todo, event) : todo
+}
+
+/**
+ * The plan to save beside a to-do that is in the calendar. `was` is the to-do before the change. Its event stays on
+ * the calendar it is on, and keeps its guest if it is for both, until the to-do moves to the other person's list.
+ */
+export function eventFor(
+  { list, title, due }: { list: Person; title: string; due: IsoDate },
+  times: Pick<Plan, 'start' | 'end'>,
+  was?: ShownTodo,
+): Omit<Plan, 'id'> {
+  const { start: _start, end: _end, ...kept }: Partial<Plan> = was?.event ?? {}
+  const stays = kept.owner === 'both' || was?.list === list
+  return { ...kept, owner: (stays && kept.owner) || list, title, date: due, ...times }
+}
