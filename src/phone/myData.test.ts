@@ -34,7 +34,7 @@ const HUB: HubData = {
       kind: 'payment',
       id: 'i',
       date: '2027-01-11',
-      from: 'jaye',
+      from: 'jay',
       pence: 1050,
       currency: 'GBP',
       createdAt: 0,
