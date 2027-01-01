@@ -7,7 +7,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run check`: lint, formatting, tests, build. Run it before calling work finished.
 - `npm run test:browser`: runs the flows in `tests/flows/`, which use the app in a browser the way a person would, phone and wall. Data stays in the test browser, and weather and trains are answered by the tests. Run it after changing screens.
 - `npm run coverage`: runs the flows, then the unit tests, and counts what the two cover together. It fails below 100% of `src/`. Run it after changing `src/`.
-- `npm run tutorial`: replays the flows marked `@tutorial` slowly and saves each as a video in `tutorials/`, with one page, `tutorials/tutorials.html`, that plays them all. CI records them only on `main`: the newest run there has the current set. For a pull request, run it here.
+- `npm run tutorial`: replays the flows marked `@tutorial` slowly and saves each as a video in `tutorials/`, with one page, `tutorials/tutorials.html`, that plays them all. CI records them on `main`, and on each pull request that changes what a video can show (`src/`, `public/`, `tests/flows/`, `index.html`, the package files or the build's settings; stories and unit tests don't count). Such a pull request gets a comment with a link to its own page of them.
 - `npm run test:sync`: two browsers signed in to the real database with throwaway accounts. Run it after changing `store.ts` or `rows.ts`.
 - `npm run test:locks`: proves strangers, role-less accounts and the wall are refused by the real database. Run it after every migration.
 - `npm run allow-role -- <email> <meldee|jaye|wall>`: lets a new account take that role. Make the account in the Supabase dashboard first; it confirms the role once when it signs in.
@@ -31,7 +31,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - `src/components/ui/`: shadcn/ui parts. Add them with `npx shadcn@latest add <name>`.
 - `*.stories.tsx`: what a part looks like in each of its states, for Storybook. It sits beside the part. The app never loads one.
 - `.storybook/`: Storybook's setup. CI publishes it to its own Cloudflare Worker, `home-hub-storybook`, behind a sign-in: each pull request gets a comment with its link. `scripts/publish-preview.sh` refuses to publish if the sign-in is missing. Never go round that check.
-- `tests/flows/wrangler.jsonc`: the tutorials' own Cloudflare Worker, `home-hub-tutorials`. CI publishes them from `main` only, with the same script and the same sign-in check. `tutorial-page.mjs --site` makes the page it publishes, with the videos as separate files because of Cloudflare's 25 MiB limit.
+- `tests/flows/wrangler.jsonc`: the tutorials' own Cloudflare Worker, `home-hub-tutorials`. CI publishes them there, at one address for `main` and one for each recorded pull request, with the same script and the same sign-in check. `tutorial-page.mjs --site` makes the page it publishes, with the videos as separate files because of Cloudflare's 25 MiB limit.
 - `src/index.css`: every colour, named by job, and shared design value. People are numbers there: `src/shared/people.ts` says who is who.
 - `tests/flows/`: one flow per thing a person does, in `phone/` and `wall/`. `flow.ts` has the shared parts, `live.ts` the sample weather and trains, `account.ts` a pretend online account for flows that need one. Flows find things by their role and name, as a person would, not by class names.
 - `tests/looks/`: the picture test, and the accepted pictures. Stories are found by themselves.

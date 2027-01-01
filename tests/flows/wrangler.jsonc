@@ -1,6 +1,7 @@
 {
-  // The tutorials' own Worker, apart from the app's. It has one preview, main, so its address never changes.
-  // It sits behind a Cloudflare Access sign-in, which scripts/publish-preview.sh checks each time.
+  // The tutorials' own Worker, apart from the app's. It has previews only: one for main, whose address never
+  // changes, and one for each pull request that was recorded.
+  // They sit behind a Cloudflare Access sign-in, which scripts/publish-preview.sh checks each time.
   "name": "home-hub-tutorials",
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
