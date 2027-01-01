@@ -76,6 +76,39 @@ export const plansFrom = (from = NOW): Plan[] => [
 ]
 export const PLANS = plansFrom()
 
+/** One word of 100 characters with nowhere to break, as a title pasted from a web address can be. */
+export const LONG_WORD = `${'Unbrokenword'.repeat(8)}Ends`
+
+/** The long word everywhere the calendar writes a title: all day, on the hour grid alone and side by side, and in a listed day. */
+export const LONG_WORD_PLANS: Plan[] = [
+  { id: 'word-all-day', owner: 'jaye', title: LONG_WORD, date: day(0) },
+  { id: 'word-short', owner: 'meldee', title: LONG_WORD, date: day(0), start: at(9), end: at(9, 30) },
+  { id: 'word-tall', owner: 'both', title: LONG_WORD, date: day(0), start: at(13), end: at(15) },
+  { id: 'word-all-day-narrow', owner: 'both', title: LONG_WORD, date: day(1), tentative: true },
+  { id: 'word-hour', owner: 'jaye', title: LONG_WORD, date: day(1), start: at(10), end: at(11) },
+  { id: 'word-beside', owner: 'meldee', title: LONG_WORD, date: day(2), start: at(10), end: at(12) },
+  { id: 'word-beside-too', owner: 'jaye', title: LONG_WORD, date: day(2), start: at(10, 30), end: at(11, 15) },
+  { id: 'word-listed', owner: 'meldee', title: LONG_WORD, date: day(3), start: at(8), end: at(9) },
+  { id: 'word-listed-all-day', owner: 'both', title: LONG_WORD, date: day(4), tentative: true },
+]
+
+/**
+ * Plans not yet accepted in the two narrow columns, with the widest times there are: alone at each height a plan is
+ * drawn, and side by side. The question mark is the only sign on a time that its plan is not settled. Where three
+ * plans clash there is no room for a time, so they have none.
+ */
+export const TENTATIVE_PLANS: Plan[] = [
+  { id: 'viewing', owner: 'both', title: 'Flat viewing', date: day(1), start: at(8), end: at(8, 30), tentative: true },
+  { id: 'lunch', owner: 'both', title: 'Lunch', date: day(1), start: at(12), end: at(13), tentative: true },
+  { id: 'walk', owner: 'meldee', title: 'Walk', date: day(1), start: at(14), end: at(16), tentative: true },
+  { id: 'tea', owner: 'jaye', title: 'Tea', date: day(1), start: at(14), end: at(16) },
+  { id: 'call', owner: 'both', title: 'Call', date: day(1), start: at(14), end: at(16) },
+  { id: 'match', owner: 'jaye', title: 'Match', date: day(1), start: at(18), end: at(20), tentative: true },
+  { id: 'gym', owner: 'meldee', title: 'Gym', date: day(2), start: at(10), end: at(12) },
+  { id: 'coffee', owner: 'both', title: 'Coffee', date: day(2), start: at(10), end: at(12), tentative: true },
+  { id: 'gig', owner: 'both', title: 'Gig', date: day(2), start: at(20), end: at(22), tentative: true },
+]
+
 /** A plan only Google can change, and one day of a plan that repeats. */
 export const LOCKED_PLAN: Plan = {
   id: 'locked',
@@ -120,6 +153,30 @@ export const todosFrom = (from = NOW): Todo[] => {
   ]
 }
 export const TODOS = todosFrom()
+
+/** When a sample to-do was written down: three days ago, in the order given. */
+const writtenDown = (order: number) => NOW.getTime() - 3 * 86_400_000 + order
+
+/** A to-do whose title is one long word, with a late date under it, and one that is finished. */
+export const LONG_WORD_TODOS: Todo[] = [
+  { id: 'word-late', list: 'meldee', title: LONG_WORD, createdAt: writtenDown(1), due: day(-1) },
+  { id: 'word-plain', list: 'jaye', title: LONG_WORD, createdAt: writtenDown(2) },
+  { id: 'word-done', list: 'shopping', title: LONG_WORD, createdAt: writtenDown(3), doneAt: NOW.getTime() - 3_600_000 },
+]
+
+/**
+ * As much as the wall's to-dos can be asked to hold: every list with more than the three it shows, every title
+ * two lines long and every one of them late.
+ */
+export const FULL_LISTS: Todo[] = (['meldee', 'jaye', 'shopping'] as const).flatMap((list, row) =>
+  Array.from({ length: 4 + row }, (_, i) => ({
+    id: `${list}-chore-${i}`,
+    list,
+    title: `Pretend chore ${i + 1} that takes two lines`,
+    createdAt: writtenDown(i),
+    due: day(-1),
+  })),
+)
 
 const made = NOW.getTime() - 40 * 86_400_000
 const expense = (

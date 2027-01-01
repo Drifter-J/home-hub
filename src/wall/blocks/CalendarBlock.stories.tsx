@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { day, NOW, PLANS } from '../../../.storybook/home'
+import { day, LONG_WORD_PLANS, NOW, PLANS, TENTATIVE_PLANS } from '../../../.storybook/home'
 import { TOP_ROW, WallPart } from '../../../.storybook/wallPart'
 import { CalendarBlock } from './CalendarBlock'
 
@@ -48,3 +48,9 @@ export const TooManyAtOnce: Story = {
 export const EarlyMorning: Story = {
   args: { now: new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate(), 5, 30) },
 }
+
+/** A title that is one long word stays in its box, wherever the calendar writes it. */
+export const LongWords: Story = { args: { plans: LONG_WORD_PLANS } }
+
+/** Not yet accepted, in the narrow columns: the question mark after the time is always in view. */
+export const TentativeInNarrowColumns: Story = { args: { plans: TENTATIVE_PLANS } }
