@@ -11,7 +11,7 @@ RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${GITHUB_RU
 
 # The limits. A round is one more go by the builder after a failed check or review.
 MAX_STARTS_A_DAY=5
-MAX_FIX_ROUNDS=2
+MAX_FIX_ROUNDS=5
 MAX_PICTURE_ROUNDS=2
 MAX_UPDATES=2
 # CI's jobs that must pass. `ci-guides.yml` reports the same names for a change CI skips.
@@ -120,6 +120,14 @@ people_say() {
     esac
   done <<<"$reviews"
   echo "$said"
+}
+
+# triage_said <issue>: how triage read the issue and what it assumed, from the factory's own comment that started the
+# last build, or nothing.
+triage_said() {
+  need_bot
+  gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" | jq -rs --arg bot "$BOT" '
+    [.[][] | select(.user.login == $bot and (.body | startswith("<!-- factory:start -->")))] | last | .body // ""'
 }
 
 # rounds <issue> <pull request> <kind>: how many comments of one kind the factory has left on a pull request since

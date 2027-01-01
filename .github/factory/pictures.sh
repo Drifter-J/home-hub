@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # When only Looks failed: takes the pictures CI drew for the pull request's commit, as `scripts/accept-looks.sh`
-# does, and adds them to its one commit. Nothing here judges them. The owner does, by approving the pull request.
+# does, and adds them to its one commit. Nothing here judges them. The reviewer looks at them next.
 # This job holds the factory's token, so the pictures are only copied, and nothing from the branch is run.
 # Run at main, with all of its history. Needs ISSUE, PR and SHA.
 . "$(dirname "$0")/lib.sh"
@@ -57,6 +57,6 @@ new=$(git -C "$work/tree" rev-parse HEAD)
 push_branch "$new" "$branch" "$SHA"
 bash "$(dirname "$0")/before-after.sh" "$PR" "$(git merge-base origin/main "$new")" "$new"
 printf '%s\n' '<!-- factory:pictures -->' \
-  "CI drew new pictures for ${SHA:0:7}, and they are in ${new:0:7} now. Nobody has judged them: they are in the description, and approving this pull request accepts them. [The run]($RUN_URL)" |
+  "CI drew new pictures for ${SHA:0:7}, and they are in ${new:0:7} now. They are in the description, and the reviewer looks at them once CI has passed. [The run]($RUN_URL)" |
   comment "$PR"
 say "Took CI's pictures into ${new:0:7}."

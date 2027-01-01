@@ -13,7 +13,7 @@ if [ -s "$outbox/stopped.md" ]; then
 fi
 [ -s "$outbox/commit-message.txt" ] || die "The builder left no commit message."
 
-# The builder never draws pictures: CI does, and the owner accepts them. Put back whatever it touched.
+# The builder never draws pictures: CI does, and the reviewer looks at them. Put back whatever it touched.
 git checkout --quiet HEAD -- tests/looks/pictures
 git clean --quiet -fd -- tests/looks/pictures
 
