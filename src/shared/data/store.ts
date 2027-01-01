@@ -300,6 +300,8 @@ async function askGoogle(action: string, values: Record<string, string> = {}): P
 
 /** Syncs now instead of at the next regular time, so a change shows in Google within seconds. */
 async function syncGoogle() {
+  /* A plan that was waiting can be sent before we know whether Google is connected. */
+  if (!google) await loadGoogle()
   if (!google?.ready) return
   await askGoogle('sync')
   await loadGoogle()
@@ -418,9 +420,8 @@ async function findRole() {
   write(ROLE_KEY, role)
   setAuth({ status: 'ready', role })
   listen()
-  await loadAll()
+  await Promise.all([loadAll(), loadGoogle()])
   await flush()
-  await loadGoogle()
 }
 
 function onSession(next: string | null, address: string | null) {
