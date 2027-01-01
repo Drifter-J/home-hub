@@ -3,19 +3,19 @@ import { EMPTY } from '@/shared/data/parse'
 import type { HubData } from '@/shared/data/types'
 import { myData } from './myData'
 
-const shares = { mel: 2400, jay: 2400 }
+const shares = { meldee: 2400, jaye: 2400 }
 const trip = { group: 'g', currency: 'JPY' } as const
 const HUB: HubData = {
   ...EMPTY,
   todos: [
-    { id: 'a', list: 'jay', title: 'Water the plants', due: '2027-01-15', createdAt: 0, doneAt: 1000 },
+    { id: 'a', list: 'jaye', title: 'Water the plants', due: '2027-01-15', createdAt: 0, doneAt: 1000 },
     { id: 'b', list: 'shopping', title: 'Oat milk', createdAt: 0 },
-    { id: 'c', list: 'mel', title: 'Only for Mel', createdAt: 0 },
+    { id: 'c', list: 'meldee', title: 'Only for Mel', createdAt: 0 },
   ],
   plans: [
-    { id: 'd', owner: 'jay', title: 'Dentist', date: '2027-01-14', start: 600, end: 1440, google: 'open' },
+    { id: 'd', owner: 'jaye', title: 'Dentist', date: '2027-01-14', start: 600, end: 1440, google: 'open' },
     { id: 'e', owner: 'both', title: 'Trip', date: '2027-01-16', tentative: true },
-    { id: 'f', owner: 'mel', title: 'Only for Mel', date: '2027-01-14' },
+    { id: 'f', owner: 'meldee', title: 'Only for Mel', date: '2027-01-14' },
   ],
   groups: [{ id: 'g', name: 'Japan', currency: 'JPY', createdAt: 0 }],
   money: [
@@ -25,7 +25,7 @@ const HUB: HubData = {
       date: '2027-01-10',
       title: 'Ramen',
       pence: 4800,
-      paidBy: 'mel',
+      paidBy: 'meldee',
       shares,
       ...trip,
       createdAt: 0,
@@ -34,11 +34,11 @@ const HUB: HubData = {
       kind: 'payment',
       id: 'i',
       date: '2027-01-11',
-      from: 'jay',
+      from: 'jaye',
       pence: 1050,
       currency: 'GBP',
       createdAt: 0,
-      addedBy: 'jay',
+      addedBy: 'jaye',
     },
   ],
   settings: { wallTimes: [{ from: 450, to: 540 }], wakeMinutes: 10 },
@@ -46,7 +46,7 @@ const HUB: HubData = {
 const START = '1970-01-01T00:00:00.000Z'
 
 it('holds everything of one person’s and everything shared, as the app shows it', () => {
-  expect(JSON.parse(myData(HUB, 'jay', 'someone@example.com', new Date(0)))).toEqual({
+  expect(JSON.parse(myData(HUB, 'jaye', 'someone@example.com', new Date(0)))).toEqual({
     exportedAt: START,
     account: { name: 'Jay', email: 'someone@example.com' },
     todos: [
@@ -87,8 +87,8 @@ it('holds everything of one person’s and everything shared, as the app shows i
 
 it('leaves out the other person’s own things, whoever asks', () => {
   for (const [me, other] of [
-    ['jay', 'Only for Mel'],
-    ['mel', 'Dentist'],
+    ['jaye', 'Only for Mel'],
+    ['meldee', 'Dentist'],
   ] as const)
     expect(myData(HUB, me, null, new Date(0))).not.toContain(other)
 })
