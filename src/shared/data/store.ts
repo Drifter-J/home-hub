@@ -43,7 +43,8 @@ const isRole = (value: unknown): value is Role => isPerson(value) || value === '
 export type AuthState =
   | { status: 'local' }
   | { status: 'loading' }
-  | { status: 'signedOut' }
+  /** `cutOff`: the password was accepted, but the connection dropped before we knew whose account it is. */
+  | { status: 'signedOut'; cutOff?: true }
   /** Signed in, with no role yet. `allowed` is the one role this account may take, if any. */
   | { status: 'needsRole'; allowed: Role | null }
   | { status: 'ready'; role: Role }
@@ -409,7 +410,7 @@ async function findRole() {
   /* Offline at start-up: carry on as who we were last time, with the copy saved here. */
   const role: unknown = error ? read(ROLE_KEY) : row?.role
   if (!isRole(role)) {
-    if (error) return setAuth({ status: 'signedOut' })
+    if (error) return setAuth({ status: 'signedOut', cutOff: true })
     write(ROLE_KEY, null)
     const allowed = await allowedRole(cloud)
     if (userId === asked) setAuth({ status: 'needsRole', allowed })
@@ -425,7 +426,12 @@ async function findRole() {
 
 function onSession(next: string | null, address: string | null) {
   email = address
-  if (next === userId) return
+  if (next === userId) {
+    if (auth.status !== 'signedOut' || !next) return
+    /* Cut off last time, and they have signed in again. The message goes while we ask, and returns if that fails. */
+    setAuth({ status: 'signedOut' })
+    return void findRole()
+  }
   userId = next
   stopListening()
   if (!next) {
@@ -446,9 +452,10 @@ if (cloud) {
   cloud.auth.onAuthStateChange((_event, session) =>
     setTimeout(() => onSession(session?.user.id ?? null, session?.user.email ?? null), 0),
   )
-  addEventListener('online', () => void flush().then(loadAll).then(loadGoogle))
+  const catchUp = () => void (auth.status === 'signedOut' ? findRole() : flush().then(loadAll).then(loadGoogle))
+  addEventListener('online', catchUp)
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void flush().then(loadAll).then(loadGoogle)
+    if (!document.hidden) catchUp()
   })
 }
 

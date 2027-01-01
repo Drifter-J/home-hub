@@ -299,6 +299,14 @@ describe('fetching everything', () => {
     expect(server.asked.filter((asked) => asked.table === 'todos')).toHaveLength(times)
   })
 
+  it('does nothing for an account that has no role yet', async () => {
+    await open(null)
+    server.asked.length = 0
+    dispatchEvent(new Event('online'))
+    await settle()
+    expect(server.asked).toEqual([])
+  })
+
   it('does nothing when nobody is signed in', async () => {
     await load()
     server.session(null)
@@ -505,7 +513,34 @@ describe('who this is', () => {
     server.answer = () => offline
     server.session(JAYE)
     await settle()
-    expect(now(store.useAuth)).toEqual({ status: 'signedOut' })
+    expect(now(store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
+  })
+
+  describe('when the connection drops during a first sign-in', () => {
+    const dropped = async () => {
+      const app = await load()
+      server.rows.members = { role: 'jaye' }
+      server.answer = only('members', 'select', offline)
+      server.session(JAYE)
+      await settle()
+      expect(now(app.store.useAuth)).toEqual({ status: 'signedOut', cutOff: true })
+      server.answer = () => undefined
+      return app
+    }
+
+    it('opens when they sign in again', async () => {
+      const { store } = await dropped()
+      server.session(JAYE)
+      await settle()
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+    })
+
+    it('opens by itself once the connection is back', async () => {
+      const { store } = await dropped()
+      dispatchEvent(new Event('online'))
+      await settle()
+      expect(now(store.useAuth)).toEqual({ status: 'ready', role: 'jaye' })
+    })
   })
 
   it('carries on when the same sign-in is renewed', async () => {

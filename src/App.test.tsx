@@ -6,7 +6,7 @@ import { trackListeners } from '../tests/units/listeners'
 let forget = () => {}
 const pretend = await vi.hoisted(() => import('../tests/units/supabase'))
 vi.mock('@supabase/supabase-js', () => pretend)
-const { server } = pretend
+const { server, offline } = pretend
 
 /** Signing in and first-time setup. The flows use a build with no accounts, so these are checked here. */
 const EMAIL = 'someone@example.com'
@@ -92,6 +92,25 @@ describe('signing in', () => {
     fill()
     await press('Sign in')
     expect(screen.getByRole('alert').textContent).toBe('Couldn’t sign in. Check the connection and try again.')
+  })
+
+  it('says so each time the connection drops after the password is accepted', async () => {
+    await open('/', null)
+    const signIn = async () => {
+      await press('Sign in')
+      server.session(JAYE)
+      await settle()
+    }
+    server.answer = () => offline
+    fill()
+    for (const _try of ['first', 'second']) {
+      await signIn()
+      expect(screen.getByRole('alert').textContent).toBe('Couldn’t sign in. Check the connection and try again.')
+    }
+    server.answer = () => undefined
+    server.rows.members = { role: 'jaye' }
+    await signIn()
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
 })
 
