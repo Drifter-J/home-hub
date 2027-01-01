@@ -6,7 +6,7 @@ run-name: Factory start factory/issue-${{ github.event.issue.number || inputs.is
 #
 # The repository is public, so anyone can open an issue or comment on one. Three things keep that out:
 # - Only the owner's own click on the label starts anything.
-# - The models are given only what the owner wrote, in a file. `.github/factory/issue-text.sh` picks it out.
+# - The models are given only what the owner and the people given access wrote, in a file. `.github/factory/issue-text.sh` picks it out.
 # - Nothing a person wrote is ever put into a script or an instruction here: it travels in files and `env`.
 # The prompts and scripts are in `.github/factory/`, and always run from main's copy.
 on:
