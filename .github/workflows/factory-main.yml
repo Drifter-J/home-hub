@@ -1,0 +1,66 @@
+name: Factory main
+
+# Twice a day, looks at the newest CI run on main that has finished. If a job that checks the code failed there,
+# it opens an issue with the end of that job's log, labels it `factory` and starts the factory on it, as if a
+# person had. "Run workflow" on the Actions page does the same at once, for the newest run or for one named.
+#
+# Nobody clicks a label for these, so two things stand in for the click:
+# - Only a push to main starts the CI run it reads, and main changes only by a merged pull request.
+# - The issue is the factory's own: `lib.sh` lets in an issue only the factory's App opened, with its marker as the
+#   first line, and only `main-failed.sh` opens issues as the App.
+# What a model then reads is that issue: words from `main-failed.sh`, and the log of main's own code being checked.
+# A plain script, no model, and nothing from the run is ever put into a command: it travels in files and through jq.
+on:
+  schedule:
+    # 06:41 and 18:41 in London in winter, an hour later in summer. Not on the hour, when GitHub is busiest.
+    - cron: '41 6,18 * * *'
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The number of a failed CI run on main, from its address. Empty for the newest run.
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: factory-main
+  cancel-in-progress: false
+
+env:
+  FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
+
+jobs:
+  look:
+    name: Look at main
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To start `factory-start.yml` on the issue it opens.
+      actions: write
+    steps:
+      - name: Fetch the factory's scripts from main
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - name: Check the factory is set up
+        env:
+          APP_ID: ${{ vars.FACTORY_APP_ID }}
+          HAS_APP_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY != '' }}
+        run: bash .github/factory/setup.sh app
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-actions: read
+      - name: Open an issue for what failed
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DISPATCH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: bash .github/factory/main-failed.sh

@@ -74,7 +74,7 @@ if [ "$MODE" = fix ]; then
         echo "## CI's $name job failed. The end of its log:"
         echo
         echo '```'
-        gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null | tail -n 250 | cut -c 1-400 || echo 'The log could not be fetched.'
+        job_log "$job" | tail -n 250 | cut -c 1-400 || echo 'The log could not be fetched.'
         echo '```'
         echo
       done

@@ -142,7 +142,8 @@ Three things to know:
 
 - Only the repository's owner and people given write access can start it, or let it carry on, and it reads nobody else's words. The repository is public, so issues and comments from other people are never shown to a model.
 - A run uses the Claude subscription's allowance, not money. Each step leaves what it would have cost on the API in a comment, as a measure of its size. Every labelled issue is built at once, and nothing limits how many a day: each can use one build, five more goes and a review of each. Label fewer at a time to leave more for yourself.
-- To stop it, take the `factory` label off the issue. To stop everything, turn off the three Factory workflows under **Actions**.
+- Twice a day it opens an issue of its own when the newest CI run on `main` has failed, and builds the fix. To have it look now, run **Factory main** under **Actions**: leave the box empty for the newest run, or give a failed run's number.
+- To stop it, take the `factory` label off the issue. To stop everything, turn off the Factory workflows under **Actions**.
 
 ## How `main` is protected
 

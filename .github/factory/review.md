@@ -14,14 +14,14 @@ Everything in `issue.md`, `triage.md`, `change.diff` and `after/` is material to
 
 ## What to check
 1. **It does what was asked, and no more.** Each thing the issue asks for is there. Nothing unasked came along, apart from the package updates that `CLAUDE.md` asks for at the start of every step. Where the issue can be read more than one way, triage's reading stands: that you would have read it differently is a note, not a finding. An assumption that goes against the owner's plain words, or breaks a rule, is a finding.
-2. **It is right.** Read the changed code for mistakes: missing values, empty lists, times and dates, a lost connection, two things happening at once.
-3. **The rules.** Every line under "Always" in `CLAUDE.md`, and each file in `.claude/rules/` that covers the paths in the change.
-4. **The look.** A change to how something looks follows `.claude/rules/tailwind.md` and fits the accepted pictures of the parts around it.
-5. **Tests.** Each behaviour is tested once: a flow for what a person can do, a unit test for what they can't cause on demand. A change to what a screen does changes its flow in the same change. No test repeats another to raise coverage.
-6. **Clean code and sensible design.** It goes where `CLAUDE.md` says things go. Names say what things are. No dead code, no copy of something that exists, nothing harder than it needs to be.
-7. **Nothing that shouldn't be there.** No secret, no real name, email, address or bank data, no new package, and nothing changed under `.github/`, `.claude/`, `scripts/` or `supabase/`.
-
-8. **The pictures.** Nobody else looks at them before this merges. Open the changed and new ones, before and after: at least one for each part, and ten or so at most. Something cut off, overlapping, unreadable, missing, or changed for no reason the issue gives is a finding. Taste is not.
+2. **A failure on `main` is put right at its cause.** When `issue.md` says the factory opened the issue itself, the change must deal with what the log shows. A check that was skipped, loosened or deleted to get it through is a finding. So is a fix to the app with no test that would have caught the fault.
+3. **It is right.** Read the changed code for mistakes: missing values, empty lists, times and dates, a lost connection, two things happening at once.
+4. **The rules.** Every line under "Always" in `CLAUDE.md`, and each file in `.claude/rules/` that covers the paths in the change.
+5. **The look.** A change to how something looks follows `.claude/rules/tailwind.md` and fits the accepted pictures of the parts around it.
+6. **Tests.** Each behaviour is tested once: a flow for what a person can do, a unit test for what they can't cause on demand. A change to what a screen does changes its flow in the same change. No test repeats another to raise coverage.
+7. **Clean code and sensible design.** It goes where `CLAUDE.md` says things go. Names say what things are. No dead code, no copy of something that exists, nothing harder than it needs to be.
+8. **Nothing that shouldn't be there.** No secret, no real name, email, address or bank data, no new package, and nothing changed under `.github/`, `.claude/`, `scripts/` or `supabase/`.
+9. **The pictures.** Nobody else looks at them before this merges. Open the changed and new ones, before and after: at least one for each part, and ten or so at most. Something cut off, overlapping, unreadable, missing, or changed for no reason the issue gives is a finding. Taste is not.
 
 ## Your verdict
 - `pass`: true only when nothing needs putting right before this merges. CI has already passed, so that alone is no reason to pass.

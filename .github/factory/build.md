@@ -12,7 +12,8 @@ Settle anything still open yourself: take the most sensible reading, keep to the
 1. Read `CLAUDE.md`, then the rules in `.claude/rules/` that cover what you will change. They hold for you as for anyone.
 2. Run `npm outdated`. Update what it lists, as `CLAUDE.md` says, and run the checks before you build.
 3. Make the change, with its tests. A change to what a screen does changes its flow in the same commit.
-4. Run all three until they pass: `npm run check`, `npm run test:browser`, `npm run coverage`.
+4. For the factory's own issue about a CI run that failed on `main`: make it fail here first, with the command the issue gives. Then put the cause right. A fault in the app gets a fix and a test that would have caught it. A fault in a test is put right in the test. Never skip, loosen or delete a check to get it through. Run that command again at the end.
+5. Run all three until they pass: `npm run check`, `npm run test:browser`, `npm run coverage`.
 
 A separate reviewer reads the change next. It sees the issue and the change, and none of your reasoning, and holds it to the same rules. Leave nothing you would have to explain.
 
@@ -33,4 +34,4 @@ Write these in the folder named at the end. Nothing else you say is read.
 - A line that says `Closes #<issue number>`.
 - If `.claude/rules/before-after.md` is there, read it. When the change touches a file it lists under "When", end with a `## Before and after` section holding one line. If a story's picture will change, the line is "CI draws the pictures, and they are added here once it has." A script then puts the pictures in. If none will, give the reason, as the rule's "No picture changed" part says.
 
-**`stopped.md`**, in place of the other two: only when you can't finish. That is when the work can't be done without something under "Never", or when the checks still fail after a real try. Say why in a few lines, for the owner. Leave the working folder as it is.
+**`stopped.md`**, in place of the other two: only when you can't finish. That is when the work can't be done without something under "Never", or when the checks still fail after a real try, or when a failure on `main` can't be made to happen here and its log doesn't show the cause. Say why in a few lines, for the owner. Leave the working folder as it is.
