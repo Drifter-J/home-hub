@@ -20,6 +20,7 @@ A shared home app for two people: a phone web app and a view-only wall screen. T
 - `npm run format`: fix formatting
 - `npm run deploy:google`: publish the two Google Calendar server functions. Apply new migrations first.
 - `npm run deploy:quote`: publish the quote of the day server function. Apply new migrations first.
+- `npm run deploy:account`: publish the server function that deletes an account. Apply new migrations first.
 - `npm run wall`: build and serve the wall on the home Wi-Fi
 - `npm run deploy`: run the checks, then publish to Cloudflare by hand. Rarely needed: CI publishes the app when a change to it reaches `main` and every check passes. CI applies new migrations first; this command doesn't. Neither publishes the server functions. After a publish that changes syncing, run the sync test against the live address: `BASE=https://<address> node tests/browser/sync.mjs`
 
@@ -65,6 +66,11 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 
 ## Your data
 - Export is a JSON file made on the phone, by `src/phone/myData.ts`: your own to-dos and plans, and everything shared. Never the other person's own. Anything new the hub holds about a person is added to it.
+- Deleting is decided in one place, `delete_account` in the database, all at once or not at all. Your sign-in and your own to-dos and plans go. Shared money, plans for both and the shopping list stay for the other person. When the last person leaves, everything goes, the wall's account included. A new table says there what happens to it.
+- It disconnects Google but keeps the other person's plans in the hub, unlike Disconnect in Settings.
+- The caller sends what the person was told (`everything`), and the server stops if that is no longer true.
+- The `account` function deletes only the account that asks. For a test account it removes nothing of the household's. Keep it so: a test account plays a real person's role.
+- Published without Supabase's own sign-in check, like the others, and checked in the function.
 
 ## Quote of the day
 - The `quote` function gives the wall one quote a day from API Ninjas, kept in `daily_quote` by London date. Only the function can use that table.
