@@ -60,6 +60,9 @@ React 19, TypeScript (strict), Vite, Tailwind 4, shadcn/ui (Base UI), Storybook,
 - Private events are saved as "Busy". Never store or log their names.
 - The functions are published without Supabase's own sign-in check, so each request is checked in the function. Keep test accounts refused.
 
+## Your data
+- Export is a JSON file made on the phone, by `src/phone/myData.ts`: your own to-dos and plans, and everything shared. Never the other person's own. Anything new the hub holds about a person is added to it.
+
 ## Quote of the day
 - The `quote` function gives the wall one quote a day from API Ninjas, kept in `daily_quote` by London date. Only the function can use that table.
 - Their free plan: one quote a call, 100 calls an hour, 3,000 a month, and no commercial use. A request asks them at most 5 times, and a failed call stops at once.
