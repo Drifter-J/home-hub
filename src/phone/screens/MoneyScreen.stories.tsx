@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FULL, given, HOME_MONEY } from '../../../.storybook/home'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { onPage, tap } from '../../../.storybook/page'
 import PhoneApp from '../PhoneApp'
 
@@ -40,19 +40,19 @@ export const OtherPerson: Story = { globals: { person: '1' } }
 
 export const NoExpenses: Story = { beforeEach: () => given({ tab: 'money' }) }
 
-/** Everything paid back, so there is nothing to settle. */
-export const SettledUp: Story = {
-  beforeEach: () =>
-    given({
-      tab: 'money',
-      hub: {
-        money: HOME_MONEY.slice(0, 1).flatMap((entry) => [
-          entry,
-          { kind: 'payment', id: 'back', date: entry.date, from: 'mel', pence: 3210, currency: 'GBP', createdAt: 1 },
-        ]),
-      },
-    }),
-}
+const settledUp = () =>
+  given({
+    tab: 'money',
+    hub: {
+      money: HOME_MONEY.slice(0, 1).flatMap((entry) => [
+        entry,
+        { kind: 'payment', id: 'back', date: entry.date, from: 'mel', pence: 3210, currency: 'GBP', createdAt: 1 },
+      ]),
+    },
+  })
+
+/** Everything paid back. A payment can still be recorded. */
+export const SettledUp: Story = { beforeEach: settledUp }
 
 /** Before Money has been fetched for the first time, with an online account. */
 export const FirstFetch: Story = { beforeEach: () => given({ tab: 'money', shared: true, moneyKnown: false }) }
@@ -120,9 +120,22 @@ export const PaymentDetails: Story = {
   },
 }
 
-export const SettlingUp: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Settle up' }))
-    await onPage(canvasElement).findByRole('dialog')
+const settleUp: Play = async ({ canvas, canvasElement, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button', { name: 'Settle up' }))
+  await onPage(canvasElement).findByRole('dialog')
+}
+
+/** It starts as whoever owes paying all of it back. */
+export const SettlingUp: Story = { play: settleUp }
+
+/** A payment from the person who is owed adds to what is owed, so no amount is filled in. */
+export const PayingTheOtherWay: Story = {
+  play: async (context) => {
+    await settleUp(context)
+    const sheet = within(onPage(context.canvasElement).getByRole('dialog'))
+    await tap(context.userEvent, sheet.getByRole('button', { name: 'Person 1' }))
   },
 }
+
+/** With nothing owed it starts as you paying, and the amount is yours to type. */
+export const PayingWithNothingOwed: Story = { beforeEach: settledUp, play: settleUp }

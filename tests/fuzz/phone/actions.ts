@@ -186,7 +186,12 @@ const ACTIONS = {
   editExpense: fc.record({ which, ...expenseFields }),
   settleUp: fc.record({
     which,
-    /** How much of what is owed is paid, as a hundredth. */ part: fc.integer({ min: 1, max: 100 }),
+    paidByMe: fc.boolean(),
+    /** When the payer is the one who owes: how much of it they pay, as a hundredth. */
+    part: fc.integer({ min: 1, max: 100 }),
+    /** When they aren't, or nothing is owed: any amount. */
+    pence,
+    typing,
   }),
   deleteEntry: fc.record({ which, swipe: fc.boolean() }),
   search: fc.record({ which, for: fc.constantFrom('part of a name', 'something else', 'nothing') }),
@@ -757,21 +762,32 @@ function settleUp(phone: Phone, made: Made<'settleUp'>): Step | null {
   const { page, model } = phone
   const owed = balances(moneyShown(model), model.me)
   const settling = at(owed, made.which)
-  if (!settling) return null
-  const [code, balance] = settling
-  const paid = Math.min(Math.max(1, Math.round((Math.abs(balance) * made.part) / 100)), MOST_TYPED)
-  const from = balance > 0 ? otherPerson(model.me) : model.me
+  /* With nothing owed, a payment is in the group's own currency. */
+  const [code, balance] = settling ?? [groupShown(model)?.currency ?? 'GBP', 0]
+  const owing = balance === 0 ? null : balance > 0 ? otherPerson(model.me) : model.me
+  const from = made.paidByMe ? model.me : otherPerson(model.me)
+  const part = Math.min(Math.max(1, Math.round((Math.abs(balance) * made.part) / 100)), MOST_TYPED)
+  const paid = from === owing ? part : made.pence
+  const asOffered = from === owing && paid === Math.abs(balance)
+  const text = from === owing ? plain(paid, code) : typed(paid, code, made.typing)
   return {
     words:
       `On Money${groupWords(model)}, tap Settle up${owed.length > 1 ? `, choose ${quote(owes(balance, model.me, code))}` : ''} ` +
-      `and record ${paid === Math.abs(balance) ? 'the amount offered' : shown(paid, code)}`,
+      `and record ${asOffered ? 'the amount offered' : `${shown(paid, code)} (typed ${quote(text)})`}, ` +
+      `paid by ${made.paidByMe ? 'you' : ownerName[from]}`,
     run: async () => {
       await open(phone, 'Money')
       await main(page).getByRole('button', { name: 'Settle up' }).click()
       const form = sheet(page, 'Record a payment')
       if (settling !== owed[0])
         await choose(form.getByRole('combobox', { name: 'What to settle' }), owes(balance, model.me, code))
-      if (paid !== Math.abs(balance)) await write(form.getByLabel(/^Amount in /), plain(paid, code))
+      /* It starts as whoever owes, or as you, so the choice is only tapped for the other one. */
+      if (from !== (owing ?? model.me))
+        await form
+          .getByRole('group', { name: 'Paid by' })
+          .getByRole('button', { name: made.paidByMe ? 'You' : ownerName[from], exact: true })
+          .click()
+      if (!asOffered) await write(form.getByLabel(/^Amount in /), text)
       await glance(page)
       await form.getByRole('button', { name: 'Record payment' }).click()
       const group = groupShown(model)?.id

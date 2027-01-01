@@ -64,3 +64,19 @@ it('keeps a payment in the currency it was started in, and says when that has be
   await arrives({ groups: [trip], money: [taxi, { ...taxi, id: 'c', currency: 'EUR' }] })
   expect(screen.getByRole('combobox', { name: 'What to settle' }).textContent).toBe('Choose one')
 })
+
+it('keeps a payment that was started with nothing owed, whatever is added meanwhile', async () => {
+  await open({ groups: [trip] })
+  await press('Group, Home')
+  await press(/^Japan/)
+  await press('Settle up')
+  type('Amount in yen', '1000')
+  const taxi = { ...inYen, id: 'b', title: 'Taxi', currency: 'GBP' }
+  await arrives({ groups: [trip], money: [taxi] })
+  expect(screen.getByLabelText<HTMLInputElement>('Amount in yen').value).toBe('1000')
+  /* Mel now owes yen too, but it is still your payment, so what Mel owes doesn't limit it. */
+  await arrives({ groups: [trip], money: [taxi, { ...inYen, pence: 20, shares: { mel: 10, jay: 10 } }] })
+  expect(screen.queryByText('Jay paid Mel')).not.toBeNull()
+  expect(screen.getByLabelText<HTMLInputElement>('Amount in yen').value).toBe('1000')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Record payment' }).disabled).toBe(false)
+})
