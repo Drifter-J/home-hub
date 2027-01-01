@@ -46,6 +46,7 @@
     "explore-results",
     "test-results-looks",
     "dist-test-fuzz",
+    "dist-test-fuzz-account",
     "test-results-fuzz",
     "test-results",
     "/coverage"
