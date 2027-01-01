@@ -53,6 +53,21 @@ export interface Parts<Case, Part> {
   put: (made: Case, parts: Part[]) => Case
 }
 
+/** How the report names what failed. The usual words are for a sequence of things a person does. */
+export interface Wording {
+  /** `The shortest sequence`, before "found that still fails". */
+  smallest: string
+  /** What to print for a case that left no lines behind. */
+  nothing: string
+  /** The heading over the error. */
+  wrong: string
+}
+const FOR_A_SEQUENCE: Wording = {
+  smallest: 'The shortest sequence',
+  nothing: '(nothing: it failed on opening the app)',
+  wrong: 'What went wrong after the last step:',
+}
+
 interface Failure<Case> {
   made: Case
   did: string[]
@@ -64,15 +79,21 @@ const numbered = (did: string[]) => did.map((step, index) => `  ${index + 1}. ${
 const words = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).replace(COLOURS, '').split('\n').slice(0, ERROR_LINES)
 
-function report(name: string, lane: number, { did, error }: Failure<unknown>, finished: boolean): string {
+function report(
+  name: string,
+  lane: number,
+  { did, error }: Failure<unknown>,
+  finished: boolean,
+  { smallest, nothing, wrong }: Wording,
+): string {
   return [
     `${name}: a rule was broken (lane ${lane} of ${LANES}).`,
     `Replay it with: SEED=${SEED} npm run test:fuzz`,
     '',
-    `The shortest sequence found that still fails${finished ? '' : ' (the search was stopped after a minute)'}:`,
-    ...(did.length > 0 ? numbered(did) : ['  (nothing: it failed on opening the app)']),
+    `${smallest} found that still fails${finished ? '' : ' (the search was stopped after a minute)'}:`,
+    ...(did.length > 0 ? numbered(did) : [`  ${nothing}`]),
     '',
-    'What went wrong after the last step:',
+    wrong,
     ...words(error).map((line) => `  ${line}`),
   ].join('\n')
 }
@@ -132,6 +153,7 @@ export async function tryCases<Case, Part = never>(
     cases,
     attempt,
     parts,
+    wording = FOR_A_SEQUENCE,
   }: {
     name: string
     lane: number
@@ -139,6 +161,7 @@ export async function tryCases<Case, Part = never>(
     cases: fc.Arbitrary<Case>
     attempt: Attempt<Case>
     parts?: Parts<Case, Part>
+    wording?: Wording
   },
 ) {
   let found: Failure<Case> | undefined
@@ -176,7 +199,7 @@ export async function tryCases<Case, Part = never>(
 
   let shortest: Failure<Case> = found
   if (parts) ({ shortest, finished } = await shorten(found, reached, attempt, parts, Date.now() + SEARCH_MS))
-  const text = report(name, lane, shortest, finished)
+  const text = report(name, lane, shortest, finished, wording)
   await mkdir(testInfo.outputDir, { recursive: true })
   await writeFile(testInfo.outputPath('failing-sequence.txt'), `${text}\n`)
   await testInfo.attach('failing-sequence', { body: text, contentType: 'text/plain' })
