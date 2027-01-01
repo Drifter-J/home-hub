@@ -49,6 +49,7 @@ if [ "$MODE" = fix ]; then
 fi
 
 bash "$tools/issue-text.sh" "$ISSUE" "$desk/issue.md" "$pr"
+triage_said "$ISSUE" >"$desk/triage.md"
 
 {
   cat "$tools/build.md"
@@ -58,6 +59,7 @@ bash "$tools/issue-text.sh" "$ISSUE" "$desk/issue.md" "$pr"
   printf '\n## This run\n\n'
   printf -- '- The issue is number %s.\n' "$ISSUE"
   printf -- "- The owner's words are in \`%s\`.\n" "$desk/issue.md"
+  printf -- "- Triage's reading of them is in \`%s\`.\n" "$desk/triage.md"
   if [ "$MODE" = fix ]; then
     printf -- "- What to put right is in \`%s\`.\n" "$desk/findings.md"
   fi

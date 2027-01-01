@@ -5,10 +5,10 @@ run-name: Factory ${{ github.event.workflow_run.head_branch || github.event.pull
 # what it pushes starts CI, and CI finishing starts the next run.
 #
 #   CI failed, only Looks      -> take CI's new pictures into the commit, unjudged
-#   CI failed, anything else   -> the builder has another go, twice at most
+#   CI failed, anything else   -> the builder has another go, five at most
 #   CI passed, not reviewed    -> a separate model reviews it, then the same as below
-#   reviewed, changes needed   -> the builder has another go, twice at most
-#   reviewed, passed           -> merge it, or make it ready and ask the owner
+#   reviewed, changes needed   -> the builder has another go, five at most
+#   reviewed, passed           -> merge it, or with `hold` on the issue, ask the owner
 #
 # The first job works the step out from what GitHub says about the pull request now, never from the event alone.
 #
@@ -21,7 +21,7 @@ on:
   workflow_run:
     workflows: [CI, CI for guides]
     types: [completed]
-  # The owner approved: the way to accept new pictures.
+  # Someone with write access approved: what an issue with `hold` waits for.
   pull_request_review:
     types: [submitted]
   # From the hourly sweep, and from `factory-start.yml` when a person lets a stopped one carry on.
@@ -54,7 +54,8 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'factory/issue-')) ||
       (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' &&
-      github.event.review.user.login == github.repository_owner &&
+      github.event.review.user.type == 'User' &&
+      contains(fromJSON('["OWNER", "COLLABORATOR"]'), github.event.review.author_association) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'factory/issue-'))) }}
     runs-on: ubuntu-latest
@@ -96,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BRANCH: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref || format('factory/issue-{0}', inputs.issue) }}
           EVENT: ${{ github.event_name }}
+          REVIEWER: ${{ github.event.review.user.login }}
           EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
         run: bash .github/factory/plan.sh
 
@@ -138,8 +140,8 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
         run: bash .github/factory/pictures.sh
 
-  # A different, stronger model that was not there for the build. It gets a folder holding the owner's words, the
-  # change, and main's rules and mockups, and can only read and search it. It runs no project code, and this job
+  # A separate model run that was not there for the build. It gets a folder holding the owner's words, triage's reading
+  # of them, the change with its pictures, and main's rules and mockups, and can only read and search it. It runs no project code, and this job
   # holds the model's key and a token that can only read. Its verdict leaves as data for the next job to post.
   review:
     name: Review
@@ -223,7 +225,7 @@ jobs:
         run: bash .github/factory/verdict.sh
 
   # Another go by the builder, for a failed check or a review that asked for changes. The job that sent it here
-  # has already counted the go, and stops at two.
+  # has already counted the go, and stops at five.
   fix:
     name: Put it right
     needs: [plan, pictures, verdict]
@@ -246,8 +248,8 @@ jobs:
       FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
   # The only job that can merge. A plain script that checks everything again for itself: see `merge.sh`.
-  # Without `auto` on the issue it makes the pull request ready and asks for the owner's review, nothing more.
-  # With `auto` it squash-merges, unless a picture changed: then it merges only once the owner has approved.
+  # It squash-merges. With `hold` on the issue it asks for the owner's review first, and merges only once a person with
+  # write access has approved.
   merge:
     name: Merge or hand over
     needs: [plan, verdict]

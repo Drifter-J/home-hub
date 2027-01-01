@@ -11,11 +11,12 @@ cost=${COST:+ Triage: $COST.}
 
 case $decision in
   build)
-    printf '%s\n' '<!-- factory:start -->' "Building this now. [Follow it]($RUN_URL)" '' "$message" '' "$cost" | comment "$ISSUE"
+    # The builder and the reviewer read this comment, and `push.sh` copies what follows the second marker into the
+    # pull request. So each assumption is kept to one line, and can't hold a marker of its own.
+    assumptions=$(jq -r '(.assumptions // [])[] | gsub("<!--|-->"; "") | gsub("\\s+"; " ") | "- \(.)"' <<<"$VERDICT")
+    printf '%s\n' '<!-- factory:start -->' "Building this now. [Follow it]($RUN_URL)" '' "$message" '' "$cost" '' \
+      '<!-- factory:assumptions -->' '## Assumptions' '' "${assumptions:-None: the issue says it all.}" | comment "$ISSUE"
     out build true
-    ;;
-  ask)
-    stop "$ISSUE" '' "$(printf '%s\n' 'Before it can build this, it needs to know:' '' "$message" '' "Answer in a comment here.$cost")"
     ;;
   stop)
     stop "$ISSUE" '' "$(printf '%s\n' 'This one needs a person:' '' "$message" '' "$cost")"

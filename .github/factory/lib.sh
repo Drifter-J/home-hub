@@ -11,7 +11,7 @@ RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${GITHUB_RU
 
 # The limits. A round is one more go by the builder after a failed check or review.
 MAX_STARTS_A_DAY=5
-MAX_FIX_ROUNDS=2
+MAX_FIX_ROUNDS=5
 MAX_PICTURE_ROUNDS=2
 MAX_UPDATES=2
 # CI's jobs that must pass. `ci-guides.yml` reports the same names for a change CI skips.
@@ -97,6 +97,37 @@ let_in() {
   local at
   at=$(last_click "$1" labeled factory)
   [ -n "$at" ]
+}
+
+# people_say <pull request> <commit>: `approved`, `other` or `none`, from the last review each person who may run the
+# factory gave, if it is of that commit. One of them asking for changes outweighs another's approval.
+people_say() {
+  local reviews state who said=none
+  reviews=$(gh api --paginate "repos/$REPO/pulls/$1/reviews?per_page=100" | jq -rs --arg sha "$2" '
+    [.[][] | select(.user != null and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))]
+    | group_by(.user.login) | map(max_by(.submitted_at)) | .[] | select(.commit_id == $sha) | "\(.state) \(.user.login)"')
+  while read -r state who; do
+    if [ -z "$who" ] || ! can_run "$who"; then
+      continue
+    fi
+    case $state in
+      CHANGES_REQUESTED)
+        echo other
+        return 0
+        ;;
+      APPROVED) said=approved ;;
+      *) [ "$said" = approved ] || said=other ;;
+    esac
+  done <<<"$reviews"
+  echo "$said"
+}
+
+# triage_said <issue>: how triage read the issue and what it assumed, from the factory's own comment that started the
+# last build, or nothing.
+triage_said() {
+  need_bot
+  gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" | jq -rs --arg bot "$BOT" '
+    [.[][] | select(.user.login == $bot and (.body | startswith("<!-- factory:start -->")))] | last | .body // ""'
 }
 
 # rounds <issue> <pull request> <kind>: how many comments of one kind the factory has left on a pull request since
