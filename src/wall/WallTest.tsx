@@ -114,6 +114,8 @@ function useHealth() {
     }
   }, [note])
 
+  /* The hourly check changes this value too, so it has to be state. */
+  // oxlint-disable-next-line home-hub/no-load-in-effect
   useEffect(() => {
     ;(navigator as NavigatorWithBattery)
       .getBattery?.()
