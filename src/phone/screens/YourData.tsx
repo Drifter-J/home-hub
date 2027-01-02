@@ -12,17 +12,27 @@ import { shareFile } from '../shareFile'
 import { inputClass } from '../styles'
 
 /** Asks for the password, so a phone left unlocked isn't enough. */
-function DeleteAccount({ alone, onClose }: { alone: boolean; onClose: () => void }) {
+function DeleteAccount({
+  alone,
+  working,
+  onWorking,
+  onClose,
+}: {
+  alone: boolean
+  /** Whether the server has been asked and hasn't answered. The sheet can't be closed meanwhile. */
+  working: boolean
+  onWorking: (working: boolean) => void
+  onClose: () => void
+}) {
   const [password, setPassword] = useState('')
-  const [working, setWorking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
   const remove = async () => {
-    setWorking(true)
+    onWorking(true)
     setProblem(null)
     /* When it works, the sign-in page takes this one's place. */
     setProblem(await deleteAccount(password, alone).catch(() => 'Something went wrong. Try again.'))
-    setWorking(false)
+    onWorking(false)
   }
 
   return (
@@ -65,6 +75,7 @@ export function YourData({ me, shared }: { me: Person; shared: boolean }) {
   const known = useMoneyKnown()
   const alone = useAlone()
   const [deleting, setDeleting] = useState(false)
+  const [working, setWorking] = useState(false)
   const close = () => setDeleting(false)
 
   const exportIt = () => {
@@ -95,10 +106,11 @@ export function YourData({ me, shared }: { me: Person; shared: boolean }) {
       <BottomSheet
         open={deleting}
         onClose={close}
+        busy={working}
         title="Delete your account?"
         note={`${deleteWords(me, alone === true)} Export your data first if you want a copy.`}
       >
-        <DeleteAccount alone={alone === true} onClose={close} />
+        <DeleteAccount alone={alone === true} working={working} onWorking={setWorking} onClose={close} />
       </BottomSheet>
     </>
   )
