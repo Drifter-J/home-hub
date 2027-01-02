@@ -15,6 +15,9 @@ export default defineConfig({
   outputDir: 'test-results-looks',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  /* A picture that differs only by chance doesn't stop everything being published. The log calls it "flaky", and on
+     main the factory opens an issue for it: see `.github/factory/main-failed.sh`. */
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   snapshotPathTemplate: SHARED ? '{testDir}/pictures/{arg}{ext}' : '{testDir}/pictures-here/{arg}{ext}',
   /* In CI a story with no picture fails, rather than passing with a new one nobody has looked at. */

@@ -1,16 +1,21 @@
 name: Factory main
 
-# Twice a day, looks at the newest CI run on main that has finished. If a job that checks the code failed there,
-# it opens an issue with the end of that job's log, labels it `factory` and starts the factory on it, as if a
-# person had. "Run workflow" on the Actions page does the same at once, for the newest run or for one named.
+# Each time CI finishes on main, looks at that run. If a job that checks the code failed there, or a picture only
+# matched on its second try, it opens an issue with the end of that job's log, labels it `factory` and starts the
+# factory on it, as if a person had. Twice a day it looks at the newest run too, in case one was missed. "Run workflow"
+# on the Actions page does the same at once, for the newest run or for one named.
 #
 # Nobody clicks a label for these, so two things stand in for the click:
 # - Only a push to main starts the CI run it reads, and main changes only by a merged pull request.
 # - The issue is the factory's own: `lib.sh` lets in an issue only the factory's App opened, with its marker as the
-#   first line, and only `main-failed.sh` opens issues as the App.
+#   first line, and only `main-failed.sh` and `elsewhere.sh` open issues as the App.
 # What a model then reads is that issue: words from `main-failed.sh`, and the log of main's own code being checked.
 # A plain script, no model, and nothing from the run is ever put into a command: it travels in files and through jq.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   schedule:
     # 06:41 and 18:41 in London in winter, an hour later in summer. Not on the hour, when GitHub is busiest.
     - cron: '41 6,18 * * *'
@@ -32,7 +37,8 @@ env:
 jobs:
   look:
     name: Look at main
-    if: ${{ !github.event.repository.fork }}
+    # A fork's pull request can come from a branch called main, so the event counts too.
+    if: ${{ !github.event.repository.fork && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -62,5 +68,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           DISPATCH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run }}
+          RUN: ${{ github.event.workflow_run.id || inputs.run }}
         run: bash .github/factory/main-failed.sh

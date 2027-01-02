@@ -114,12 +114,13 @@ last_click() {
   done <<<"$clicks"
 }
 
-# Whether the factory opened an issue itself, for a CI run that failed on main. `main-failed.sh` opens those, and
-# nothing else opens an issue as the factory. A pull request is never one.
+# Whether the factory opened an issue itself. Two scripts do, and nothing else opens an issue as the factory:
+# `main-failed.sh`, for CI on main, and `elsewhere.sh`, for a repair the reviewer wants on its own. A pull request is
+# never one.
 own_issue() {
   need_bot
   gh api "repos/$REPO/issues/$1" | jq -e --arg bot "$BOT" '(.pull_request | not) and .user.login == $bot
-    and ((.body // "") | startswith("<!-- factory:main "))' >/dev/null
+    and ((.body // "") | startswith("<!-- factory:main ") or startswith("<!-- factory:elsewhere "))' >/dev/null
 }
 
 # Whether someone who may run the factory put the `factory` label on an issue, or the factory opened it itself.
@@ -275,8 +276,10 @@ checks_state() {
 # job_log <job's number>: the whole log of one of CI's jobs. Newer versions of `gh` refuse to print Playwright's
 # colours unless told to, and older ones don't know the flag, so it is tried both ways.
 job_log() {
-  gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null ||
-    gh api "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null
+  {
+    gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null ||
+      gh api "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null
+  } | sed '/##\[group\]Run .*--update-snapshots/,$d'
 }
 
 # The reviewer's verdict on a commit: `success`, `failure` or `none`. Only the factory's own status counts.

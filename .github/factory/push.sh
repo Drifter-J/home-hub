@@ -49,7 +49,7 @@ old=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$branch" | cut -f
 push_branch "$sha" "$branch" "$old"
 
 # The line that names the issue goes first: the pictures' section has to stay last. It doesn't close a person's issue:
-# `live.sh` does, once the change is live and they can try it. The factory's own issue, for a failed CI run, closes on
+# `live.sh` does, once the change is live and they can try it. The factory's own issue closes on
 # merging: nobody is waiting to try it, and while it is open `main-failed.sh` opens no other for the same job.
 body=$(mktemp)
 if own_issue "$ISSUE"; then

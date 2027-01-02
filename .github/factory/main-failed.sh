@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Twice a day: looks at the newest CI run on main that has finished. If a job that checks the code failed, it opens
-# an issue with the end of that job's log and starts the factory on it. Runs no model.
+# Looks at a CI run on main that has finished. If a job that checks the code failed, or a picture only matched on its
+# second try, it opens an issue with the end of that job's log and starts the factory on it. Runs no model.
 # Needs GH_TOKEN (the factory's, which opens the issue and reads the run) and DISPATCH_TOKEN (this run's, to start
 # the other workflow). RUN names a run to look at in place of the newest.
 . "$(dirname "$0")/lib.sh"
@@ -44,14 +44,22 @@ id=$(jq -r .id <<<"$run")
 sha=$(jq -r .head_sha <<<"$run")
 url=$(jq -r .html_url <<<"$run")
 [[ $id =~ ^[0-9]+$ && $sha =~ ^[0-9a-f]{40}$ ]] || die "GitHub's answer about the run makes no sense."
-if [ "$(jq -r .conclusion <<<"$run")" != failure ]; then
-  say "Nothing to do: [CI's newest run on main]($url) didn't fail."
-  exit 0
-fi
 
 # The jobs of its last try that failed, as `<job's number> <name>`.
-failed=$(gh api --paginate "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" |
-  jq -rs '.[].jobs[] | select(.conclusion == "failure") | "\(.id) \(.name)"')
+jobs=$(gh api --paginate "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" | jq -s '[.[].jobs[]]')
+failed=$(jq -r '.[] | select(.conclusion == "failure") | "\(.id) \(.name)"' <<<"$jobs")
+# Looks tries a picture again when it differs, and passes if the second try matches. That picture is drawn in more than
+# one way, and would fail a run by chance one day. Playwright counts these as "flaky" at the end of its log.
+varies=no
+looks=$(jq -r '.[] | select(.name == "Looks" and .conclusion == "success") | .id' <<<"$jobs")
+if [ -n "$looks" ] && [ "$(job_log "$looks" | sed $'s/\x1b\\[[0-9;]*m//g' | grep -cE ' [0-9]+ flaky *$')" -gt 0 ]; then
+  varies=yes
+  failed="$failed${failed:+$'\n'}$looks Looks"
+fi
+if [ -z "$failed" ]; then
+  say "Nothing to do: no check failed in [the run]($url)."
+  exit 0
+fi
 ours=
 while read -r job name; do
   if [ -n "$job" ] && again "$name" >/dev/null; then
@@ -61,15 +69,21 @@ while read -r job name; do
   fi
 done <<<"$failed"
 
-# A job that an open issue of the factory's already names is being seen to.
-seen=$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" | jq -rs --arg bot "$BOT" '
+# A job that an open issue of the factory's already names is being seen to. So is one that an issue for this same run
+# names, closed or not: its fix has merged and CI hasn't finished with it yet, or a person closed it.
+started=$(jq -r .created_at <<<"$run")
+seen=$({
+  gh api --paginate "repos/$REPO/issues?state=open&per_page=100"
+  gh api --paginate "repos/$REPO/issues?state=closed&since=$started&per_page=100"
+} | jq -rs --arg bot "$BOT" --arg run "($url)" '
   .[][] | select(.pull_request | not) | select(.user.login == $bot)
+  | select(.state == "open" or ((.body // "") | contains($run)))
   | (.body // "") | capture("^<!-- factory:main (?<jobs>[A-Za-z,]+) -->").jobs | split(",")[]')
 new=
 while read -r job name; do
   [ -n "$job" ] || continue
   if grep -qxF "$name" <<<"$seen"; then
-    say "\`$name\` failed in [the run]($url), and an open issue already has it."
+    say "\`$name\` failed in [the run]($url), and an issue already has it."
   else
     new="$new$job $name"$'\n'
   fi
@@ -81,11 +95,15 @@ fi
 
 names=$(awk 'NF { print $2 }' <<<"$new" | paste -sd, -)
 count=$(grep -c . <<<"$new")
+title="CI failed on main: ${names//,/, }"
+if [ "$names" = Looks ] && [ "$varies" = yes ]; then
+  title='A picture varies from run to run on main'
+fi
 body=$(mktemp)
 {
   # `lib.sh` and `issue-text.sh` know the factory's own issue by this line, and the next look reads the names in it.
   echo "<!-- factory:main $names -->"
-  echo "CI failed on \`main\` at \`${sha:0:7}\`, in ${names//,/, }: [the run]($url)."
+  echo "CI on \`main\` at \`${sha:0:7}\` found something wrong in ${names//,/, }: [the run]($url)."
   echo
   echo 'Find out why, and put it right:'
   echo
@@ -100,7 +118,14 @@ body=$(mktemp)
     echo
     echo "## $name"
     echo
-    echo "To run it again: $(again "$name")."
+    if [ "$name" = Looks ] && [ "$varies" = yes ]; then
+      # shellcheck disable=SC2016  # the backticks are Markdown's
+      printf '%s\n' 'It passed, but only on a second try: the log lists each story whose first picture differed as "flaky". Nothing waits for this, and no accepted picture is wrong.' '' \
+        'Find out why the story is drawn in more than one way, and make it draw the same way every time. Allowing more pixels or more tries is not a fix.' '' \
+        'To run it again: `CI=true npm run test:looks -- --retries=0 --repeat-each=10`. It may take more than one go to see it differ.'
+    else
+      echo "To run it again: $(again "$name")."
+    fi
     echo
     echo 'The end of its log:'
     echo
@@ -114,7 +139,7 @@ body=$(mktemp)
   done <<<"$new"
 } >"$body"
 
-issue=$(gh api --method POST "repos/$REPO/issues" -f title="CI failed on main: ${names//,/, }" -F body=@"$body" \
+issue=$(gh api --method POST "repos/$REPO/issues" -f title="$title" -F body=@"$body" \
   -f 'labels[]=factory' -f 'labels[]=bug' --jq .number)
 number "$issue"
 # GitHub starts nothing for a label the factory puts on itself, so the start is asked for here. If this is lost,

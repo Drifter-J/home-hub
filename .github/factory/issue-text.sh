@@ -2,7 +2,7 @@
 # Writes what the owner and the people the owner gave access to wrote about an issue to a file for a model to
 # read. Nobody else's words go in: the repository is public, so anyone can open an issue or comment on one.
 # GitHub says who is who: `author_association` is OWNER or COLLABORATOR only for those two.
-# The one other issue whose text goes in is the factory's own, for a CI run that failed on main.
+# The only other issues whose text goes in are the factory's own: for CI on main, or for a repair the reviewer wants on its own.
 # Usage: bash issue-text.sh <issue> <file to write> [pull request]
 . "$(dirname "$0")/lib.sh"
 issue=$1
@@ -40,7 +40,9 @@ reviews() {
     if .user.login == $owner or .author_association == "COLLABORATOR" then
       "## Title\n\n\(.title)\n\n## Text\n\n\(if (.body // "") == "" then "None: the title is the whole request." else .body end)\n"
     elif (.pull_request | not) and .user.login == $bot and ((.body // "") | startswith("<!-- factory:main ")) then
-      "The factory opened this issue itself, for a CI run that failed on main. `main-failed.sh` wrote it, with the end of each failed job\u0027s log.\n\n## Title\n\n\(.title)\n\n## Text\n\n\(.body)\n"
+      "The factory opened this issue itself, for what CI found on main. `main-failed.sh` wrote it, with the end of each job\u0027s log.\n\n## Title\n\n\(.title)\n\n## Text\n\n\(.body)\n"
+    elif (.pull_request | not) and .user.login == $bot and ((.body // "") | startswith("<!-- factory:elsewhere ")) then
+      "The factory opened this issue itself, for a repair its reviewer wants in a pull request of its own. The reviewer wrote it.\n\n## Title\n\n\(.title)\n\n## Text\n\n\(.body)\n"
     else "Somebody without access to the repository opened this issue, so its title and text are left out. Only the comments below count.\n" end'
   echo "## Their comments on the issue"
   echo
