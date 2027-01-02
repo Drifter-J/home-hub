@@ -151,9 +151,9 @@ jobs:
           path: test-results-fuzz
           retention-days: 14
 
-  # A picture of every Storybook story, compared with the last accepted one. Any difference fails, and so does a
-  # story with no picture. Nothing here changes the accepted pictures: `npm run accept:looks` fetches the new ones
-  # for a person to look at and commit.
+  # A picture of every Storybook story, compared with the last accepted one. More than ten pixels' difference in one
+  # fails, and so does a story with no picture. Nothing here changes the accepted pictures: `npm run accept:looks`
+  # fetches the new ones for a person to look at and commit.
   looks:
     name: Looks
     runs-on: ubuntu-24.04
