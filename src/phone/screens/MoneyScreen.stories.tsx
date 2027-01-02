@@ -33,7 +33,7 @@ const openGroups: Play = async ({ canvas, canvasElement, userEvent }) => {
 }
 
 /** Home's costs over two months: paid by each, split each way, and one payment back. You owe, so the balance is in
- *  the other person's colour. */
+ *  your colour. */
 export const Home: Story = {}
 
 export const OtherPerson: Story = { globals: { person: '1' } }
@@ -97,7 +97,8 @@ export const ShareMoreThanTheCost: Story = { play: addWithShare('31') }
 /** The share can't be read as an amount, so the form asks for one. */
 export const ShareNotAnAmount: Story = { play: addWithShare('4.125') }
 
-/** A tap on an expense says who paid, how it was split and who added it. */
+/** A tap on an expense says who paid, how it was split and who added it. What the other person owes you is
+ *  in their colour. */
 export const ExpenseDetails: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: /^Window cleaner/ }))
@@ -105,7 +106,7 @@ export const ExpenseDetails: Story = {
   },
 }
 
-/** One the other person paid for, so what you owe is in their colour. */
+/** One the other person paid for, so what you owe is in your colour. */
 export const ExpenseYouOwe: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: /^Electricity/ }))

@@ -23,6 +23,8 @@
   --color-shared: var(--shared);
   --color-delay: var(--delay);
   --color-stop: var(--stop);
+  --color-line-central: var(--line-central);
+  --color-line-mildmay: var(--line-mildmay);
   --color-failed: var(--failed);
   --color-festive: var(--festive);
   --font-heading: var(--font-sans);
@@ -111,6 +113,9 @@
   /* trains only */
   --delay: #ffca80;
   --stop: #ff5555;
+  /* which line a train is on, in the line's own colour: the Central's red and the Mildmay's blue */
+  --line-central: #dc241f;
+  --line-mildmay: #0077ad;
   /* the mark on a toast for something that didn't happen, and nothing else */
   --failed: var(--stop);
   /* themes only */
