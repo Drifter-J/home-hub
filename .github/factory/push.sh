@@ -48,18 +48,22 @@ fi
 old=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$branch" | cut -f 1)
 push_branch "$sha" "$branch" "$old"
 
-# The line that closes the issue goes first when the builder left it out: the pictures' section has to stay last.
+# The line that names the issue goes first: the pictures' section has to stay last. It doesn't close a person's issue:
+# `live.sh` does, once the change is live and they can try it. The factory's own issue, for a failed CI run, closes on
+# merging: nobody is waiting to try it, and while it is open `main-failed.sh` opens no other for the same job.
 body=$(mktemp)
-if ! grep -qsiE "^Closes #$ISSUE([^0-9]|$)" "$INBOX/pr-body.md"; then
+if own_issue "$ISSUE"; then
   printf 'Closes #%s\n\n' "$ISSUE" >"$body"
+else
+  printf 'For #%s\n\n' "$ISSUE" >"$body"
 fi
 # What triage assumed goes above the builder's words, so that it is the first thing a person reads.
 assumptions=$(triage_said "$ISSUE" | sed '1,/^<!-- factory:assumptions -->/d' | head -c 10000)
 if [ -n "$assumptions" ]; then
-  printf '%s\n\n## The change\n\n' "$assumptions" >>"$body"
+  printf '%s\n\n## The change\n\n' "$assumptions" | without_closing >>"$body"
 fi
 if [ -s "$INBOX/pr-body.md" ]; then
-  head -c 30000 "$INBOX/pr-body.md" >>"$body"
+  head -c 30000 "$INBOX/pr-body.md" | without_closing >>"$body"
 fi
 if [ -z "$pr" ]; then
   pr=$(gh api --method POST "repos/$REPO/pulls" -f title="$title" -f head="$branch" -f base=main -F body=@"$body" -F draft=true --jq .number)

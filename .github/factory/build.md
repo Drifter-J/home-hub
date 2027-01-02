@@ -31,7 +31,7 @@ Write these in the folder named at the end. Nothing else you say is read.
 **`pr-body.md`**: the pull request's description.
 - What changed and why, in a few lines, then how it was tested.
 - Anything you assumed that triage didn't. A script puts triage's own assumptions above your words, so leave those out.
-- A line that says `Closes #<issue number>`.
+- No line that names or closes the issue: a script adds it. The issue stays open until the change is live, so never write `Closes #`, `Fixes #` or the like here or in the commit message.
 - If `.claude/rules/before-after.md` is there, read it. When the change touches a file it lists under "When", end with a `## Before and after` section holding one line. If a story's picture will change, the line is "CI draws the pictures, and they are added here once it has." A script then puts the pictures in. If none will, give the reason, as the rule's "No picture changed" part says.
 
 **`stopped.md`**, in place of the other two: only when you can't finish. That is when the work can't be done without something under "Never", or when the checks still fail after a real try, or when a failure on `main` can't be made to happen here and its log doesn't show the cause. Say why in a few lines, for the owner. Leave the working folder as it is.

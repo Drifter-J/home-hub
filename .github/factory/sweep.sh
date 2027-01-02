@@ -25,6 +25,11 @@ for issue in $issues; do
   fi
   pr_json=$(pull_request "$branch")
   if [ -z "$pr_json" ]; then
+    merged=$(waiting_to_publish "$issue")
+    if [ -n "$merged" ]; then
+      say "#$issue: merged, and closes once it is published."
+      continue
+    fi
     # Its gate would refuse this one every hour.
     if ! let_in "$issue"; then
       say "#$issue: nobody with write access put \`factory\` on it."
