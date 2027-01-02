@@ -33,12 +33,50 @@ export const doneToday = (todo: Todo, startOfToday: number) => todo.doneAt !== u
 
 export const isOpen = (todo: Todo) => todo.doneAt === undefined
 
-/** Open first, by date with undated last; then what was finished today. */
+/**
+ * Oldest first, so the newest is at the bottom. Two added at the same moment go by id, so that both phones and
+ * the wall agree, whatever order each has them saved in.
+ */
+const byTimeAdded = (a: Todo, b: Todo) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)
+
+/** What is open, in the list's order; then what was finished today. */
 export function forList(todos: Todo[], list: TodoList, startOfToday: number): Todo[] {
-  const rank = (todo: Todo) => (isOpen(todo) ? 0 : 1)
-  return todos
-    .filter((todo) => todo.list === list && (isOpen(todo) || doneToday(todo, startOfToday)))
-    .sort((a, b) => rank(a) - rank(b) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.createdAt - b.createdAt)
+  const mine = todos.filter((todo) => todo.list === list).toSorted(byTimeAdded)
+  return [...mine.filter(isOpen), ...mine.filter((todo) => doneToday(todo, startOfToday))]
+}
+
+/** How long before the first to-do one is put when it is moved above it. Any length would do: see `moveTodo`. */
+const BEFORE_FIRST_MS = 60_000
+
+/**
+ * Moves an open to-do to a place on its own list, counted from 0 among the open ones.
+ *
+ * A list is in the order its to-dos were added, so a moved one is given a time halfway between its new neighbours.
+ * Times are whole milliseconds. When there is none free between the two, the ones below are moved on by as little
+ * as makes room. Every other to-do is handed back as it was, so that only what changed is sent.
+ */
+export function moveTodo(todos: Todo[], id: string, place: number, now: number): Todo[] {
+  const moved = todos.find((todo) => todo.id === id)
+  if (!moved || !isOpen(moved)) return todos
+  const list = todos.filter((todo) => todo.list === moved.list && isOpen(todo)).toSorted(byTimeAdded)
+  const others = list.filter((todo) => todo !== moved)
+  const to = Math.min(Math.max(place, 0), others.length)
+  if (to === list.indexOf(moved)) return todos
+
+  const below = others[to]?.createdAt ?? now
+  const above = others[to - 1]?.createdAt ?? below - BEFORE_FIRST_MS
+  const halfway = Math.floor((above + below) / 2)
+  const times = new Map<string, number>()
+  let free = 0
+  for (const todo of others.toSpliced(to, 0, moved)) {
+    const time = Math.max(free, todo === moved ? halfway : todo.createdAt)
+    times.set(todo.id, time)
+    free = time + 1
+  }
+  return todos.map((todo) => {
+    const createdAt = times.get(todo.id) ?? todo.createdAt
+    return createdAt === todo.createdAt ? todo : { ...todo, createdAt }
+  })
 }
 
 /** How many open to-dos on a list are past their day. One due today isn't late yet. */

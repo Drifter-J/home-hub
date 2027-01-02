@@ -105,6 +105,8 @@ export interface Model {
   group?: { id: string }
   /** Everything Undo would take back, while its message may still be on screen. */
   undo?: Undo[]
+  /** A list's open to-dos in the order one was just moved into, by id, until the times the phone gave them are read. */
+  moved?: string[]
 }
 
 export const newModel = (me: Person): Model => ({
@@ -202,6 +204,15 @@ export function learn(model: Model, saved: Saved) {
     }
   }
   if (entered && event) event.id = entered.id
+  /* Only times that put the list in the order it was dragged into. Any others are left for the comparison to catch. */
+  const times = (model.moved ?? []).map((id) => saved.todos.find((todo) => todo.id === id)?.createdAt ?? NaN)
+  if (times.every((time, i) => time > (times[i - 1] ?? -1)))
+    for (const [i, id] of (model.moved ?? []).entries()) {
+      const todo = model.saved.todos.find((one) => one.id === id)
+      /* A new object, as Undo keeps hold of the old one. */
+      if (todo) swap(model, 'todos', todo, { ...todo, createdAt: times[i] ?? NaN })
+    }
+  model.moved = undefined
   for (const todo of model.saved.todos) {
     const doneAt = saved.todos.find((item) => item.id === todo.id)?.doneAt
     if (todo.doneAt === NEW_TIME && sensibleTime(doneAt)) todo.doneAt = doneAt
@@ -347,6 +358,11 @@ export function tabName(model: Model, tab: Tab): string {
     .filter((todo) => todo.list === model.me && isOpen(todo) && todo.due !== undefined && todo.due < TODAY).length
   return tab === 'To-dos' && late > 0 ? `To-dos, ${late} late` : tab
 }
+/** What is open on a list, in the order the phone shows it: the newest at the bottom. */
+export const openOn = (todos: Todo[], list: TodoList) =>
+  todos
+    .filter((todo) => todo.list === list && isOpen(todo))
+    .toSorted((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
 /** Open to-dos that are due today or late, which Home lists. */
 export const dueNow = (todos: Todo[]) =>
   todos.filter((todo) => isOpen(todo) && todo.due !== undefined && todo.due <= TODAY)

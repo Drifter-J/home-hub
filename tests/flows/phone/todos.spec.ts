@@ -1,6 +1,8 @@
 import {
+  dragTo,
   expect,
   expectFitsPhone,
+  holdGrip,
   isoToday,
   openPhone,
   openPhoneWith,
@@ -37,8 +39,8 @@ test('keep to-dos and a shopping list', { tag: '@tutorial' }, async ({ page, ste
       await pickDate(sheet.getByRole('button', { name: /^Due, / }), isoToday())
       await todo.press('Enter')
 
-      /* The one with a date comes first. */
-      await expect(list('Jay').getByRole('listitem')).toHaveText(['Clean the bathroomToday', 'Fix shelf'])
+      /* The newest goes to the bottom, even when it has a date and the one above it has none. */
+      await expect(list('Jay').getByRole('listitem')).toHaveText(['Fix shelf', 'Clean the bathroomToday'])
       await expect(summary('2 to do · 1 due today')).toBeVisible()
     },
   )
@@ -117,15 +119,24 @@ const THURSDAY = new Date('2027-01-14T10:20:00Z')
 
 test('tick off what is due', async ({ page, step }) => {
   await page.clock.install({ time: THURSDAY })
-  const todo = (title: string, due: string) => ({ id: title, list: 'jay', title, due, createdAt: 1 })
-  const todos = [todo('Fix shelf', '2027-01-14'), todo('Post the parcel', '2027-01-13'), todo('Paint', '2027-01-20')]
+  const todo = (title: string, due: string, createdAt: number) => ({ id: title, list: 'jay', title, due, createdAt })
+  /* Not saved in the order they were added, which the list puts right. */
+  const todos = [
+    todo('Paint', '2027-01-20', 3),
+    todo('Fix shelf', '2027-01-14', 1),
+    todo('Post the parcel', '2027-01-13', 2),
+  ]
   await openPhoneWith(page, { todos }, '/#/todos')
   const list = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('listitem')
 
-  await step('Late first', 'Each list starts with what is late, then what is due soonest.', async () => {
-    await expect(page.getByText('3 to do · 2 due today', { exact: true })).toBeVisible()
-    await expect(list('Jay')).toHaveText(['Post the parcel1 day late', 'Fix shelfToday', 'PaintWed 20 Jan'])
-  })
+  await step(
+    'What is due',
+    'Each list is in the order you added things. A label says what is late or due.',
+    async () => {
+      await expect(page.getByText('3 to do · 2 due today', { exact: true })).toBeVisible()
+      await expect(list('Jay')).toHaveText(['Fix shelfToday', 'Post the parcel1 day late', 'PaintWed 20 Jan'])
+    },
+  )
 
   await step('Tick them off', 'The message with Undo goes away by itself.', async () => {
     await page.getByRole('button', { name: 'Tick off Post the parcel' }).click()
@@ -165,7 +176,7 @@ test('tick off what is due', async ({ page, step }) => {
       await page.getByRole('button', { name: 'Undo' }).click()
       /* Taking the tick back leaves the sheet, and what was typed in it, alone. */
       await sheet.getByRole('button', { name: 'Add to-do' }).click()
-      await expect(list('Jay')).toHaveText(['Fix shelfToday', 'Water the plantsTomorrow', 'PaintWed 20 Jan'])
+      await expect(list('Jay')).toHaveText(['Fix shelfToday', 'PaintWed 20 Jan', 'Water the plantsTomorrow'])
     },
   )
 
@@ -478,7 +489,7 @@ test('a to-do that is in the calendar', async ({ page, step }) => {
     await page.getByRole('button', { name: /^Keys/ }).click()
     await lists.getByRole('button', { name: 'Jay' }).click()
     await save.click()
-    await expect(list('Jay')).toHaveText(['AllotmentToday, 10:04', 'Keys'])
+    await expect(list('Jay')).toHaveText(['Keys', 'AllotmentToday, 10:04'])
   })
 
   await step(
@@ -497,5 +508,105 @@ test('a to-do that is in the calendar', async ({ page, step }) => {
   await step('The events stay', 'Nothing done to a to-do takes its event away.', async () => {
     await tab('Calendar').click()
     await expect(page.getByText('Thursday 14 January · 3 plans')).toBeVisible()
+  })
+})
+
+test('put a list in your own order', { tag: '@tutorial' }, async ({ page, step }) => {
+  const item = (title: string, createdAt: number) => ({ id: title, list: 'shopping', title, createdAt })
+  const todos = [
+    ...['Oat milk', 'Eggs', 'Rice', 'Lemons'].map((title, i) => item(title, i + 1)),
+    { id: 'shelf', list: 'jay', title: 'Fix shelf', createdAt: 1 },
+  ]
+  await openPhoneWith(page, { todos }, '/#/todos')
+  const rows = page.getByRole('region', { name: 'Groceries', exact: true }).getByRole('listitem')
+  const row = (title: string) => rows.filter({ hasText: title })
+  const grip = (title: string) => page.getByRole('button', { name: new RegExp(`^Move ${title}, `) })
+
+  await step('Drag it', 'Hold the dots at the end of a row and drag it up or down its list.', async () => {
+    await expect(rows).toHaveText(['Oat milk', 'Eggs', 'Rice', 'Lemons'])
+    await dragTo(row('Lemons'), row('Eggs'))
+    await expect(rows).toHaveText(['Oat milk', 'Lemons', 'Eggs', 'Rice'])
+    await dragTo(row('Oat milk'), row('Rice'))
+    await expect(rows).toHaveText(['Lemons', 'Eggs', 'Rice', 'Oat milk'])
+    await expectFitsPhone(page)
+  })
+
+  await step('It stays there', 'The new order is kept. What you add next still goes to the bottom.', async () => {
+    await page.reload()
+    await expect(rows).toHaveText(['Lemons', 'Eggs', 'Rice', 'Oat milk'])
+    await page.getByRole('button', { name: 'Add to a list' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Add' })
+    await sheet.getByRole('button', { name: 'Groceries' }).click()
+    await write(sheet.getByLabel('Item', { exact: true }), 'Bread')
+    await sheet.getByRole('button', { name: 'Add item' }).click()
+    await sheet.getByRole('button', { name: 'Close' }).click()
+    await expect(rows).toHaveText(['Lemons', 'Eggs', 'Rice', 'Oat milk', 'Bread'])
+  })
+
+  await step('With a keyboard', 'The up and down arrow keys move it one place at a time.', async () => {
+    await grip('Bread').press('ArrowUp')
+    await page.keyboard.press('ArrowUp')
+    await expect(rows).toHaveText(['Lemons', 'Eggs', 'Bread', 'Rice', 'Oat milk'])
+    await expect(page.getByRole('button', { name: 'Move Bread, 3 of 5' })).toBeFocused()
+    /* Any other key does what it always does, and the first can't go higher. */
+    await page.keyboard.press('Tab')
+    await grip('Lemons').press('ArrowUp')
+    await grip('Rice').press('ArrowDown')
+    await expect(rows).toHaveText(['Lemons', 'Eggs', 'Bread', 'Oat milk', 'Rice'])
+  })
+
+  await step('Nothing to put in order', 'A list with one thing on it has no dots.', async () => {
+    await expect(page.getByText('Fix shelf')).toBeVisible()
+    await expect(grip('Fix shelf')).toHaveCount(0)
+  })
+})
+
+test('drag a to-do further than the screen', async ({ page, step }) => {
+  const names = Array.from({ length: 24 }, (_, i) => `Chore ${String.fromCharCode(65 + i)}`)
+  const todos = names.map((title, i) => ({ id: title, list: 'shopping', title, createdAt: i + 1 }))
+  await openPhoneWith(page, { todos }, '/#/todos')
+  const rows = page.getByRole('region', { name: 'Groceries', exact: true }).getByRole('listitem')
+  const [first = '', ...rest] = names
+
+  await step('Down', 'Hold it near the bottom of the screen and the list scrolls under it.', async () => {
+    await expect(rows.last()).not.toBeInViewport()
+    const { at, finger } = await holdGrip(rows.first())
+    await finger.moveTo({ ...at, y: 800 })
+    await expect(rows.last()).toBeInViewport({ ratio: 1 })
+    /* It stops at the end of its own list, so the next list is not scrolled through. */
+    await expect(page.getByRole('region', { name: 'Jay', exact: true })).not.toBeInViewport()
+    await finger.lift()
+    await expect(rows).toHaveText([...rest, first])
+  })
+
+  await step('Back up', 'It scrolls the other way near the top.', async () => {
+    /* As far as the next list, so that the last row is clear of the tab bar. */
+    await page.getByRole('region', { name: 'Mel', exact: true }).scrollIntoViewIfNeeded()
+    const { at, finger } = await holdGrip(rows.last())
+    await finger.moveTo({ ...at, y: 40 })
+    await expect(rows.first()).toBeInViewport({ ratio: 1 })
+    await finger.lift()
+    await expect(rows).toHaveText(names)
+  })
+
+  await step('Only held', 'Press one near an edge without moving it, and everything stays where it is.', async () => {
+    const scrolled = () => page.evaluate(() => window.scrollY)
+    /* From the top of the screen to the top of the row: under its top edge, then just above the tab bar. */
+    for (const top of [20, 710]) {
+      const row = rows.nth(15)
+      await row.evaluate((element, y) => window.scrollBy(0, element.getBoundingClientRect().top - y), top)
+      const before = await scrolled()
+      expect(before).toBeGreaterThan(0)
+      const { finger } = await holdGrip(row)
+      await expect(row).toHaveAttribute('data-drag', 'held')
+      /* Long enough to scroll past several rows. */
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 20; frame += 1) await new Promise(requestAnimationFrame)
+      })
+      expect(await scrolled()).toBe(before)
+      await finger.lift()
+      await expect(row).not.toHaveAttribute('data-drag')
+      await expect(rows).toHaveText(names)
+    }
   })
 })

@@ -11,6 +11,7 @@ export interface Todo {
   title: string
   due?: IsoDate
   doneAt?: number
+  /** When it was added, which is also its place on its list. Moving it changes this: see `moveTodo` in `todos.ts`. */
   createdAt: number
 }
 

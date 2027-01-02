@@ -1,5 +1,5 @@
 import { newId, updateHub } from '@/shared/data/store'
-import { caughtUp } from '@/shared/data/todos'
+import { caughtUp, moveTodo } from '@/shared/data/todos'
 import type { Group, HubData, MoneyEntry, Plan, Settings, Todo } from '@/shared/data/types'
 import { undoChange } from '@/shared/data/undo'
 
@@ -76,6 +76,9 @@ export const tickTodo = (id: string, ticked: boolean, say: Say, done?: string) =
     say,
     done,
   )
+/** Moves an open to-do to a place on its own list, counted from 0. No message: it can be seen, and moved back. */
+export const reorderTodo = (id: string, place: number, say: Say) =>
+  change((d) => ({ ...d, todos: moveTodo(d.todos, id, place, Date.now()) }), say)
 
 type NewEntry = MoneyEntry extends infer E ? (E extends MoneyEntry ? Omit<E, 'id' | 'createdAt'> : never) : never
 /** Adds an entry, or changes the one that has this `id`. */
