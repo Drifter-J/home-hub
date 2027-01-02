@@ -134,6 +134,52 @@ people_say() {
   echo "$said"
 }
 
+# unheard <issue> <pull request>: whether the owner, or a person given access, wrote something the builder hasn't
+# answered yet: a comment on either, or a review that doesn't approve. The builder is given all of it each time it starts,
+# so what counts is when its last go that ended in a push began. A go that failed has answered nothing.
+# `issue-text.sh` picks people the same way. If the two differed, the builder could be sent back for words it never gets.
+unheard() {
+  need_bot
+  local on_issue on_pr reviews answer lost="GitHub didn't say what people wrote."
+  on_issue=$(gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" | jq -s 'add // []') || die "$lost"
+  on_pr=$(gh api --paginate "repos/$REPO/issues/$2/comments?per_page=100" | jq -s 'add // []') || die "$lost"
+  reviews=$(gh api --paginate "repos/$REPO/pulls/$2/reviews?per_page=100" | jq -s 'add // []') || die "$lost"
+  # An error is never taken for silence: that could merge over what somebody said.
+  answer=$(jq -n --arg owner "$OWNER" --arg bot "$BOT" --slurpfile on_issue <(echo "$on_issue") \
+    --slurpfile on_pr <(echo "$on_pr") --slurpfile reviews <(echo "$reviews") '
+    def theirs: .user.type == "User" and (.user.login == $owner or .author_association == "COLLABORATOR");
+    def last_of($start): map(select(.user.login == $bot and (.body // "" | startswith($start))) | .created_at) | max // "";
+    ($on_pr[0] | last_of("Pushed ")) as $pushed
+    | ($on_pr[0] | map(select(.created_at <= $pushed)) | last_of("<!-- factory:fix -->")) as $go
+    | ([$go, ($on_issue[0] | last_of("<!-- factory:start -->"))] | max) as $build
+    | any($on_issue[0][]; theirs and .created_at > $build)
+      or any($on_pr[0][]; theirs and .created_at > $go)
+      or any($reviews[0][]; theirs and (.state == "COMMENTED" or .state == "CHANGES_REQUESTED") and .submitted_at > $go)') || die "$lost"
+  [ "$answer" = true ]
+}
+
+# still_asking <pull request>: each person GitHub won't merge it without, one to a line: whoever's last review asked for
+# changes, and whoever began a conversation on a line that isn't resolved. Only they can settle either.
+still_asking() {
+  local reviews threads who lost="GitHub didn't say who still asks for changes."
+  reviews=$(gh api --paginate "repos/$REPO/pulls/$1/reviews?per_page=100" | jq -rs '
+    [.[][] | select(.user != null and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))]
+    | group_by(.user.login) | map(max_by(.submitted_at)) | .[] | select(.state == "CHANGES_REQUESTED") | .user.login') || die "$lost"
+  # shellcheck disable=SC2016  # the dollars are GraphQL's
+  threads=$(gh api graphql --paginate -f owner="${REPO%/*}" -f name="${REPO#*/}" -F pr="$1" -f query='
+    query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+      repository(owner: $owner, name: $name) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { isResolved comments(first: 1) { nodes { author { login } } } }
+      } } }
+    }' | jq -r '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[0].author.login // empty') || die "$lost"
+  while read -r who; do
+    if [ -n "$who" ] && can_run "$who"; then
+      echo "$who"
+    fi
+  done < <(printf '%s\n' "$reviews" "$threads" | sort -u)
+}
+
 # triage_said <issue>: how triage read the issue and what it assumed, from the factory's own comment that started the
 # last build, or nothing.
 triage_said() {

@@ -28,6 +28,10 @@ has "$names" factory || leave "its issue no longer has the factory label."
 has "$names" needs-human && leave "it is waiting for the owner."
 [ "$(checks_state "$sha")" = pass ] || leave "CI hasn't passed on ${sha:0:7}."
 [ "$(review_state "$sha")" = success ] || leave "the review hasn't passed on ${sha:0:7}."
+if unheard "$issue" "$PR"; then
+  GH_TOKEN=$DISPATCH_TOKEN gh workflow run factory-pr.yml --repo "$REPO" -f issue="$issue"
+  leave "a person has commented since the builder last looked, so the builder is asked to answer that."
+fi
 
 if [ "$(jq -r .draft <<<"$pr_json")" = true ]; then
   gh pr ready "$PR" --repo "$REPO"
@@ -43,6 +47,19 @@ if has "$names" hold; then
     not_working "$issue"
     leave "its issue has the hold label, so it waits for a person to approve ${sha:0:7}."
   fi
+fi
+
+# The builder has answered them, but whether that is what they meant is theirs to say. Their approval starts this again.
+# The hourly sweep does when they only resolve a conversation.
+asking=$(still_asking "$PR")
+if [ -n "$asking" ]; then
+  while read -r who; do
+    if ! jq -e --arg who "$who" '[.requested_reviewers[].login] | index($who)' <<<"$pr_json" >/dev/null; then
+      gh api --method POST "repos/$REPO/pulls/$PR/requested_reviewers" -f "reviewers[]=$who" --silent
+    fi
+  done <<<"$asking"
+  not_working "$issue"
+  leave "a person's review still asks for changes or has an open conversation, so they are asked to look again."
 fi
 
 # The commit on main is named after the pull request, as when a person squashes one. `sha` makes GitHub refuse if

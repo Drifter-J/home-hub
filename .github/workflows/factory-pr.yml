@@ -4,13 +4,15 @@ run-name: Factory ${{ github.event.workflow_run.head_branch || github.event.pull
 # Takes a factory pull request from "CI has finished" to merged, or to the owner. Each run does one step and stops:
 # what it pushes starts CI, and CI finishing starts the next run.
 #
+#   a person commented         -> the builder has another go, five at most
 #   clashes with main          -> the builder has another go, five at most
 #   CI failed, only Looks      -> take CI's new pictures into the commit, unjudged
 #   CI failed, Looks and more  -> the same the first time, then as below
 #   CI failed, anything else   -> the builder has another go, five at most
 #   CI passed, not reviewed    -> a separate model reviews it, then the same as below
 #   reviewed, changes needed   -> the builder has another go, five at most
-#   reviewed, passed           -> merge it, or with `hold` on the issue, ask the owner
+#   reviewed, passed           -> merge it, or with `hold` on the issue, ask the owner. A person whose review still asks
+#                                 for changes is asked to look again first
 #
 # The first job works the step out from what GitHub says about the pull request now, never from the event alone.
 #
@@ -23,10 +25,11 @@ on:
   workflow_run:
     workflows: [CI, CI for guides]
     types: [completed]
-  # Someone with write access approved: what an issue with `hold` waits for.
+  # Someone with write access approved, which is what an issue with `hold` waits for, or asked for something.
   pull_request_review:
     types: [submitted]
-  # From the hourly sweep, and from `factory-start.yml` when a person lets a stopped one carry on.
+  # From the hourly sweep, from `factory-comment.yml` when a person comments, and from `factory-start.yml` when a
+  # person lets a stopped one carry on.
   workflow_dispatch:
     inputs:
       issue:
@@ -55,7 +58,7 @@ jobs:
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'factory/issue-')) ||
-      (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' &&
+      (github.event_name == 'pull_request_review' &&
       github.event.review.user.type == 'User' &&
       contains(fromJSON('["OWNER", "COLLABORATOR"]'), github.event.review.author_association) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -228,7 +231,7 @@ jobs:
           COST: ${{ needs.review.outputs.cost }}
         run: bash .github/factory/verdict.sh
 
-  # Another go by the builder, for a clash with main, a failed check or a review that asked for changes. The job that sent it here
+  # Another go by the builder, for a person's comment, a clash with main, a failed check or a review that asked for changes. The job that sent it here
   # has already counted the go, and stops at five.
   fix:
     name: Put it right

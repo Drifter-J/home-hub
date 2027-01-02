@@ -32,6 +32,12 @@ if [ -n "${EVENT_SHA:-}" ] && [ "$EVENT_SHA" != "$sha" ]; then
   next none "This run is about an older commit."
 fi
 
+# A person's words come before anything else, CI's answer included: the builder gets them, with whatever else is wrong.
+if unheard "$issue" "$pr"; then
+  start_round "$issue" "$pr" "a person commented on it" || next none "Out of goes."
+  next fix "A person commented."
+fi
+
 # Another pull request got to the same lines first. CI doesn't run on one that clashes, so this comes before its checks.
 if clashes "$pr"; then
   start_round "$issue" "$pr" "it clashes with what is on main now" || next none "Out of goes."
@@ -44,7 +50,8 @@ case $checks in
     # A sweep that finds nothing running and nothing finished has found a pull request that CI never looked at.
     if [ "$EVENT" = workflow_dispatch ]; then
       running=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
-      if [ "$running" -eq 0 ]; then
+      # CI can take a moment to start after a push, and a comment can start this run at any time.
+      if [ "$running" -eq 0 ] && jq -e '(.updated_at | fromdate) < (now - 900)' <<<"$pr_json" >/dev/null; then
         stop "$issue" "$pr" "CI hasn't finished its checks on ${sha:0:7}, and none of them is running."
         next none "CI never finished."
       fi

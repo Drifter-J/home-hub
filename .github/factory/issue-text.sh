@@ -16,6 +16,23 @@ owners() {
       "### Comment of \(.created_at)\n\n\(.body // "")\n"'
 }
 
+# What they wrote in GitHub's reviews of the pull request, which it keeps apart from the comments: each review's own
+# words, then its comments on lines, with the end of the code each one is about. A dismissed review no longer counts.
+reviews() {
+  local given lines
+  given=$(gh api --paginate "repos/$REPO/pulls/$1/reviews?per_page=100" | jq -s 'add // []')
+  lines=$(gh api --paginate "repos/$REPO/pulls/$1/comments?per_page=100" | jq -s 'add // []')
+  jq -rn --arg owner "$OWNER" --slurpfile given <(echo "$given") --slurpfile lines <(echo "$lines") '
+    def theirs: .user.login == $owner or .author_association == "COLLABORATOR";
+    $given[0][] | select(theirs and .state != "DISMISSED") | . as $review
+    | [$lines[0][] | select(theirs and .pull_request_review_id == $review.id)] as $on_lines
+    | select((.body // "") != "" or ($on_lines | length) > 0)
+    | "### Review of \(.submitted_at), of commit \((.commit_id // "")[0:7]): \(
+        {APPROVED: "approved", CHANGES_REQUESTED: "asked for changes"}[.state] // "commented")\n\n\(.body // "")\n",
+      ($on_lines[] | "#### On `\(.path)`\(if (.line // .original_line) then ", line \(.line // .original_line)" else "" end)\n\n\(
+        (.diff_hunk // "") | split("\n") | .[-4:] | map("> " + .) | join("\n"))\n\n\(.body // "")\n")'
+}
+
 {
   echo "# Issue $issue, in the owner's words"
   echo
@@ -33,5 +50,8 @@ owners() {
     echo "## Their comments on the pull request"
     echo
     owners "$pr"
+    echo "## Their reviews of the pull request"
+    echo
+    reviews "$pr"
   fi
 } >"$file"

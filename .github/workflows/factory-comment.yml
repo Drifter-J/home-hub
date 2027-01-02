@@ -1,0 +1,42 @@
+name: Factory comment
+
+# A person commented on a factory issue or its pull request: has `factory-pr.yml` look at it now, and not at the next
+# sweep. That workflow reads the comments for itself and decides, so nothing the person wrote is used here. Reviews
+# start it directly. No model, and only this run's own token, which can start a workflow and otherwise only read.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  look:
+    name: Look again
+    # Never in a fork. Only the owner and people the owner gave access: the repository is public. Never an app, so the
+    # factory's own comments start nothing.
+    if: >-
+      ${{ !github.event.repository.fork && github.event.issue.state == 'open' &&
+      github.event.comment.user.type == 'User' &&
+      contains(fromJSON('["OWNER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      ((github.event.issue.pull_request && github.event.issue.user.login == format('{0}[bot]', vars.FACTORY_APP_SLUG)) ||
+      (!github.event.issue.pull_request && contains(github.event.issue.labels.*.name, 'factory'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      # To start the other workflow.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - name: Start the next step
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: bash .github/factory/look-again.sh
