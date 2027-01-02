@@ -48,11 +48,10 @@ test('change or delete a plan', { tag: '@tutorial' }, async ({ page, step }) => 
   const sheet = page.getByRole('dialog', { name: 'Edit plan' })
   const time = page.getByRole('button', { name: /^Time, / })
 
-  await step('Move it', 'Tap a plan to open it. An end before the start can’t be saved.', async () => {
+  await step('Move it', 'Tap a plan to open it. Pick a new start and the end follows, an hour later.', async () => {
     await page.getByRole('button', { name: /^Dentist/ }).click()
     await pickTime(time, '15:00', 'Starts')
-    await expect(page.getByText('The end needs to be after the start.')).toBeVisible()
-    await expect(save).toBeDisabled()
+    await expect(time).toHaveAccessibleName('Time, 15:00 to 16:00')
     await pickTime(time, '15:45', 'Ends')
     await save.click()
     await expect(page.getByText('Plan saved')).toBeVisible()

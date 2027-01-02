@@ -7,11 +7,15 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 /** The lengths offered under "How long", in minutes. */
 export const LENGTHS = [30, 60, 90, 120]
 
-/** When in the day a plan is. The times are kept while it is all day, so switching that off gives them back. */
-export interface When {
-  allDay: boolean
+/** A start and an end. An end of 1440 is midnight at the end of the day, shown as 00:00. */
+export interface TimeRange {
   start: number
   end: number
+}
+
+/** When in the day a plan is. The times are kept while it is all day, so switching that off gives them back. */
+export interface When extends TimeRange {
+  allDay: boolean
 }
 
 /** When a plan is. Without one, or with one that has no times, it is all day, and offers 09:00 to 10:00. */
@@ -65,6 +69,13 @@ export function withMinute(time: number, minute: number, after?: number) {
   const changed = read(hourOf(time), minute, after)
   return comesAfter(changed, after) ? changed : time
 }
+
+/**
+ * `range` with another start, and the end an hour after it: midnight when that comes sooner, as a plan can't run past it.
+ * Picking the start it already has leaves the end alone.
+ */
+export const withStart = (range: TimeRange, start: number): TimeRange =>
+  start === range.start ? range : { start, end: Math.min(start + 60, DAY) }
 
 export const hourChoices = (time: number, after?: number): Choice[] =>
   HOURS.map((hour) => ({

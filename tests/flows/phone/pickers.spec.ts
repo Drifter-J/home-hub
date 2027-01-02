@@ -31,13 +31,14 @@ test('pick a time', { tag: '@tutorial' }, async ({ page, step }) => {
 
   await step(
     'Scroll or tap',
-    'Scroll a column and it settles on a time, or tap one. Minutes go in fives.',
+    'Scroll a column and it settles on a time, or tap one. Minutes go in fives. The end moves to an hour later.',
     async () => {
       await hours.hover()
       await page.mouse.wheel(0, 96)
       await expect(hours.getByRole('radio', { name: '12' })).toBeChecked()
       await minutes.getByRole('radio', { name: '10' }).click()
       await expect(starts).toHaveText('Starts12:10')
+      await expect(ends).toHaveText('Ends13:10')
       await expectFitsPhone(page)
     },
   )
@@ -50,7 +51,7 @@ test('pick a time', { tag: '@tutorial' }, async ({ page, step }) => {
       await expect(hours.getByRole('radio', { name: '11' })).toBeDisabled()
       /* Tapping one anyway changes nothing. */
       await hours.getByRole('radio', { name: '09' }).click({ force: true })
-      await expect(ends).toHaveText('Ends11:00')
+      await expect(ends).toHaveText('Ends13:10')
       await hours.getByRole('radio', { name: '13' }).click()
       await minutes.getByRole('radio', { name: '25' }).click()
       await expect(done).toHaveText('Done · 1 hr 15 min')
