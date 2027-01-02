@@ -11,13 +11,15 @@ test('Home shows what to wear and the next trains', { tag: '@tutorial' }, async 
     await expect(weather).toContainText('Dry, feels like 6° now')
   })
 
-  await step('Trains', 'The next eastbound trains from each station, and how each line is running.', async () => {
+  await step('Trains', 'The next eastbound trains from each station, its line, and how that is running.', async () => {
     const trains = page.getByRole('region', { name: 'Trains' })
     /* Soonest first, and without the trains going the other way. */
     const eastActon = trains.getByRole('group', { name: 'East Acton' })
+    await expect(eastActon.getByText('Central line')).toBeVisible()
     await expect(eastActon).toContainText('2, 9, 15 min')
     await expect(eastActon.getByText('Good service')).toBeVisible()
     const actonCentral = trains.getByRole('group', { name: 'Acton Central' })
+    await expect(actonCentral.getByText('Mildmay line')).toBeVisible()
     await expect(actonCentral).toContainText('4, 19 min')
     await expect(actonCentral.getByText('Minor delays')).toBeVisible()
   })

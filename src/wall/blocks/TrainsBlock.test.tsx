@@ -20,23 +20,23 @@ afterEach(cleanup)
 describe('a line with no trains', () => {
   it('gives the reason, and the next train from the other station', () =>
     expect(show({ mildmay: [stratford] }, { central: status('severe', 'Suspended', 'Signal failure.') })[0]).toBe(
-      'East Acton · Central✕ No serviceNo trains from East ActonSignal failure.Try Acton Central: Stratford in 4 min.',
+      'Central East Acton✕ No serviceNo trains from East ActonSignal failure.Try Acton Central: Stratford in 4 min.',
     ))
   it('gives the status when there is no reason, and suggests nothing when both are out', () =>
     expect(
       show({}, { central: status('severe', 'Suspended'), mildmay: status('severe', 'Suspended', 'A fallen tree.') }),
     ).toEqual([
-      'East Acton · Central✕ No serviceNo trains from East ActonSuspended',
-      'Acton Central · Mildmay✕ No serviceNo trains from Acton CentralA fallen tree.',
+      'Central East Acton✕ No serviceNo trains from East ActonSuspended',
+      'Mildmay Acton Central✕ No serviceNo trains from Acton CentralA fallen tree.',
     ]))
   it('doesn’t call the end of the day, or an unknown status, a fault', () =>
     expect(show({}, { central: status('ended', 'Service ended') })).toEqual([
-      'East Acton · CentralService endedNo more trains tonight',
-      'Acton Central · MildmayNo trains listed',
+      'Central East ActonService endedNo more trains tonight',
+      'Mildmay Acton CentralNo trains listed',
     ]))
 })
 
 it('warns about severe delays while trains still run', () =>
   expect(show({ central: [stratford] }, { central: status('severe', 'Severe delays') })[0]).toBe(
-    'East Acton · Central! Severe delays4 minStratford',
+    'Central East Acton! Severe delays4 minStratford',
   ))

@@ -1,4 +1,5 @@
 import type { TodoList } from '@/shared/data/types'
+import type { Station } from '@/shared/live/trains'
 import type { Owner, Person } from '@/shared/people'
 
 /** Whole class names, so Tailwind can find them. */
@@ -47,6 +48,15 @@ export const ownerSelected: Record<Owner, string> = {
   both: 'border-shared bg-shared/16 font-bold text-ink',
 }
 export const listOwner = (list: TodoList): Owner => (list === 'shopping' ? 'both' : list)
+
+/**
+ * A short piece of a train's line, as a map draws it: the Central is solid, and the Mildmay, like every Overground line,
+ * is two stripes with white between. The line's name is always in words near it.
+ */
+export const lineTag: Record<Station['id'], string> = {
+  central: 'bg-line-central',
+  mildmay: 'border-t-12 border-double border-line-mildmay bg-ink',
+}
 
 /** A level-2 field: the page colour inside a card or sheet, as high as a button. */
 export const inputClass = 'h-11 w-full rounded-lg border border-edge bg-page px-4 text-base text-ink focus-ring'

@@ -54,7 +54,7 @@ test('a wall with no quote to show has no card for one', async ({ page, context 
   await signInWall(context, null)
   await page.goto('/wall?on=always&rotate=0')
 
-  await expect(page.getByRole('region', { name: 'Trains' })).toContainText('East Acton · Central')
+  await expect(page.getByRole('region', { name: 'Trains' })).toContainText('Central East Acton')
   await expect(page.getByRole('region', { name: 'Quote' })).toHaveCount(0)
   await expect(page.locator('.wall')).not.toContainText('Quotes by API Ninjas')
   /* The calendar has the room the card would have taken. */

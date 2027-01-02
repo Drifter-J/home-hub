@@ -24,7 +24,7 @@ import { advise, pickSlots, sky, WEATHER_STALE_MS, type Sky } from '@/shared/liv
 import type { Person } from '@/shared/people'
 import { useNow } from '@/shared/useNow'
 import { AvatarLink, Badge, Card, CardStack, CardTitle, ScreenTitle, Skeleton } from '../parts'
-import { cardClass, ownerBg, ownerTentative } from '../styles'
+import { cardClass, lineTag, ownerBg, ownerTentative } from '../styles'
 import { homeSummary } from '../summary'
 import { TodoRow } from './TodosScreen'
 
@@ -180,7 +180,11 @@ export function HomeScreen({ me }: { me: Person }) {
                     aria-label={station.name}
                     className="grid justify-items-start gap-1"
                   >
-                    <p className="font-semibold">{station.name}</p>
+                    <p className="flex items-center gap-2 font-semibold">
+                      <span aria-hidden="true" className={cn('h-3 w-4 shrink-0', lineTag[station.id])} />
+                      {station.name}
+                    </p>
+                    <p className="text-label text-ink-quiet">{station.line} line</p>
                     {status && <Badge tone={statusTone[status.level]}>{status.text}</Badge>}
                     <p className="text-label text-ink-quiet">
                       {next.length
