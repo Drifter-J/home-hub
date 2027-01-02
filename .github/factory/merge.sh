@@ -69,7 +69,7 @@ for try in 1 2 3; do
   if refusal=$(gh api --method PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$sha" \
     -f commit_title="$title (#$PR)" --jq .message 2>&1); then
     not_working "$issue"
-    say "Merged #$PR. CI publishes it from main."
+    say "Merged #$PR. CI publishes it from main, and the issue closes once it is live."
     exit 0
   fi
   # Another pull request got to the same lines first. The next run sees that too, and gives it to the builder.

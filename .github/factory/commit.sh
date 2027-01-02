@@ -27,7 +27,8 @@ fi
 if git diff --cached -U0 | grep -qE '^\+(<<<<<<<|>>>>>>>) '; then
   die "The builder left a clash with main unsettled."
 fi
-git commit --quiet --file "$outbox/commit-message.txt"
+# This message ends up on main, where a closing word would close the issue before its change is live.
+without_closing <"$outbox/commit-message.txt" | git commit --quiet --file -
 git branch --force "$branch" HEAD
 git bundle create "$outbox/commit.bundle" "$base..$branch"
 say "Packed $(git log -1 --format='%h %s')"

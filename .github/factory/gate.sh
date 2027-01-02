@@ -41,5 +41,12 @@ if [ -n "$pr" ]; then
   exit 0
 fi
 
+# Its work is merged and CI hasn't published it yet. `live.sh` closes it then, so there is nothing to build.
+merged=$(waiting_to_publish "$ISSUE")
+if [ -n "$merged" ]; then
+  say "Nothing to do: #$ISSUE is merged, and closes once it is published."
+  exit 0
+fi
+
 working "$ISSUE"
 out go triage

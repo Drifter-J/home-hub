@@ -65,6 +65,28 @@ pull_request() {
       'map(select(.user.login == $bot and .head.repo.full_name == $repo and .head.ref == $branch))[0] // empty'
 }
 
+# waiting_to_publish <issue>: the factory's merged pull request that an open issue is waiting to see published, as
+# `<number> <commit on main> <when it merged>`, or nothing. Reopening the issue, or putting `factory` on it again, after
+# the merge asks for more work, so then it isn't waiting.
+waiting_to_publish() {
+  need_bot
+  local merged events lost="GitHub didn't say whether #$1 has been merged."
+  merged=$(gh api "repos/$REPO/pulls?state=closed&base=main&head=$OWNER:factory/issue-$1&per_page=100" |
+    jq -c --arg bot "$BOT" --arg repo "$REPO" \
+      'map(select(.user.login == $bot and .head.repo.full_name == $repo and .merged_at != null)) | max_by(.merged_at) // empty') || die "$lost"
+  [ -n "$merged" ] || return 0
+  events=$(gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" | jq -s 'add // []') || die "$lost"
+  jq -r --slurpfile events <(echo "$events") '
+    ($events[0] | map(select(.event == "reopened" or (.event == "labeled" and .label.name == "factory")) | .created_at) | max // "") as $asked
+    | select(.merged_at > $asked) | "\(.number) \(.merge_commit_sha) \(.merged_at)"' <<<"$merged" || die "$lost"
+}
+
+# without_closing: standard input with the words that make GitHub close an issue on merging, such as "Closes #1", put as
+# "for #1". The issue has to stay open until its change is live: `live.sh` closes it then.
+without_closing() {
+  perl -pe 's{\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b:?\s*(?=(?:[\w.-]+/[\w.-]+)?#\d|https://github\.com/\S+/(?:issues|pull)/\d)}{for }gi'
+}
+
 # Whether someone may run the factory: the owner, or a person the owner gave write access. Never an app: the name of
 # one has brackets in it. If GitHub doesn't answer, the answer is no.
 can_run() {

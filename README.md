@@ -102,7 +102,7 @@ Until the sign-in is there, CI refuses to publish: only a blank page goes up, an
 
 Put the `factory` label on an issue and GitHub builds it, reviews it and merges it, which publishes the app, with nobody watching. Add `hold` as well and it waits for your approval before it merges. [CLAUDE.md](CLAUDE.md) says what it does and what it stops for. The workflows are `.github/workflows/factory-*.yml`, and their prompts and scripts are in `.github/factory/`.
 
-It tells you things the way GitHub always does: it asks for your review when a pull request with `hold` is ready, and mentions you when it stops. Turn on notifications in the GitHub phone app to get both away from your desk.
+It tells you things the way GitHub always does: it asks for your review when a pull request with `hold` is ready, mentions you when it stops, and comments on the issue and closes it once the change is live and you can try it. Turn on notifications in the GitHub phone app to get both away from your desk.
 
 Setting it up is done once:
 
