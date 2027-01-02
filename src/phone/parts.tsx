@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { useEffect, useId, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
@@ -11,9 +11,15 @@ import { aboveKeyboard } from './aboveKeyboard'
 import { keepPageStill } from './stillPage'
 import { cardClass, ownerBadge, ownerSelected, selectedClass } from './styles'
 
+/**
+ * A sheet that slides up over the screen. Its cross, a swipe down and a tap on the dimmed screen behind it all close
+ * it the same way, and nothing in it is saved. A swipe over something that scrolls scrolls that first. Mark a part
+ * that takes its own swipes `data-base-ui-swipe-ignore`, as the time wheels are.
+ */
 export function BottomSheet({
   open,
   onClose,
+  busy = false,
   title,
   note,
   initialFocus,
@@ -21,6 +27,8 @@ export function BottomSheet({
 }: {
   open: boolean
   onClose: () => void
+  /** Keeps it open whatever is tapped or swiped, while something that can't be stopped is under way. */
+  busy?: boolean
   title: string
   note?: string
   /** What has the focus once the sheet is open. Without it, a tap leaves every field alone and no keyboard comes up. */
@@ -29,7 +37,8 @@ export function BottomSheet({
 }) {
   useEffect(() => (open ? keepPageStill() : undefined), [open])
   return (
-    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    /* Screens open their sheets themselves, so the only change asked for here is to close. */
+    <Sheet open={open} onOpenChange={(_, asked) => (busy ? asked.cancel() : onClose())}>
       <SheetContent
         ref={aboveKeyboard}
         side="bottom"
@@ -46,11 +55,11 @@ export function BottomSheet({
             <SheetTitle className="text-sheet font-bold">{title}</SheetTitle>
             {note && <SheetDescription className="text-summary">{note}</SheetDescription>}
           </div>
-          <SheetClose render={<Button variant="tertiary" size="icon" aria-label="Close" />}>
+          <SheetClose disabled={busy} render={<Button variant="tertiary" size="icon" aria-label="Close" />}>
             <X aria-hidden="true" />
           </SheetClose>
         </div>
-        {children}
+        <SheetBody>{children}</SheetBody>
       </SheetContent>
     </Sheet>
   )

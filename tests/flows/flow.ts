@@ -280,6 +280,26 @@ export async function swipeLeft(row: Locator) {
   await finger.lift()
 }
 
+/**
+ * Swipes down with a finger that starts on a part, such as a sheet's title, to the bottom of the screen. Give `by` to
+ * stop sooner: the finger then rests before it is lifted, so only how far it went can count, not how fast.
+ */
+export async function swipeDown(part: Locator, by?: number) {
+  const page = part.page()
+  /* Presses nothing. It waits until the part has stopped moving, as a sheet does once it is open. */
+  await part.click({ trial: true })
+  const box = await boxOf(part)
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+  const bottom = (page.viewportSize()?.height ?? 844) - 4
+  const finger = await fingerDown(page, from)
+  await finger.moveTo({ ...from, y: by === undefined ? bottom : from.y + by })
+  if (by !== undefined) await page.waitForTimeout(400)
+  await finger.lift()
+}
+
+/** Taps the dimmed screen behind a sheet: above it, where every sheet leaves room, and beside any message there. */
+export const tapBehind = (page: Page) => page.touchscreen.tap(8, 44)
+
 /** Puts a finger on the grip at the end of a row. */
 export async function holdGrip(row: Locator) {
   const box = await boxOf(row.getByRole('button', { name: /^Move / }))

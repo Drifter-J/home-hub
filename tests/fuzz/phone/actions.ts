@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import * as fc from 'fast-check'
-import { dragTo, pickDate, pickTime, swipeLeft, write } from '../../flows/flow.ts'
+import { dragTo, pickDate, pickTime, swipeDown, swipeLeft, tapBehind, write } from '../../flows/flow.ts'
 import {
   CURRENCIES,
   CURRENCY_CODES,
@@ -225,6 +225,13 @@ const ACTIONS = {
   deleteGroup: fc.record({}),
   /* Everywhere */
   clearFields: fc.record({ on: fc.constantFrom('to-do', 'plan', 'expense', 'group'), which }),
+  /** Types a new name, then closes the sheet without its cross. */
+  leaveSheet: fc.record({
+    on: fc.constantFrom('to-do', 'plan', 'expense', 'group'),
+    which,
+    name: fc.constantFrom(...GROUPS),
+    how: fc.constantFrom('swipe', 'tap'),
+  }),
   undo: fc.record({}),
   switchTab: fc.record({ tab: fc.constantFrom<Tab>('Home', 'Calendar', 'To-dos', 'Money', 'More') }),
   back: fc.record({}),
@@ -267,6 +274,7 @@ const WEIGHTS: Record<Name, number> = {
   editGroup: 1,
   deleteGroup: 1,
   clearFields: 3,
+  leaveSheet: 3,
   undo: 8,
   switchTab: 3,
   back: 2,
@@ -1114,7 +1122,7 @@ function deleteGroup(phone: Phone): Step | null {
 /** Opens something saved to change it. Answers its sheet, or null when there is nothing to open. */
 function openToChange(
   phone: Phone,
-  made: Made<'clearFields'>,
+  made: Pick<Made<'clearFields'>, 'on' | 'which'>,
 ): { name: string; open: () => Promise<Locator | null> } | null {
   const { page, model } = phone
   if (made.on === 'to-do') {
@@ -1176,6 +1184,31 @@ function clearFields(phone: Phone, made: Made<'clearFields'>): Step | null {
       for (const field of await form.getByRole('textbox').all()) await expect(field).toHaveValue('')
       await glance(page)
       /* Nothing was saved, so nothing may change. */
+      await form.getByRole('button', { name: 'Close' }).click()
+      await expect(form).toBeHidden()
+    },
+  }
+}
+
+function leaveSheet(phone: Phone, made: Made<'leaveSheet'>): Step | null {
+  const { page } = phone
+  const thing = openToChange(phone, made)
+  if (!thing) return null
+  return {
+    words: `Open the ${made.on} ${quote(thing.name)}, call it ${quote(made.name)} and ${made.how === 'swipe' ? 'swipe the sheet down' : 'tap behind the sheet'}`,
+    run: async () => {
+      const form = await thing.open()
+      if (!form) return 'skipped'
+      const field = form.getByRole('textbox').first()
+      const before = await field.inputValue()
+      await write(field, made.name)
+      await glance(page)
+      if (made.how === 'swipe') await swipeDown(form.getByRole('heading').first())
+      else await tapBehind(page)
+      await expect(form, 'the sheet closes').toBeHidden()
+      /* Nothing was saved, so nothing may change, and what was typed is forgotten. */
+      await thing.open()
+      await expect(field, 'what was typed is forgotten').toHaveValue(before)
       await form.getByRole('button', { name: 'Close' }).click()
       await expect(form).toBeHidden()
     },
@@ -1382,6 +1415,8 @@ function stepFor(phone: Phone, made: Action): Step | null {
       return deleteGroup(phone)
     case 'clearFields':
       return clearFields(phone, made)
+    case 'leaveSheet':
+      return leaveSheet(phone, made)
     case 'undo':
       return tapUndo(phone)
     case 'switchTab':

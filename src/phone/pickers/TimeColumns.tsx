@@ -125,7 +125,8 @@ export function TimeColumns({
   onPick: (change: (time: number) => number) => void
 }) {
   return (
-    <div className="relative flex h-60 justify-center gap-2">
+    /* A swipe here turns a wheel, even one that is already at its top, and never closes the sheet. */
+    <div data-base-ui-swipe-ignore className="relative flex h-60 justify-center gap-2">
       <span aria-hidden="true" className="absolute inset-x-6 top-24 h-12 rounded-lg bg-fill" />
       <Column
         label="Hour"
