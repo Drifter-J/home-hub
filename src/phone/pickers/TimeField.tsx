@@ -6,13 +6,7 @@ import { clockFromMinutes } from '@/shared/dates'
 import { Badge, BottomSheet, ButtonRow } from '../parts'
 import { selectedClass } from '../styles'
 import { TimeColumns } from './TimeColumns'
-import { LENGTHS, lengthText } from './times'
-
-/** A start and an end, in minutes after midnight. An end of 1440 is midnight at the end of the day, shown as 00:00. */
-export interface TimeRange {
-  start: number
-  end: number
-}
+import { LENGTHS, lengthText, withStart, type TimeRange } from './times'
 
 /** Reset puts back the time the sheet opened with. Done is the sheet's one main action. */
 function SheetActions({ done, onReset, onDone }: { done: string; onReset: () => void; onDone: () => void }) {
@@ -111,7 +105,11 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
         key={showing}
         time={range[showing]}
         after={showing === 'end' ? range.start : undefined}
-        onPick={(change) => setRange((now) => ({ ...now, [showing]: change(now[showing]) }))}
+        onPick={(change) =>
+          setRange((now) =>
+            showing === 'start' ? withStart(now, change(now.start)) : { ...now, end: change(now.end) },
+          )
+        }
       />
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-label font-semibold text-ink-quiet">How long</legend>
@@ -142,8 +140,8 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
 
 /**
  * One row that shows a start and an end as `19:00 → 20:30` with the length as a badge, and opens a sheet to change
- * both. It has no edge of its own: it sits in a well, beside the rows it belongs with. In the sheet an end at or before the start can't be picked, and "How long" sets the end from the start.
- * Moving the start leaves the end alone, so the range can still come back with an end that isn't after its start.
+ * both. It has no edge of its own: it sits in a well, beside the rows it belongs with. In the sheet, moving the start
+ * puts the end an hour after it. An end at or before the start can't be picked, and "How long" sets the end from the start.
  */
 export function TimeRangeField({
   label,

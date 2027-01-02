@@ -7,6 +7,7 @@ import {
   stepChoice,
   withHour,
   withMinute,
+  withStart,
   type Choice,
 } from './times'
 
@@ -81,6 +82,19 @@ describe('an end, which has to come after its start', () => {
   it('has no midnight after a start of 00:00, when every later time that day is still to come', () => {
     expect(withHour(60, 0, 0)).toBe(5)
     expect(pickable(minuteChoices(5, 0))).not.toContain('00')
+  })
+})
+
+describe('a new start', () => {
+  const range = { start: 10 * 60, end: 12 * 60 + 30 }
+
+  it('puts the end at midnight when an hour later would be past it', () => {
+    expect(withStart(range, 23 * 60)).toEqual({ start: 23 * 60, end: 1440 })
+    expect(withStart(range, 23 * 60 + 55)).toEqual({ start: 23 * 60 + 55, end: 1440 })
+  })
+
+  it('leaves the end alone when it is the start it already has', () => {
+    expect(withStart(range, 10 * 60)).toEqual(range)
   })
 })
 
