@@ -85,12 +85,20 @@ describe('an end, which has to come after its start', () => {
   })
 })
 
+describe('an end at midnight, when the start is moved to 00:00', () => {
+  it('is still midnight when the hour or minute it has is picked again', () => {
+    expect(withHour(1440, 0, 0)).toBe(1440)
+    expect(withMinute(1440, 0, 0)).toBe(1440)
+    expect(pickable(minuteChoices(1440, 0))).toContain('00')
+  })
+})
+
 describe('a new start', () => {
-  const range = { start: 10 * 60, end: 12 * 60 + 30 }
+  const range = { start: 10 * 60, end: 12 * 60 + 30, endChosen: false }
 
   it('puts the end at midnight when an hour later would be past it', () => {
-    expect(withStart(range, 23 * 60)).toEqual({ start: 23 * 60, end: 1440 })
-    expect(withStart(range, 23 * 60 + 55)).toEqual({ start: 23 * 60 + 55, end: 1440 })
+    expect(withStart(range, 23 * 60)).toEqual({ start: 23 * 60, end: 1440, endChosen: false })
+    expect(withStart(range, 23 * 60 + 55)).toEqual({ start: 23 * 60 + 55, end: 1440, endChosen: false })
   })
 
   it('leaves the end alone when it is the start it already has', () => {

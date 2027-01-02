@@ -13,6 +13,12 @@ export interface TimeRange {
   end: number
 }
 
+/** A start and an end while they are being picked. */
+export interface PickedRange extends TimeRange {
+  /** Someone picked this end, so a new start leaves it alone while it can. */
+  endChosen: boolean
+}
+
 /** When in the day a plan is. The times are kept while it is all day, so switching that off gives them back. */
 export interface When extends TimeRange {
   allDay: boolean
@@ -45,20 +51,21 @@ const minuteOf = (time: number) => time % 60
 
 /**
  * The time a clock reading stands for. An end has to come after its start, and a clock can't say 24:00,
- * so 00:00 after a later start is midnight at the end of that day.
+ * so 00:00 after a later start is midnight at the end of that day. So is 00:00 when `time`, the one being changed, is
+ * that midnight already.
  */
-function read(hour: number, minute: number, after?: number) {
+function read(time: number, hour: number, minute: number, after?: number) {
   const clock = hour * 60 + minute
-  return clock === 0 && after !== undefined && after > 0 ? DAY : clock
+  return clock === 0 && (time === DAY || (after !== undefined && after > 0)) ? DAY : clock
 }
 
 const comesAfter = (time: number, after?: number) => after === undefined || time > after
 
 /** The time in that hour: with the same minutes if they can be kept, or else the first step that comes after `after`. */
 function inHour(time: number, hour: number, after?: number): number | undefined {
-  const same = read(hour, minuteOf(time), after)
+  const same = read(time, hour, minuteOf(time), after)
   if (comesAfter(same, after)) return same
-  return STEPS.map((minute) => read(hour, minute, after)).find((step) => comesAfter(step, after))
+  return STEPS.map((minute) => read(time, hour, minute, after)).find((step) => comesAfter(step, after))
 }
 
 /** `time` moved to another hour. Unchanged when nothing in that hour comes after `after`. */
@@ -66,16 +73,26 @@ export const withHour = (time: number, hour: number, after?: number) => inHour(t
 
 /** `time` with other minutes. Unchanged when that would not come after `after`. */
 export function withMinute(time: number, minute: number, after?: number) {
-  const changed = read(hourOf(time), minute, after)
+  const changed = read(time, hourOf(time), minute, after)
   return comesAfter(changed, after) ? changed : time
 }
 
+/** An hour after `start`, or midnight when that comes sooner, as nothing runs past it. */
+export const hourAfter = (start: number) => Math.min(start + 60, DAY)
+
 /**
- * `range` with another start, and the end an hour after it: midnight when that comes sooner, as a plan can't run past it.
- * Picking the start it already has leaves the end alone.
+ * `range` with another start. An end someone chose stays while it still comes after the start. Any other is put an
+ * hour after it, and follows the start from then on. Picking the start it already has changes nothing.
  */
-export const withStart = (range: TimeRange, start: number): TimeRange =>
-  start === range.start ? range : { start, end: Math.min(start + 60, DAY) }
+export function withStart(range: PickedRange, start: number): PickedRange {
+  if (start === range.start) return range
+  if (range.endChosen && comesAfter(range.end, start)) return { ...range, start }
+  return { start, end: hourAfter(start), endChosen: false }
+}
+
+/** `range` with an end someone chose. Picking the end it already has changes nothing. */
+export const withEnd = (range: PickedRange, end: number): PickedRange =>
+  end === range.end ? range : { ...range, end, endChosen: true }
 
 export const hourChoices = (time: number, after?: number): Choice[] =>
   HOURS.map((hour) => ({
@@ -93,7 +110,7 @@ export function minuteChoices(time: number, after?: number): Choice[] {
     value: minute,
     label: two(minute),
     chosen: minute === now,
-    off: !comesAfter(read(hourOf(time), minute, after), after),
+    off: !comesAfter(read(time, hourOf(time), minute, after), after),
   }))
 }
 

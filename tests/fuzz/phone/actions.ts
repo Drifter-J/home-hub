@@ -1320,8 +1320,8 @@ function switchPerson(phone: Phone): Step {
   }
 }
 
-/** The last time the picker can give that still leaves room for a later one. */
-const LAST_STEP = 287
+/** Midnight at the end of the day, in the picker's steps of five minutes. The picker shows it as 00:00. */
+const MIDNIGHT = 288
 const MOST_WALL_TIMES = 5
 
 function wallTime(phone: Phone, made: Made<'wallTime'>): Step | null {
@@ -1368,10 +1368,17 @@ function wallTime(phone: Phone, made: Made<'wallTime'>): Step | null {
         save(wallTimes.filter((_, i) => i !== index))
       },
     }
-  /* A time whose end isn't after its start is ignored by the wall and dropped when the app next loads, so none is made. */
-  const from = made.how === 'from' ? (made.time % (period.to / 5)) * 5 : period.from
-  const to = made.how === 'until' ? period.from + 5 * (1 + (made.time % (LAST_STEP - period.from / 5))) : period.to
-  if (!(to > from) || to > LAST_STEP * 5) return null
+  const from = made.how === 'from' ? made.time * 5 : period.from
+  const hourLater = (start: number) => Math.min(start + 60, MIDNIGHT * 5)
+  /* An Until an hour after From isn't taken as chosen, so it follows a new From. So does one that From reaches. */
+  const follows = from !== period.from && (period.to === hourLater(period.from) || period.to <= from)
+  /* A time whose end isn't after its start is ignored by the wall, so none is made. */
+  const to =
+    made.how === 'until'
+      ? period.from + 5 * (1 + (made.time % (MIDNIGHT - period.from / 5)))
+      : follows
+        ? hourLater(from)
+        : period.to
   return {
     words: `In Settings, set ${place} ${made.how === 'from' ? `to start at ${clock(from)}` : `to end at ${clock(to)}`}`,
     run: async () => {

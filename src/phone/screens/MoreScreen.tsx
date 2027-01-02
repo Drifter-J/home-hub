@@ -12,7 +12,7 @@ import { TimeField } from '../pickers/TimeField'
 import { useSay } from '../route'
 import { NEW_WALL_TIME, WAKE_CHOICES, savingWords, signOutWords, type Saving } from '../settings'
 import { ownerBg } from '../styles'
-import { withKeys } from '../wallTimes'
+import { withFrom, withKeys, withUntil } from '../wallTimes'
 import { GoogleCalendar } from './GoogleCalendar'
 import { YourData } from './YourData'
 
@@ -55,8 +55,7 @@ function WallTimes({
   onChange: (times: OnPeriod[]) => void
   children: ReactNode
 }) {
-  const edit = (index: number, change: Partial<OnPeriod>) =>
-    onChange(times.map((period, i) => (i === index ? { ...period, ...change } : period)))
+  const edit = (index: number, changed: OnPeriod) => onChange(times.with(index, changed))
 
   return (
     <Card aria-label="Wall screen">
@@ -70,9 +69,9 @@ function WallTimes({
         <ul>
           {withKeys(times).map(({ period, key }, index) => (
             <li key={key} className="flex h-14 items-center gap-3 border-b border-edge last:border-b-0">
-              <TimeField label="From" value={period.from} onChange={(from) => edit(index, { from })} />
+              <TimeField label="From" value={period.from} onChange={(from) => edit(index, withFrom(period, from))} />
               <span className={detailClass}>to</span>
-              <TimeField label="Until" value={period.to} onChange={(to) => edit(index, { to })} />
+              <TimeField label="Until" value={period.to} onChange={(to) => edit(index, withUntil(period, to))} />
               <Button
                 variant="tertiary"
                 size="icon"
