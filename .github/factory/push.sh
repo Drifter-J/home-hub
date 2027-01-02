@@ -68,5 +68,6 @@ else
 fi
 
 bash "$(dirname "$0")/before-after.sh" "$pr" "$base" "$sha"
+# `unheard` in `lib.sh` knows a go that ended well by this comment's first word.
 printf '%s\n' "Pushed ${sha:0:7}. CI checks it next, then a separate reviewer.${COST:+ Build: $COST.} [The run]($RUN_URL)" | comment "$pr"
 say "Pushed ${sha:0:7} to #$pr."
