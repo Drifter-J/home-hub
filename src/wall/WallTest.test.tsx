@@ -22,6 +22,14 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2027, 0, 14, 10, 59, 50) })
   /* Frames are only counted, and drawing thousands of them would make these tests slow. */
   vi.stubGlobal('requestAnimationFrame', () => 0)
+  /* There is no layout here, so nothing ever changes size. */
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   localStorage.clear()
   vi.stubEnv('VITE_LOCAL_ONLY', '1')
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))

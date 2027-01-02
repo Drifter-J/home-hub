@@ -247,8 +247,8 @@ export const LONG_WORD_TODOS: Todo[] = [
 ]
 
 /**
- * As much as the wall's to-dos can be asked to hold: every list with more than the three it shows, every title
- * two lines long and every one of them late.
+ * The tallest to-dos there can be, and more on every list than the three it always shows: every title two lines long
+ * and every one of them late.
  */
 export const FULL_LISTS: Todo[] = (['mel', 'jay', 'shopping'] as const).flatMap((list, row) =>
   Array.from({ length: 4 + row }, (_, i) => ({
@@ -259,6 +259,21 @@ export const FULL_LISTS: Todo[] = (['mel', 'jay', 'shopping'] as const).flatMap(
     due: day(-1),
   })),
 )
+
+/** To-dos on one line each, as many on each list as it is given. */
+const shortTodos = (counts: Record<Todo['list'], number>): Todo[] =>
+  (['mel', 'jay', 'shopping'] as const).flatMap((list) =>
+    Array.from({ length: counts[list] }, (_, i) => ({
+      id: `${list}-short-${i}`,
+      list,
+      title: `${list === 'shopping' ? 'Sample item' : 'Small job'} ${i + 1}`,
+      createdAt: writtenDown(i),
+    })),
+  )
+/** More on every list than the wall has room for. */
+export const LONG_LISTS = shortTodos({ mel: 20, jay: 20, shopping: 20 })
+/** One list far longer than the others, which leave it most of the room. */
+export const UNEVEN_LISTS = shortTodos({ mel: 1, jay: 30, shopping: 5 })
 
 const made = NOW.getTime() - 40 * 86_400_000
 const expense = (
