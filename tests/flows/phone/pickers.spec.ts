@@ -31,7 +31,7 @@ test('pick a time', { tag: '@tutorial' }, async ({ page, step }) => {
 
   await step(
     'Scroll or tap',
-    'Scroll a column and it settles on a time, or tap one. Minutes go in fives. The end moves to an hour later.',
+    'Scroll a column and it settles on a time, or tap one. Minutes go in fives. The end is an hour later, until you pick one.',
     async () => {
       await hours.hover()
       await page.mouse.wheel(0, 96)
@@ -79,6 +79,59 @@ test('pick a time', { tag: '@tutorial' }, async ({ page, step }) => {
     await howLong.getByRole('button', { name: '2 hr' }).click()
     await sheet.getByRole('button', { name: 'Close' }).click()
     await expect(time).toHaveAccessibleName('Time, 10:00 to 10:30')
+  })
+})
+
+test('an end you choose stays when the start moves', async ({ page, step }) => {
+  await page.clock.setFixedTime(NOW)
+  const dentist = { id: 'a', owner: 'jay', title: 'Dentist', date: '2027-01-14', start: 600, end: 690 }
+  await openPhoneWith(page, { plans: [dentist] }, '/#/calendar')
+  const time = page.getByRole('button', { name: /^Time, / })
+  const sheet = page.getByRole('dialog', { name: 'Time' })
+  const starts = sheet.getByRole('button', { name: /^Starts/ })
+  const ends = sheet.getByRole('button', { name: /^Ends/ })
+  const hour = (name: string) => sheet.getByRole('radiogroup', { name: 'Hour' }).getByRole('radio', { name })
+
+  await step('Not chosen yet', 'The end is an hour after the start, wherever the start goes.', async () => {
+    await page.getByRole('button', { name: /^Dentist/ }).click()
+    await time.click()
+    /* Looking at the end, or tapping the one it has, doesn't choose it. */
+    await ends.click()
+    await hour('11').click()
+    await starts.click()
+    await hour('12').click()
+    await expect(ends).toHaveText('Ends13:00')
+  })
+
+  await step('Chosen', 'Pick an end and it stays there, so the plan gets longer or shorter.', async () => {
+    await ends.click()
+    await hour('16').click()
+    await starts.click()
+    await hour('14').click()
+    await expect(ends).toHaveText('Ends16:00')
+    await hour('09').click()
+    await expect(ends).toHaveText('Ends16:00')
+  })
+
+  await step('Too late for it', 'A start at or past the end moves it an hour on, and it follows again.', async () => {
+    await hour('16').click()
+    await expect(ends).toHaveText('Ends17:00')
+    await hour('10').click()
+    await expect(ends).toHaveText('Ends11:00')
+  })
+
+  await step('A length', 'Tapping a length chooses the end too. Reset forgets it.', async () => {
+    await sheet.getByRole('button', { name: '2 hr' }).click()
+    await hour('11').click()
+    await expect(ends).toHaveText('Ends12:00')
+    await hour('09').click()
+    await expect(ends).toHaveText('Ends12:00')
+    await sheet.getByRole('button', { name: 'Reset' }).click()
+    await expect(ends).toHaveText('Ends11:30')
+    await hour('09').click()
+    await expect(ends).toHaveText('Ends10:00')
+    await sheet.getByRole('button', { name: /^Done/ }).click()
+    await expect(time).toHaveAccessibleName('Time, 09:00 to 10:00')
   })
 })
 

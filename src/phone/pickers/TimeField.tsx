@@ -6,7 +6,7 @@ import { clockFromMinutes } from '@/shared/dates'
 import { Badge, BottomSheet, ButtonRow } from '../parts'
 import { selectedClass } from '../styles'
 import { TimeColumns } from './TimeColumns'
-import { LENGTHS, lengthText, withStart, type TimeRange } from './times'
+import { LENGTHS, lengthText, withEnd, withStart, type PickedRange, type TimeRange } from './times'
 
 /** Reset puts back the time the sheet opened with. Done is the sheet's one main action. */
 function SheetActions({ done, onReset, onDone }: { done: string; onReset: () => void; onDone: () => void }) {
@@ -78,7 +78,8 @@ const PARTS = [
 ] as const
 
 function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: TimeRange) => void }) {
-  const [range, setRange] = useState(opened)
+  const asOpened: PickedRange = { ...opened, endChosen: false }
+  const [range, setRange] = useState(asOpened)
   const [showing, setShowing] = useState<keyof TimeRange>('start')
   const length = range.end - range.start
   return (
@@ -106,9 +107,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
         time={range[showing]}
         after={showing === 'end' ? range.start : undefined}
         onPick={(change) =>
-          setRange((now) =>
-            showing === 'start' ? withStart(now, change(now.start)) : { ...now, end: change(now.end) },
-          )
+          setRange((now) => (showing === 'start' ? withStart(now, change(now.start)) : withEnd(now, change(now.end))))
         }
       />
       <fieldset className="grid min-w-0 gap-2">
@@ -121,7 +120,7 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
               aria-pressed={minutes === length}
               /* A plan can't run past midnight. */
               disabled={range.start + minutes > 1440}
-              onClick={() => setRange((now) => ({ ...now, end: now.start + minutes }))}
+              onClick={() => setRange((now) => ({ ...now, end: now.start + minutes, endChosen: true }))}
               className={cn(minutes === length && selectedClass)}
             >
               {lengthText(minutes)}
@@ -131,8 +130,8 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
       </fieldset>
       <SheetActions
         done={length > 0 ? `Done · ${lengthText(length)}` : 'Done'}
-        onReset={() => setRange(opened)}
-        onDone={() => onDone(range)}
+        onReset={() => setRange(asOpened)}
+        onDone={() => onDone({ start: range.start, end: range.end })}
       />
     </>
   )
@@ -141,7 +140,8 @@ function RangeSheet({ opened, onDone }: { opened: TimeRange; onDone: (range: Tim
 /**
  * One row that shows a start and an end as `19:00 → 20:30` with the length as a badge, and opens a sheet to change
  * both. It has no edge of its own: it sits in a well, beside the rows it belongs with. In the sheet, moving the start
- * puts the end an hour after it. An end at or before the start can't be picked, and "How long" sets the end from the start.
+ * puts the end an hour after it, until an end or a length is picked there. An end at or before the start can't be picked,
+ * and "How long" sets the end from the start.
  */
 export function TimeRangeField({
   label,

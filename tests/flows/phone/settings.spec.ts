@@ -24,11 +24,13 @@ test('one wall time after another can be set without stopping', async ({ page, s
     await page.getByRole('button', { name: 'Add time' }).click()
     await pickTime(from.nth(2), '11:30')
     await expect(from.nth(2)).toHaveText('11:30')
+    await expect(until.nth(2)).toHaveText('12:30')
     await expect(from.nth(3)).toHaveText('12:00')
+    await expect(until.nth(3)).toHaveText('13:00')
   })
 
   await step('Change one, then remove it', 'One tap on the bin is enough.', async () => {
-    await pickTime(until.nth(2), '12:30')
+    await pickTime(until.nth(2), '12:45')
     await page.getByRole('button', { name: 'Remove this time' }).nth(2).click()
     await expect(from).toHaveCount(3)
     await expect(from.nth(2)).toHaveText('12:00')
@@ -85,6 +87,37 @@ test('choose when the wall is on', { tag: '@tutorial' }, async ({ page, step }) 
     await expect(wake.getByRole('button', { name: '30 min' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('region', { name: 'Saving' })).toHaveText('Everything is savedOn this device only.')
     await expectFitsPhone(page)
+  })
+})
+
+test('a new From moves an Until you haven’t chosen', async ({ page, step }) => {
+  await openPhoneWith(page, {}, '/#/more')
+  const from = fromTimes(page).nth(2)
+  const until = untilTimes(page).nth(2)
+  const backwards = page.getByText('An end needs to be after its start, or that time is ignored.')
+
+  await step('Not chosen yet', 'A time you add is an hour long. Move From, and Until is an hour later.', async () => {
+    await page.getByRole('button', { name: 'Add time' }).click()
+    await pickTime(from, '14:15')
+    await expect(until).toHaveText('15:15')
+  })
+
+  await step('Chosen', 'Set Until yourself, and it stays while it is still after From.', async () => {
+    await pickTime(until, '16:00')
+    await pickTime(from, '13:30')
+    await expect(until).toHaveText('16:00')
+    await pickTime(from, '16:00')
+    await expect(until).toHaveText('17:00')
+  })
+
+  await step('Until midnight', 'It goes no later than 00:00, and you can pick that yourself too.', async () => {
+    await pickTime(from, '23:20')
+    await expect(until).toHaveText('00:00')
+    await expect(backwards).toBeHidden()
+    await pickTime(until, '23:50')
+    await pickTime(until, '00:00')
+    await expect(until).toHaveText('00:00')
+    await expect(backwards).toBeHidden()
   })
 })
 
