@@ -162,16 +162,38 @@ test('a busy few days still fit on the wall', async ({ page, context }) => {
 
   const todos = page.getByRole('region', { name: 'To-dos' })
   await expect(todos.getByText('2 days late')).toBeVisible()
-  /* Five for Jay: the first three are listed, in the order they were added. */
-  await expect(todos.getByText('+2 more')).toBeVisible()
+  /* Five for Jay, in the order they were added. */
   await expect(todos.locator('div', { hasText: 'Jay' }).getByRole('listitem')).toHaveText([
     'Post the parcel2 days late',
     'Paint',
     'Sweep',
+    'Iron',
+    'Hoover',
   ])
+  await expect(todos.getByText(/more$/)).toHaveCount(0)
   await expect(todos.getByText('Eggs', { exact: true })).toBeVisible()
   /* Finished today, so it stays, crossed out. */
   await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')
+})
+
+test('long lists share the room on the to-dos card', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  const list = (name: string, length: number) =>
+    Array.from({ length }, (_, i) => ({ id: `${name}-${i}`, list: name, title: `Thing ${i + 1}`, createdAt: i }))
+  const saved = { todos: [...list('mel', 1), ...list('jay', 30), ...list('shopping', 30)] }
+  await page.addInitScript((data) => localStorage.setItem('hub-data-v1', data), JSON.stringify(saved))
+  await page.goto('/wall?on=always&rotate=0')
+
+  const todos = page.getByRole('region', { name: 'To-dos' })
+  const shownBy = (name: string) => todos.locator('div', { hasText: name }).getByRole('listitem')
+  /* Mel has one, so Jay and Groceries have the rest of the card between them, and take turns until it is full. */
+  await expect(shownBy('Mel')).toHaveText(['Thing 1'])
+  await expect(shownBy('Jay')).toHaveText(Array.from({ length: 12 }, (_, i) => `Thing ${i + 1}`))
+  await expect(shownBy('Groceries')).toHaveText(Array.from({ length: 11 }, (_, i) => `Thing ${i + 1}`))
+  await expect(todos.getByText('+18 more')).toBeVisible()
+  await expect(todos.getByText('+19 more')).toBeVisible()
+  expect(await spillingCards(page)).toEqual([])
 })
 
 test('the dotted scenes play through 2027, or stand still for someone who asked for less movement', async ({

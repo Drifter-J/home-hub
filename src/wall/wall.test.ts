@@ -3,6 +3,7 @@ import { addEntry, gapMessage, readLog } from './healthLog'
 import { clock, placePlans, type Plan } from '@/shared/lanes'
 import { USUAL_WALL_TIMES } from '@/shared/data/parse'
 import { isWallOn } from './schedule'
+import { shareRoom } from './shareRoom'
 import { defaultRotation, fitScale, nextRotation, parseRotation } from './stage'
 
 const at = (h: number, m: number, s = 0) => new Date(2027, 0, 14, h, m, s)
@@ -45,6 +46,22 @@ describe('rotation', () => {
   it('turns upright, one way, then the other', () =>
     expect(([0, 90, 270] as const).map(nextRotation)).toEqual([90, 270, 0]))
   it('ignores a rotation it does not know', () => expect(parseRotation('45')).toBeNull())
+})
+
+describe('room for to-dos', () => {
+  /** A list of to-dos that are each as tall as the next. */
+  const list = (length: number, height = 30) => Array.from({ length }, () => height)
+  /* With a gap of 10, three to-dos of 30 take 110, and each one more takes 40. */
+  it('shows three of each, whatever the room', () =>
+    expect(shareRoom([list(8), list(2), list(0)], 10, 0)).toEqual([3, 2, 0]))
+  it('gives one more to each in turn', () => {
+    expect(shareRoom([list(8), list(8), list(8)], 10, 330 + 119)).toEqual([4, 4, 3])
+    expect(shareRoom([list(8), list(8), list(8)], 10, 330 + 160)).toEqual([5, 4, 4])
+  })
+  it('gives what a short list leaves to the others', () =>
+    expect(shareRoom([list(1), list(20), list(4)], 10, 30 + 110 + 110 + 200)).toEqual([1, 7, 4]))
+  it('passes over a to-do too tall for what is left, and never skips to the one after it', () =>
+    expect(shareRoom([[...list(3), 88, 30], list(8), []], 10, 220 + 97)).toEqual([3, 5, 0]))
 })
 
 describe('clashing plans', () => {

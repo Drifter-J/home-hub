@@ -41,10 +41,11 @@ const PHONE_FILE = /PhoneApp/
 /** How long the wall is given to draw what has just reached it, before a broken rule counts. */
 const SETTLE_MS = 250
 
-/** The hour grid runs from 07:00 to 22:00, and the wall lists three of anything before it counts the rest. */
+/** The hour grid runs from 07:00 to 22:00. */
 const FIRST_MINUTE = 7 * 60
 const LAST_MINUTE = 22 * 60
-const MOST_LISTED = 3
+/** Every list of to-dos shows this many, or all it has, before its card shares out the room that is left. */
+const LEAST_LISTED = 3
 
 /* ------------------------------------------------------------------------------------------------
  * What the wall should show
@@ -57,9 +58,8 @@ interface TodoShown {
   late: boolean
   done: boolean
 }
-interface ListShown {
+interface ListPromised {
   heading: string
-  more: string | null
   empty: string | null
   todos: TodoShown[]
 }
@@ -71,10 +71,10 @@ const DATE_WORDS = /^[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2,3}$/
 const listName = { ...ownerName, shopping: 'Groceries' }
 
 /**
- * Each list as the wall promises it: open ones first, then what was finished today, both in the order they were added;
- * three, then a count.
+ * Each list in full, as the wall promises it: open ones first, then what was finished today, both in the order they
+ * were added. How many of them it has room for is `sharedFairly`'s to check.
  */
-function listsPromised(todos: Todo[], today: IsoDate): ListShown[] {
+function listsPromised(todos: Todo[], today: IsoDate): ListPromised[] {
   const startOfToday = startOfDay(today)
   const isOpen = (todo: Todo) => todo.doneAt === undefined
   return WALL_LISTS.map((list) => {
@@ -95,9 +95,8 @@ function listsPromised(todos: Todo[], today: IsoDate): ListShown[] {
     }
     return {
       heading: listName[list],
-      more: mine.length > MOST_LISTED ? `+${mine.length - MOST_LISTED} more` : null,
       empty: mine.length > 0 ? null : list === 'shopping' ? 'Nothing to buy' : 'Nothing to do',
-      todos: mine.slice(0, MOST_LISTED).map((todo) => ({ title: todo.title, done: !isOpen(todo), ...due(todo) })),
+      todos: mine.map((todo) => ({ title: todo.title, done: !isOpen(todo), ...due(todo) })),
     }
   })
 }
@@ -169,6 +168,15 @@ const look = (page: Page) =>
 
     const calendar = named('Calendar')
     const todos = named('To-dos')
+    const pixels = (length: string) => Number.parseFloat(length)
+    /** The height between the end of the last list and the end of the card's inside. */
+    const spare = () => {
+      const last = todos?.lastElementChild
+      if (!todos || !last) return 0
+      const { paddingBottom, borderBottomWidth } = getComputedStyle(todos)
+      const end = todos.getBoundingClientRect().bottom - pixels(paddingBottom) - pixels(borderBottomWidth)
+      return end - last.getBoundingClientRect().bottom
+    }
     const quote = named('Quote')
     const saying = quote?.querySelector('blockquote')
     const root = document.documentElement
@@ -214,19 +222,24 @@ const look = (page: Page) =>
           return inside ? [] : [text(plan)]
         }),
       },
-      todos:
-        todos &&
-        all(todos, ':scope > div').map((list) => ({
+      todos: todos && {
+        spare: spare(),
+        lists: all(todos, ':scope > div').map((list) => ({
           heading: text(list.querySelector('h2')),
           more: text(list.querySelector('header i')),
           empty: text(list.querySelector(':scope > i')),
+          /* The card draws the ones it has no room for too, out of sight, so how tall they would be can be read here. */
           todos: all(list, 'li').map((todo) => ({
             title: text(todo.querySelector('span')),
             due: text(todo.querySelector('small')),
             late: todo.querySelector('small.late') !== null,
             done: todo.classList.contains('done'),
+            shown: todo.checkVisibility({ visibilityProperty: true }),
+            /* What showing it takes: its own height, and the space above it. */
+            needs: todo.getBoundingClientRect().height + pixels(getComputedStyle(todo.parentElement ?? todo).rowGap),
           })),
         })),
+      },
       quote: quote && {
         saying: text(saying),
         author: text(quote.querySelector('figcaption')),
@@ -335,6 +348,35 @@ export async function check(wall: Wall, quote: QuoteReply | null) {
   await noPhoneCode(wall)
 }
 
+/**
+ * The to-dos card is shared fairly and filled. After their first three the lists take turns to show one more, in the
+ * wall's order, and one only misses its turn when its next to-do is too tall for what is left by then. So what is
+ * spare now, and what every turn after that one took, must come to less than that to-do needs.
+ */
+function sharedFairly({ lists, spare }: NonNullable<Seen['todos']>) {
+  const shown = lists.map(({ todos }) => todos.filter((todo) => todo.shown).length)
+  lists.forEach(({ heading, more, todos }, list) => {
+    const count = shown[list] ?? 0
+    expect(
+      todos.map((todo) => todo.shown),
+      `${heading} shows its first to-dos, with none skipped`,
+    ).toEqual(todos.map((_, place) => place < count))
+    expect(count, `${heading} shows at least three, or all it has`).toBeGreaterThanOrEqual(
+      Math.min(LEAST_LISTED, todos.length),
+    )
+    expect(more, `${heading} counts the rest`).toBe(todos.length > count ? `+${todos.length - count} more` : null)
+    const next = todos[count]
+    if (!next) return
+    const takenLater = lists.flatMap((other, place) =>
+      other.todos.slice(Math.max(LEAST_LISTED, place < list ? count + 1 : count), shown[place]),
+    )
+    expect(
+      takenLater.reduce((sum, { needs }) => sum + needs, spare),
+      `${heading} leaves out “${next.title}”, and there was room for it at its turn`,
+    ).toBeLessThan(next.needs)
+  })
+}
+
 type Seen = NonNullable<Awaited<ReturnType<typeof look>>>
 
 function compare(seen: Seen, home: Household, at: number, quote: QuoteReply | null) {
@@ -375,15 +417,22 @@ function compare(seen: Seen, home: Household, at: number, quote: QuoteReply | nu
     })
   else expect(seen.text, 'the credit is shown with no quote').not.toContain(QUOTE_CREDIT)
 
-  /* To-dos: each list, with what it leaves out counted. */
-  const lists = listsPromised(home.todos, today)
+  /* To-dos: each list in its order, then how much of each there is room for. */
+  if (!seen.todos) throw new Error('The wall has no to-dos')
   expect(
-    seen.todos?.map((list) => ({
-      ...list,
-      todos: list.todos.map((todo) => (todo.due && DATE_WORDS.test(todo.due) ? { ...todo, due: A_DATE } : todo)),
+    seen.todos.lists.map(({ heading, empty, todos }) => ({
+      heading,
+      empty,
+      todos: todos.map(({ title, due, late, done }) => ({
+        title,
+        due: due && DATE_WORDS.test(due) ? A_DATE : due,
+        late,
+        done,
+      })),
     })),
-    'each list shows its first three to-dos and counts the rest',
-  ).toEqual(lists)
+    'each list has its to-dos, in order',
+  ).toEqual(listsPromised(home.todos, today))
+  sharedFairly(seen.todos)
 
   /* The calendar: three days on the hour grid. */
   const days = [0, 1, 2].map((offset) => addDays(today, offset))

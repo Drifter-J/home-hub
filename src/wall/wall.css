@@ -397,7 +397,8 @@
 }
 
 /*
- * To-dos. Each list shows three and counts the rest, and the most a list can need is:
+ * To-dos. Each list shows at least three, then as many more as there is room for, shared out by `shareRoom.ts` and
+ * with the rest counted. Three in every list have to fit whatever they say, and the most a list of three can need is:
  *   its name, 28, and a gap of 14
  *   three to-dos 14 apart, each with a title of two lines, 60, over a late badge, 2 + 26: 3 x 88 + 2 x 14 = 292
  * which is 334. Three lists 32 apart need 3 x 334 + 2 x 32 = 1066.
@@ -427,6 +428,9 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.todos ul {
+  position: relative;
 }
 .todos header {
   display: flex;
@@ -489,6 +493,12 @@
   border-radius: 10px;
   padding: 1px 10px;
   margin-top: 2px;
+}
+/* One there is no room for: out of sight and out of the way, but as wide as the rest, so its height can be measured. */
+.todos li.left-out {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
 }
 .todos li.done span {
   color: var(--ink-quiet);

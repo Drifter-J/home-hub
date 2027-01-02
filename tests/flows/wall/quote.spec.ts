@@ -60,3 +60,35 @@ test('a wall with no quote to show has no card for one', async ({ page, context 
   /* The calendar has the room the card would have taken. */
   expect((await page.getByRole('region', { name: 'Calendar' }).boundingBox())?.height).toBeGreaterThan(1250)
 })
+
+test('the to-dos take the room a quote leaves', async ({ page, context }) => {
+  await context.clock.install({ time: NOW })
+  await serveLive(context, 'working', NOW)
+  await signInWall(context, { quote: 'Well done is better than well said.', author: 'Benjamin Franklin' })
+  const items = Array.from({ length: 40 }, (_, i) => ({
+    id: `item-${i}`,
+    list: 'shopping',
+    title: `Thing ${i + 1}`,
+    due: null,
+    done_at: null,
+    created_at: new Date(NOW.getTime() + i).toISOString(),
+  }))
+  await context.route('**/rest/v1/todos?*', (route) =>
+    route.fulfill({ json: items, headers: { 'access-control-allow-origin': '*' } }),
+  )
+  await page.goto('/wall?on=always&rotate=0')
+
+  const quote = page.getByRole('region', { name: 'Quote' })
+  const todos = page.getByRole('region', { name: 'To-dos' })
+  await expect(quote).toBeVisible()
+  await expect(todos.getByRole('listitem')).toHaveCount(17)
+  await expect(todos.getByText('+23 more')).toBeVisible()
+  expect(await spillingCards(page)).toEqual([])
+
+  /* Just after midnight yesterday's quote goes, and today's isn't asked for yet. */
+  await page.clock.fastForward('13:40:15')
+  await expect(quote).toHaveCount(0)
+  await expect(todos.getByRole('listitem')).toHaveCount(22)
+  await expect(todos.getByText('+18 more')).toBeVisible()
+  expect(await spillingCards(page)).toEqual([])
+})
