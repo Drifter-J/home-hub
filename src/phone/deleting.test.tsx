@@ -84,6 +84,26 @@ it('can be tried again after something breaks', async () => {
   expect(server.askedAccount).toEqual([])
 })
 
+it('keeps its sheet open until the server has answered', async () => {
+  await open()
+  let refuse = () => {}
+  server.signIn = () => new Promise((answer) => (refuse = () => answer({ error: { status: 400 } })))
+  await confirm()
+  const close = screen.getByRole('button', { name: 'Close' })
+  const escape = async () => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await settle()
+  }
+  expect(close).toHaveProperty('disabled', true)
+  await escape()
+  expect(screen.getByRole('dialog', { name: 'Delete your account?' })).toBeTruthy()
+  refuse()
+  await settle()
+  expect(close).toHaveProperty('disabled', false)
+  await escape()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 it('says what will really go when the other person has left meanwhile, before deleting more', async () => {
   await open()
   await press('Delete my account')
