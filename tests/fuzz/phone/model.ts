@@ -340,6 +340,13 @@ export const listName = (list: TodoList) => (list === 'shopping' ? 'Groceries' :
 /** The order the lists are in on the To-dos tab. */
 export const LISTS: TodoList[] = ['shopping', ...PEOPLE]
 export const isOpen = (todo: Todo) => todo.doneAt === undefined
+/** What a tab's link is called. To-dos says how many of this person's own open to-dos are past their day. */
+export function tabName(model: Model, tab: Tab): string {
+  const late = model.saved.todos
+    .map((todo) => asShown(model.saved, todo))
+    .filter((todo) => todo.list === model.me && isOpen(todo) && todo.due !== undefined && todo.due < TODAY).length
+  return tab === 'To-dos' && late > 0 ? `To-dos, ${late} late` : tab
+}
 /** Open to-dos that are due today or late, which Home lists. */
 export const dueNow = (todos: Todo[]) =>
   todos.filter((todo) => isOpen(todo) && todo.due !== undefined && todo.due <= TODAY)

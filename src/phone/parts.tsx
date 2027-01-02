@@ -7,7 +7,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
-import { cardClass, ownerSelected, selectedClass } from './styles'
+import { cardClass, ownerBadge, ownerSelected, selectedClass } from './styles'
 
 export function BottomSheet({
   open,
@@ -280,8 +280,10 @@ const badgeVariants = cva('inline-block shrink-0 rounded-md border-[1.5px] px-2 
       quiet: 'border-edge-strong text-ink-quiet',
       /* A plain fact about a row, such as the day a to-do is due. */
       grey: 'border-edge bg-fill text-ink-quiet',
-      /* One that should stand out without a colour of its own, such as a to-do that is late. */
+      /* One that should stand out without a colour of its own, such as Google Calendar needing a look. */
       solid: 'border-ink bg-ink text-page',
+      /* One that should stand out and belongs to someone, such as a to-do that is late. */
+      ...ownerBadge,
       /* Happening now, in the signed-in person's colour. */
       accent: 'border-accent bg-accent text-page',
       /* Orange and red are for trains and nothing else. */
@@ -291,7 +293,7 @@ const badgeVariants = cva('inline-block shrink-0 rounded-md border-[1.5px] px-2 
   },
 })
 
-/** A level-3 label for a state, such as "Now" or "Minor delays". Not tappable. */
+/** A level-3 label for a state, such as "Now" or "Minor delays". Not tappable. An owner as its `tone` is their colour. */
 export function Badge({
   tone,
   children,

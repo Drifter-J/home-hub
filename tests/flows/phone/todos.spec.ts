@@ -177,6 +177,42 @@ test('tick off what is due', async ({ page, step }) => {
   })
 })
 
+test('see what is late from any screen', { tag: '@tutorial' }, async ({ page, step }) => {
+  await page.clock.install({ time: THURSDAY })
+  const todo = (title: string, list: string, due: string) => ({ id: title, list, title, due, createdAt: 1 })
+  const todos = [
+    todo('Post the parcel', 'jay', '2027-01-12'),
+    todo('Fix shelf', 'jay', '2027-01-14'),
+    todo('Water the plants', 'mel', '2027-01-13'),
+  ]
+  await openPhoneWith(page, { todos })
+  const tab = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
+
+  await step(
+    'A count on the tab',
+    'To-dos shows how many of your own are late. What is due today isn’t late yet.',
+    async () => {
+      await expect(tab('To-dos, 1 late')).toHaveText('1To-dos')
+      await tab('Calendar').click()
+      await expect(tab('To-dos, 1 late')).toBeVisible()
+      await expectFitsPhone(page)
+    },
+  )
+
+  await step('Tick it off', 'The count goes once nothing of yours is late.', async () => {
+    await tab('To-dos, 1 late').click()
+    await page.getByRole('button', { name: 'Tick off Post the parcel' }).click()
+    /* Mel still has one, which is counted on Mel's phone. */
+    await expect(page.getByText('1 day late', { exact: true })).toBeVisible()
+    await expect(tab('To-dos')).toHaveText('To-dos')
+  })
+
+  await step('The next day', 'Anything left from the day before is late, and the count is back.', async () => {
+    await page.clock.fastForward('24:00:00')
+    await expect(tab('To-dos, 1 late')).toBeVisible()
+  })
+})
+
 test('change or delete a to-do', async ({ page, step }) => {
   await page.clock.setFixedTime(THURSDAY)
   const todos = [{ id: 'a', list: 'jay', title: 'Fix shelf', due: '2027-01-14', createdAt: 1 }]
@@ -391,6 +427,8 @@ test('a to-do that is in the calendar', async ({ page, step }) => {
       'KeysToday, 10:03',
       'AllotmentToday, 10:04',
     ])
+    /* The to-dos were saved with a day that has gone, but the calendar's day is the one that counts. */
+    await expect(tab('To-dos')).toHaveAccessibleName('To-dos')
     await page.getByRole('button', { name: /^Parcel/ }).click()
     await expect(page.getByRole('button', { name: 'Clear Due' })).toBeHidden()
     await page.getByRole('button', { name: /^Due, / }).click()

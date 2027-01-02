@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { FULL, given, IN_CALENDAR } from '../../../.storybook/home'
+import { FULL, given, IN_CALENDAR, LATE_TODOS } from '../../../.storybook/home'
 import { onPage, tap } from '../../../.storybook/page'
 import PhoneApp from '../PhoneApp'
 
@@ -17,6 +17,9 @@ type Story = StoryObj<typeof meta>
 export const Filled: Story = {}
 
 export const OtherPerson: Story = { globals: { person: '1' } }
+
+/** Late ones have a clock and their list's colour. The To-dos tab counts your own, here two, and not what is due today. */
+export const Late: Story = { beforeEach: () => given({ hub: { todos: LATE_TODOS }, tab: 'todos' }) }
 
 export const Empty: Story = { beforeEach: () => given({ tab: 'todos' }) }
 

@@ -1,4 +1,4 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, Clock, Plus } from 'lucide-react'
 import { useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
@@ -55,9 +55,13 @@ export function TodoRow({
       <span className={cn('min-w-0 flex-1 wrap-anywhere', !open && 'text-ink-quiet line-through')}>{todo.title}</span>
       {showList && <span className={cn('text-label font-semibold', ownerText[owner])}>{listName[todo.list]}</span>}
       {due && (
-        <Badge tone={due.late ? 'solid' : 'grey'}>
-          {due.text}
-          {!due.late && start !== undefined && `, ${clockFromMinutes(start)}`}
+        <Badge tone={due.late ? owner : 'grey'}>
+          {/* The clock tells a late one from the rest without its colour. */}
+          <span className="flex items-center gap-1">
+            {due.late && <Clock aria-hidden="true" strokeWidth={3} className="size-3" />}
+            {due.text}
+            {!due.late && start !== undefined && `, ${clockFromMinutes(start)}`}
+          </span>
         </Badge>
       )}
     </>

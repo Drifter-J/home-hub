@@ -68,6 +68,11 @@ export const Badges: StoryObj = {
           {tone}
         </Badge>
       ))}
+      {OWNERS.map((owner) => (
+        <Badge key={owner} tone={owner}>
+          {ownerName[owner]}
+        </Badge>
+      ))}
     </div>
   ),
 }

@@ -19,6 +19,7 @@ import {
   newModel,
   otherPerson,
   ownerName,
+  tabName,
   type Model,
   type MoneyEntry,
   type Person,
@@ -168,9 +169,15 @@ export async function check(page: Page, model: Model, errors: string[]) {
 export async function screenShows(page: Page, model: Model, saved?: Saved) {
   /* After a reload or a change of tab the screen takes a moment to draw. */
   await main(page).getByRole('heading', { level: 1 }).waitFor()
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+  await expect(tabs.getByRole('link', { name: tabName(model, model.tab), exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: model.tab, exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
+    tabs.getByRole('link', { name: tabName(model, 'To-dos'), exact: true }),
+    'the To-dos tab counts your own late to-dos',
+  ).toBeVisible()
   await glance(page)
 
   if (model.tab === 'Home') await homeShows(page, model)

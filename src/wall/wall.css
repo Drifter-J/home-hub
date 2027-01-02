@@ -481,9 +481,9 @@
   line-height: 22px;
   color: var(--ink-quiet);
 }
-/* Late is said in words on a light badge. Orange and red stay with the trains. */
+/* Late is said in words, on a badge in the colour of whose list it is. Orange and red stay with the trains. */
 .todos li small.late {
-  background: var(--ink);
+  background: var(--c);
   color: var(--page);
   font-weight: 700;
   border-radius: 10px;
