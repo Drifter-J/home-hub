@@ -16,6 +16,7 @@ const TEST_MEL = { user_id: 'u4', role: 'meldee', test: true }
 const FAILED = 'Couldn’t delete your account. Check the connection and try again.'
 let household: object[]
 
+/* Enough for what is already loaded. The sign-in page is fetched when first needed, so its words are waited for. */
 const settle = () => act(() => new Promise((drawn) => setTimeout(drawn, 20)))
 const press = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -99,7 +100,7 @@ it('says what will really go when the other person has left meanwhile, before de
     { action: 'delete', everything: false },
     { action: 'delete', everything: true },
   ])
-  expect(screen.getByText('Your account has been deleted.')).toBeTruthy()
+  expect(await screen.findByText('Your account has been deleted.')).toBeTruthy()
   expect(saved().todos).toEqual([])
 })
 
@@ -116,7 +117,7 @@ it('waits until what was added offline has been sent, so the other person gets i
   await press('Delete')
   expect(server.rows.todos).toContainEqual(row)
   expect(server.askedAccount).toEqual([{ action: 'delete', everything: false }])
-  expect(screen.getByText('Your account has been deleted.')).toBeTruthy()
+  expect(await screen.findByText('Your account has been deleted.')).toBeTruthy()
 })
 
 it('asks for the password even if the account’s address isn’t known', async () => {
@@ -144,5 +145,5 @@ it('clears a phone whose account was deleted on another one', async () => {
   server.answer = ({ table }) => (table === 'members' ? ok(null) : undefined)
   await open()
   expect(saved().todos).toEqual([])
-  expect(screen.getByRole('heading', { name: 'Not set up yet' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Not set up yet' })).toBeTruthy()
 })
