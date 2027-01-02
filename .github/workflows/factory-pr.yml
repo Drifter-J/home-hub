@@ -191,7 +191,7 @@ jobs:
             --permission-mode dontAsk
             --allowedTools "Read,Glob,Grep"
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,mcp__*"
-            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"},"rule":{"type":"string"}},"required":["file","problem"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"string"}}},"required":["pass","summary","findings","notes"],"additionalProperties":false}'
+            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"},"rule":{"type":"string"}},"required":["file","problem"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"string"}},"elsewhere":{"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"}},"required":["title","text"],"additionalProperties":false}},"required":["pass","summary","findings","notes"],"additionalProperties":false}'
       - name: Read what it cost
         id: cost
         if: ${{ !cancelled() }}
@@ -199,7 +199,8 @@ jobs:
           FILE: ${{ steps.model.outputs.execution_file }}
         run: bash .github/factory/cost.sh
 
-  # Posts the verdict as a comment and as the `Factory review` status. A plain script, not the model.
+  # Posts the verdict as a comment and as the `Factory review` status. Where the reviewer found a repair that belongs in a
+  # pull request of its own, it opens an issue for that and starts the factory on it. Plain scripts, not the model.
   verdict:
     name: Post the review
     needs: [plan, review]
@@ -207,6 +208,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      # To start `factory-start.yml` on an issue it opens.
+      actions: write
     outputs:
       next: ${{ steps.verdict.outputs.next }}
     steps:
@@ -230,6 +233,17 @@ jobs:
           VERDICT: ${{ needs.review.outputs.verdict }}
           COST: ${{ needs.review.outputs.cost }}
         run: bash .github/factory/verdict.sh
+      # After the verdict, and never in its way: the review stands whether or not this works.
+      - name: Open an issue for what belongs elsewhere
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DISPATCH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          VERDICT: ${{ needs.review.outputs.verdict }}
+        run: bash .github/factory/elsewhere.sh
 
   # Another go by the builder, for a person's comment, a clash with main, a failed check or a review that asked for changes. The job that sent it here
   # has already counted the go, and stops at five.
