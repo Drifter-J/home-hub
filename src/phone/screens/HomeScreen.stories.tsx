@@ -1,5 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { BADLY_DELAYED, DELAYED, ENDED, FULL, given, IN_CALENDAR, RAINY, STOPPED, WARM } from '../../../.storybook/home'
+import {
+  BADLY_DELAYED,
+  DELAYED,
+  ENDED,
+  FULL,
+  given,
+  IN_CALENDAR,
+  LATE_TODOS,
+  RAINY,
+  STOPPED,
+  WARM,
+} from '../../../.storybook/home'
 import PhoneApp from '../PhoneApp'
 
 /** Home as the phone shows it, tab bar included. */
@@ -19,6 +30,9 @@ export const OtherPerson: Story = { ...FullDay, globals: { person: '1' } }
 export const DueAtATime: Story = { beforeEach: () => given({ hub: IN_CALENDAR }) }
 
 export const NothingOn: Story = {}
+
+/** Your own late to-dos are counted on the To-dos tab, from any screen. Home lists both people's. */
+export const LateTodos: Story = { beforeEach: () => given({ hub: { todos: LATE_TODOS } }) }
 
 /** Before the weather and trains have answered for the first time. */
 export const Loading: Story = { beforeEach: () => given({ hub: FULL, weather: 'loading', trains: 'loading' }) }

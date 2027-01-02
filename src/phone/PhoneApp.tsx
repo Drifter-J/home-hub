@@ -3,9 +3,13 @@ import { useEffect, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { setMe, signOut, useAuth, useMe } from '@/shared/data/store'
+import { lateCount } from '@/shared/data/todos'
+import { useTodos } from '@/shared/data/useTodos'
+import { isoDate } from '@/shared/dates'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
 import { FrontPage } from '@/shared/FrontPage'
-import { PEOPLE, ownerName, personNumber } from '@/shared/people'
+import { PEOPLE, ownerName, personNumber, type Person } from '@/shared/people'
+import { useNow } from '@/shared/useNow'
 import { ownerBg } from './styles'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { HomeScreen } from './screens/HomeScreen'
@@ -36,6 +40,50 @@ function WhoAreYou() {
         </Button>
       ))}
     </FrontPage>
+  )
+}
+
+/**
+ * The tabs, over the bottom of every screen. To-dos carries a count of your own that are late, so they are noticed
+ * wherever you are. It goes when none are.
+ */
+function TabBar({ me, current, moneyGroup }: { me: Person; current: string; moneyGroup: string | undefined }) {
+  const today = isoDate(useNow())
+  const late = lateCount(useTodos(), me, today)
+  return (
+    <nav
+      aria-label="Main"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
+    >
+      <ul className="pointer-events-auto flex h-16 items-center rounded-full glass px-2 shadow-float">
+        {TABS.map(({ path, label, Icon }) => {
+          const count = path === 'todos' ? late : 0
+          return (
+            <li key={path} className="min-w-0 flex-1">
+              <a
+                href={path === 'money' ? moneyAddress(moneyGroup) : `#/${path}`}
+                aria-current={path === current ? 'page' : undefined}
+                aria-label={count > 0 ? `${label}, ${count} late` : undefined}
+                className={cn(
+                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink focus-ring active:opacity-60',
+                  path === current && 'bg-glass-fill font-bold text-accent',
+                )}
+              >
+                <span className="relative">
+                  <Icon aria-hidden="true" className="size-5.5" />
+                  {count > 0 && (
+                    <span className="absolute -top-1 left-4 min-w-4 rounded-md bg-accent px-1 text-center text-badge font-bold text-page tabular-nums">
+                      {count}
+                    </span>
+                  )}
+                </span>
+                {label}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 
@@ -90,28 +138,7 @@ export default function PhoneApp() {
           {current === 'more' && <MoreScreen me={me} />}
         </ErrorBoundary>
       </main>
-      <nav
-        aria-label="Main"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
-      >
-        <ul className="pointer-events-auto flex h-16 items-center rounded-full glass px-2 shadow-float">
-          {TABS.map(({ path, label, Icon }) => (
-            <li key={path} className="min-w-0 flex-1">
-              <a
-                href={path === 'money' ? moneyAddress(moneyGroup) : `#/${path}`}
-                aria-current={path === current ? 'page' : undefined}
-                className={cn(
-                  'flex h-13 flex-col items-center justify-center gap-1 rounded-full text-tab font-medium text-ink focus-ring active:opacity-60',
-                  path === current && 'bg-glass-fill font-bold text-accent',
-                )}
-              >
-                <Icon aria-hidden="true" className="size-5.5" />
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <TabBar me={me} current={current} moneyGroup={moneyGroup} />
     </Toasts>
   )
 }

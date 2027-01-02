@@ -30,6 +30,7 @@ import {
   plain,
   sharesFor,
   shown,
+  tabName,
   undo,
   weeksBetween,
   type Category,
@@ -334,7 +335,9 @@ const sheet = (page: Page, name: string) => page.getByRole('dialog', { name, exa
 /** Shows a tab, by tapping it in the bar at the bottom, unless it is the one on screen. */
 async function open({ page, model }: Phone, tab: Tab) {
   if (model.tab === tab) return
-  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: tab, exact: true })
+  const link = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: tabName(model, tab), exact: true })
   await link.click()
   /* The old screen stays for a moment after the tap. Without this wait, a to-do and an expense with the same name
      are mixed up: the row found is the one on the screen that is about to go. */

@@ -227,6 +227,14 @@ const CALENDAR_PLANS: Plan[] = [
   },
 ]
 
+/** Two late on one person's list and one on the other's, above one due today, which isn't late yet. */
+export const LATE_TODOS: Todo[] = [
+  { id: 'late-books', list: 'jay', title: 'Return the library books', createdAt: 1, due: day(-12) },
+  { id: 'late-tax', list: 'jay', title: 'Pay the council tax', createdAt: 2, due: day(-1) },
+  { id: 'late-bath', list: 'jay', title: 'Clean the bathroom', createdAt: 3, due: day(0) },
+  { id: 'late-laundry', list: 'mel', title: 'Pick up the laundry', createdAt: 4, due: day(-2) },
+]
+
 /** When a sample to-do was written down: three days ago, in the order given. */
 const writtenDown = (order: number) => NOW.getTime() - 3 * 86_400_000 + order
 
