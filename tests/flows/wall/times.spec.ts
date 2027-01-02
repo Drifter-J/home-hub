@@ -73,7 +73,7 @@ test('a wall turned on its side cuts nothing off', async ({ page, context }) => 
   await context.clock.install({ time: MID_MORNING })
   await serveLive(context, 'working', MID_MORNING)
   await page.goto('/wall?on=always&rotate=90')
-  await expect(page.getByRole('region', { name: 'Trains' })).toContainText('East Acton · Central')
+  await expect(page.getByRole('region', { name: 'Trains' })).toContainText('Central East Acton')
   const spilling = await page.evaluate(() =>
     [...document.querySelectorAll('.calendar,.todos,.weather,.trains')]
       .filter((block) => block.scrollHeight > block.clientHeight + 1 || block.scrollWidth > block.clientWidth + 1)

@@ -26,6 +26,29 @@ export const MinorDelays: Story = { args: { board: board(DELAYED) } }
 /** A serious fault, with trains still running. */
 export const SevereDelays: Story = { args: { board: board(BADLY_DELAYED) } }
 
+/** The same fault on the line with the longer names, which leaves the least room for a status. It is still shown whole. */
+export const SevereDelaysOnBothLines: Story = {
+  args: {
+    board: board({
+      ...RUNNING,
+      status: { central: BADLY_DELAYED.status.central, mildmay: BADLY_DELAYED.status.central },
+    }),
+  },
+}
+
+/** TfL's longer statuses are shown whole too: the station's name gives way, and the flag still says which line it is. */
+export const LongStatus: Story = {
+  args: {
+    board: board({
+      ...RUNNING,
+      status: {
+        central: { level: 'severe', text: 'Part suspended', reason: '' },
+        mildmay: { level: 'severe', text: 'Change of frequency', reason: '' },
+      },
+    }),
+  },
+}
+
 /** No trains from one station: why, and the next train from the other. */
 export const NoService: Story = { args: { board: board(STOPPED) } }
 

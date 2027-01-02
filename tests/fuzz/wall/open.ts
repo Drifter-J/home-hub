@@ -206,7 +206,7 @@ export async function openWall(context: BrowserContext, home: Household, builds:
   await expect(weather).toContainText(home.live === 'down' ? 'Weather unavailable' : '8°')
   await expect(trains).toContainText(
     {
-      working: 'East Acton · Central',
+      working: 'Central East Acton',
       down: 'Live train times paused',
       suspended: '✕ No service',
       closed: 'No more trains tonight',

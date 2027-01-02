@@ -30,11 +30,7 @@ function StationHalf({
   const stopped = trains.length === 0 && level === 'severe'
   const title = (
     <>
-      <b>{station.name}</b>
-      <i>
-        {' · '}
-        {station.line}
-      </i>
+      <strong className={`flag ${station.id}`}>{station.line}</strong> <b>{station.name}</b>
     </>
   )
 

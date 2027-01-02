@@ -613,30 +613,50 @@
   align-items: center;
   white-space: nowrap;
 }
-/* The names in use are longer than the mockup's, so the name is a size down and the line's name sits beside it. */
-.trains h3 b {
+/*
+ * The line's name as the sign over its platform has it, so the line is known before a word is read: the Central's is a
+ * solid box, and the Mildmay's, like every Overground line's, is white with two stripes along the top. Its corners are
+ * square, as a sign's are, so that it isn't taken for a status.
+ */
+.trains .flag {
   flex: none;
+  height: 34px;
+  margin-right: 8px;
+  padding: 0 8px;
+  font-size: 20px;
+  line-height: 34px;
+  font-weight: 700;
+  color: var(--page);
+}
+.trains .flag.central {
+  background: var(--line-central);
+}
+.trains .flag.mildmay {
+  border-top: 9px double var(--line-mildmay);
+  line-height: 25px;
+  background: var(--ink);
+}
+/*
+ * The station's name gives way first when a long status needs the room, as the flag has already said which it is.
+ * It keeps its first word, and only then is the status cut short. Its share of the shrinking is
+ * this large because a status even a fraction of a pixel too narrow loses its last letters.
+ */
+.trains h3 b {
+  flex: 0 100000 auto;
+  min-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 26px;
   line-height: 34px;
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-/* The line's name gives way first when a long status needs the room. Only when it is gone is the status cut short. */
-.trains h3 i {
-  flex: 0 1000 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  font-size: 20px;
-  color: var(--ink-quiet);
 }
 .trains h3 span {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-left: 14px;
+  margin-left: 8px;
   font-size: 18px;
   line-height: 26px;
   font-weight: 700;
@@ -717,8 +737,9 @@
   background: var(--stop);
   color: var(--page);
 }
-.trains .stopped h3 i {
-  color: inherit;
+/* The Central's own red is too near the half's, so the sign needs an outline to be seen. */
+.trains .stopped .flag {
+  outline: 2px solid var(--ink);
 }
 .trains .stopped h3 span {
   background: var(--page);

@@ -44,7 +44,7 @@ test('the wall shows what the phones add, but never Money', { tag: '@tutorial' }
     await expect(weather).toContainText('Coat')
     await expect(weather).not.toContainText('Weather unavailable')
     const trains = page.getByRole('region', { name: 'Trains' })
-    await expect(trains).toContainText('East Acton · Central')
+    await expect(trains).toContainText('Central East Acton')
     await expect(trains).toContainText('Minor delays')
     await expect(trains).not.toContainText('Live train times paused')
     /* Cards that do the same job are the same height. */
