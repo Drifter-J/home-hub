@@ -1,12 +1,14 @@
 import { Trash2, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { useId, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { ownerName, type Owner, type Person } from '@/shared/people'
+import { aboveKeyboard } from './aboveKeyboard'
+import { keepPageStill } from './stillPage'
 import { cardClass, ownerBadge, ownerSelected, selectedClass } from './styles'
 
 export function BottomSheet({
@@ -25,15 +27,18 @@ export function BottomSheet({
   initialFocus?: RefObject<HTMLElement | null> | undefined
   children: ReactNode
 }) {
+  useEffect(() => (open ? keepPageStill() : undefined), [open])
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <SheetContent
+        ref={aboveKeyboard}
         side="bottom"
         showCloseButton={false}
         initialFocus={initialFocus}
         /* Never taller than the screen less 88px at the top: the toast sits there while a sheet is open, and that
-           is room for two lines of it. */
-        className="mx-auto max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] max-w-md gap-4 overflow-y-auto rounded-t-3xl border-edge bg-card px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
+           is room for two lines of it. While the phone's keyboard is up, the sheet sits on it and the screen is what
+           is left above it. */
+        className="mx-auto max-h-[calc(var(--keyboard-room,100dvh)-5.5rem-env(safe-area-inset-top))] max-w-md gap-4 overflow-y-auto overscroll-contain rounded-t-3xl border-edge bg-card px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-base shadow-sheet duration-300 ease-settle data-[side=bottom]:bottom-[var(--keyboard-rise,0px)] data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="h-1 w-9 shrink-0 self-center rounded-full bg-edge-strong" />
         <div className="flex items-start justify-between gap-3">

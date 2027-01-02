@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor } from 'storybook/test'
 import { FULL, given, IN_CALENDAR, LATE_TODOS } from '../../../.storybook/home'
 import { onPage, tap } from '../../../.storybook/page'
+import { withKeyboard } from '../../../.storybook/keyboard'
 import PhoneApp from '../PhoneApp'
 
 /** To-dos as the phone shows it, tab bar included. */
@@ -52,6 +53,18 @@ export const AddingBesideAList: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add to Person 1' }))
     await onPage(canvasElement).findByRole('dialog')
+  },
+}
+
+/** With the phone's keyboard up, the sheet sits on top of it, fits the room left and is scrolled to the field. */
+export const AddingWithKeyboard: Story = {
+  beforeEach: () => {
+    given({ tab: 'todos' })
+    return withKeyboard()
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add to Person 1' }))
+    await userEvent.type(await onPage(canvasElement).findByLabelText('To-do'), 'Collect the parcel')
   },
 }
 
