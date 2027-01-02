@@ -52,6 +52,7 @@ it('keeps a payment in the currency it was started in, and says when that has be
   await open({ groups: [trip], money: [inYen] })
   await press('Group, Home')
   await press(/^Japan/)
+  await press('More actions')
   await press('Settle up')
   type('Amount in yen', '1000')
   /* Pounds are offered first, but are not what is being paid. */
@@ -69,6 +70,7 @@ it('keeps a payment that was started with nothing owed, whatever is added meanwh
   await open({ groups: [trip] })
   await press('Group, Home')
   await press(/^Japan/)
+  await press('More actions')
   await press('Settle up')
   type('Amount in yen', '1000')
   const taxi = { ...inYen, id: 'b', title: 'Taxi', currency: 'GBP' }

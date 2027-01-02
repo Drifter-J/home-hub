@@ -25,11 +25,11 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'share')
 })
 
-async function exportWith(share: (data: ShareData) => Promise<void>, button = 'Export CSV') {
+async function exportWith(share: (data: ShareData) => Promise<void>, buttons = ['More actions', 'Export CSV']) {
   Object.assign(navigator, { canShare: () => true, share })
   const { default: PhoneApp } = await import('./PhoneApp')
   render(<PhoneApp />)
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: button })))
+  for (const name of buttons) await act(async () => fireEvent.click(screen.getByRole('button', { name })))
 }
 
 it('hands the file to the share sheet', async () => {
@@ -53,6 +53,6 @@ it('says so when sharing fails', async () => {
 
 it('says so when a copy of everything can’t be shared either', async () => {
   history.replaceState(null, '', '/#/more')
-  await exportWith(() => Promise.reject(new DOMException('Refused', 'NotAllowedError')), 'Export my data')
+  await exportWith(() => Promise.reject(new DOMException('Refused', 'NotAllowedError')), ['Export my data'])
   expect(screen.getByText(FAILED)).toBeTruthy()
 })

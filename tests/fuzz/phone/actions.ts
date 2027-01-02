@@ -219,6 +219,7 @@ const ACTIONS = {
   deleteEntry: fc.record({ which, swipe: fc.boolean() }),
   search: fc.record({ which, for: fc.constantFrom('part of a name', 'something else', 'nothing') }),
   addedBy: fc.record({ who: fc.constantFrom('Anyone', 'You', 'the other') }),
+  closeSearch: fc.record({}),
   addGroup: fc.record({ name: fc.constantFrom(...GROUPS), currency }),
   showGroup: fc.record({ which }),
   editGroup: fc.record({ name: maybe(fc.constantFrom(...GROUPS)), currency: maybe(currency) }),
@@ -262,6 +263,7 @@ const WEIGHTS: Record<Name, number> = {
   deleteEntry: 3,
   search: 2,
   addedBy: 2,
+  closeSearch: 1,
   addGroup: 2,
   showGroup: 2,
   editGroup: 1,
@@ -745,14 +747,33 @@ const expenseTitles = (model: Model) => [
 ]
 const groupWords = (model: Model) => (groupShown(model) ? ` (in ${quote(groupShown(model)?.name ?? '')})` : '')
 
-/** Shows every entry of the group on Money: clears the search and the "Added by" choice, and asks for the older months. */
+/** Taps one of the things behind the three dots on Money. */
+async function chooseAction(page: Page, name: 'Search and filter' | 'Settle up') {
+  await main(page).getByRole('button', { name: 'More actions' }).click()
+  await sheet(page, 'More actions').getByRole('button', { name }).click()
+}
+
+/** The card on Money that searches and filters, which may be closed. */
+async function findCard(phone: Phone) {
+  await open(phone, 'Money')
+  await main(phone.page).getByRole('button', { name: 'More actions' }).waitFor()
+  return main(phone.page).getByRole('region', { name: 'Find an expense' })
+}
+
+/** The same card, opened if it was closed. */
+async function openFindCard(phone: Phone) {
+  const card = await findCard(phone)
+  if (!(await card.isVisible())) await chooseAction(phone.page, 'Search and filter')
+  return card
+}
+
+const closeFindCard = (card: Locator) => card.getByRole('button', { name: 'Close search and filter' }).click()
+
+/** Shows every entry of the group on Money: closes the search card, which clears it, and asks for the older months. */
 async function showAll(phone: Phone) {
   const { page } = phone
-  await open(phone, 'Money')
-  const search = page.getByRole('searchbox', { name: 'Search by name' })
-  if ((await search.inputValue()) !== '') await search.fill('')
-  const anyone = main(page).getByRole('group', { name: 'Added by' }).getByRole('button', { name: 'Anyone' })
-  if ((await anyone.getAttribute('aria-pressed')) !== 'true') await anyone.click()
+  const card = await findCard(phone)
+  if (await card.isVisible()) await closeFindCard(card)
   const older = main(page).getByRole('button', { name: 'Show older' })
   while (await older.isVisible()) await older.click()
 }
@@ -899,12 +920,12 @@ function settleUp(phone: Phone, made: Made<'settleUp'>): Step | null {
   const text = from === owing ? plain(paid, code) : typed(paid, code, made.typing)
   return {
     words:
-      `On Money${groupWords(model)}, tap Settle up${owed.length > 1 ? `, choose ${quote(owes(balance, model.me, code))}` : ''} ` +
+      `On Money${groupWords(model)}, tap the three dots, then Settle up${owed.length > 1 ? `, choose ${quote(owes(balance, model.me, code))}` : ''} ` +
       `and record ${asOffered ? 'the amount offered' : `${shown(paid, code)} (typed ${quote(text)})`}, ` +
       `paid by ${made.paidByMe ? 'you' : ownerName[from]}`,
     run: async () => {
       await open(phone, 'Money')
-      await main(page).getByRole('button', { name: 'Settle up' }).click()
+      await chooseAction(page, 'Settle up')
       const form = sheet(page, 'Record a payment')
       if (settling !== owed[0])
         await choose(form.getByRole('combobox', { name: 'What to settle' }), owes(balance, model.me, code))
@@ -965,7 +986,7 @@ function deleteEntry(phone: Phone, made: Made<'deleteEntry'>): Step | null {
 }
 
 function search(phone: Phone, made: Made<'search'>): Step | null {
-  const { page, model } = phone
+  const { model } = phone
   if (moneyShown(model).length === 0) return null
   const expense = at(moneyShown(model).filter(isExpense), made.which)
   const text =
@@ -977,29 +998,38 @@ function search(phone: Phone, made: Made<'search'>): Step | null {
   return {
     words: `On Money${groupWords(model)}, ${text === '' ? 'clear the search' : `search for ${quote(text)}`}`,
     run: async () => {
-      await open(phone, 'Money')
-      const field = page.getByRole('searchbox', { name: 'Search by name' })
+      const card = await openFindCard(phone)
+      const field = card.getByRole('searchbox', { name: 'Search by name' })
       if (text !== '') return write(field, text)
       /* The cross is only there while something is typed. */
-      if ((await field.inputValue()) !== '')
-        await main(page).getByRole('button', { name: 'Clear Search by name' }).click()
+      if ((await field.inputValue()) !== '') await card.getByRole('button', { name: 'Clear Search by name' }).click()
       await expect(field).toHaveValue('')
     },
   }
 }
 
 function addedBy(phone: Phone, made: Made<'addedBy'>): Step | null {
-  const { page, model } = phone
+  const { model } = phone
   if (moneyShown(model).length === 0) return null
   const label = made.who === 'the other' ? ownerName[otherPerson(model.me)] : made.who
   return {
     words: `On Money${groupWords(model)}, show what was added by ${label}`,
     run: async () => {
-      await open(phone, 'Money')
-      await main(page)
-        .getByRole('group', { name: 'Added by' })
-        .getByRole('button', { name: label, exact: true })
-        .click()
+      const card = await openFindCard(phone)
+      await card.getByRole('group', { name: 'Added by' }).getByRole('button', { name: label, exact: true }).click()
+    },
+  }
+}
+
+function closeSearch(phone: Phone): Step | null {
+  const { model } = phone
+  if (moneyShown(model).length === 0) return null
+  return {
+    words: `On Money${groupWords(model)}, close the search`,
+    run: async () => {
+      const card = await findCard(phone)
+      if (!(await card.isVisible())) return 'skipped'
+      await closeFindCard(card)
     },
   }
 }
@@ -1372,6 +1402,8 @@ function stepFor(phone: Phone, made: Action): Step | null {
       return search(phone, made)
     case 'addedBy':
       return addedBy(phone, made)
+    case 'closeSearch':
+      return closeSearch(phone)
     case 'addGroup':
       return addGroup(phone, made)
     case 'showGroup':

@@ -32,8 +32,9 @@ it.each([
   history.replaceState(null, '', `/#/${screenPath}`)
   const { default: PhoneApp } = await import('./PhoneApp')
   render(<PhoneApp />)
-  /* New groups are started from the list of them. */
+  /* New groups are started from the list of them, and a payment from the sheet of actions. */
   if (open === 'New group') fireEvent.click(screen.getByRole('button', { name: 'Group, Home' }))
+  if (open === 'Settle up') fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
   if (open) fireEvent.click(screen.getByRole('button', { name: open }))
   await act(() => new Promise((drawn) => setTimeout(drawn, 20)))
   const field = screen.getByLabelText(label)

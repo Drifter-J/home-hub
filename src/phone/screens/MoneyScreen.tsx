@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Ellipsis, Plus } from 'lucide-react'
 import { useDeferredValue, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -403,7 +403,61 @@ function EntryDetail({
   )
 }
 
-type SheetName = 'add' | 'settle' | 'groups' | 'newGroup' | 'editGroup'
+/** What the list is narrowed to. */
+interface Find {
+  search: string
+  addedBy: AddedBy
+}
+const EVERYTHING: Find = { search: '', addedBy: 'anyone' }
+
+/** Narrows the list to a name, to what one person added, or both. */
+function FindCard({
+  me,
+  find,
+  onChange,
+  onClose,
+}: {
+  me: Person
+  find: Find
+  onChange: (find: Find) => void
+  onClose: () => void
+}) {
+  const other = otherPerson(me)
+  return (
+    <Card aria-label="Find an expense">
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <TextField
+            label="Search by name"
+            type="search"
+            /* The browser draws a cross of its own in a search field. One is enough. */
+            className={cn(inputClass, 'appearance-none [&::-webkit-search-cancel-button]:hidden')}
+            value={find.search}
+            onChange={(search) => onChange({ ...find, search })}
+            enterKeyHint="search"
+            placeholder="Groceries"
+          />
+        </div>
+        {/* A word, as the cross in the field only clears what was typed. */}
+        <Button variant="quiet" aria-label="Close search and filter" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+      <Segmented
+        label="Added by"
+        value={find.addedBy}
+        onChange={(addedBy) => onChange({ ...find, addedBy })}
+        choices={[
+          { value: 'anyone', label: 'Anyone' },
+          { value: me, label: 'You', owner: me },
+          { value: other, label: ownerName[other], owner: other },
+        ]}
+      />
+    </Card>
+  )
+}
+
+type SheetName = 'add' | 'actions' | 'settle' | 'groups' | 'newGroup' | 'editGroup'
 
 export function MoneyScreen({
   me,
@@ -430,9 +484,9 @@ export function MoneyScreen({
   const balances = balancesFor(money, me)
   const figures: [Currency, number][] = balances.length > 0 ? balances : [[group.currency, 0]]
   const [shown, setShown] = useState(MONTHS_AT_A_TIME)
-  const [search, setSearch] = useState('')
-  const [addedBy, setAddedBy] = useState<AddedBy>('anyone')
-  const other = otherPerson(me)
+  /* Null while the search card is closed, so nothing out of sight can narrow the list. */
+  const [find, setFind] = useState<Find | null>(null)
+  const { search, addedBy } = find ?? EVERYTHING
   /* The letters show at once, and a long list catches up. */
   const found = matching(money, useDeferredValue(search), addedBy)
   const months = byMonth(found)
@@ -443,8 +497,7 @@ export function MoneyScreen({
   const show = (id: string | undefined) => {
     onGroup(id)
     setShown(MONTHS_AT_A_TIME)
-    setSearch('')
-    setAddedBy('anyone')
+    setFind(null)
     closeSheet()
   }
   /* Everything in the group, whatever is being searched for, as the balance is. The mark in front tells Excel it holds accents. */
@@ -476,23 +529,20 @@ export function MoneyScreen({
       </ScreenTitle>
       <CardStack>
         <GroupButton name={group.name} onOpen={() => setSheet('groups')} />
-        <Card aria-label="Balance">
-          {figures.map(([currency, pence]) => (
-            <p key={currency} className="grid gap-1">
-              <span className="text-label text-ink-quiet">{balanceLabel(pence, me)}</span>
-              <b className={cn('text-figure tabular-nums', owingText(whoOwes(pence, me)))}>
-                {formatPence(pence, currency)}
-              </b>
-            </p>
-          ))}
-          <ButtonRow>
-            <Button variant="secondary" disabled={money.length === 0} onClick={exportAll}>
-              Export CSV
-            </Button>
-            <Button variant="secondary" onClick={() => setSheet('settle')}>
-              Settle up
-            </Button>
-          </ButtonRow>
+        <Card aria-label="Balance" className="flex items-start">
+          <div className="grid min-w-0 flex-1 gap-3">
+            {figures.map(([currency, pence]) => (
+              <p key={currency} className="grid gap-1">
+                <span className="text-label text-ink-quiet">{balanceLabel(pence, me)}</span>
+                <b className={cn('text-figure tabular-nums', owingText(whoOwes(pence, me)))}>
+                  {formatPence(pence, currency)}
+                </b>
+              </p>
+            ))}
+          </div>
+          <Button variant="tertiary" size="icon" aria-label="More actions" onClick={() => setSheet('actions')}>
+            <Ellipsis aria-hidden="true" />
+          </Button>
         </Card>
         {money.length === 0 && (
           <Empty>
@@ -500,30 +550,7 @@ export function MoneyScreen({
             {group.id === undefined && ', or record your opening balance as an expense'}.
           </Empty>
         )}
-        {money.length > 0 && (
-          <Card aria-label="Find an expense">
-            <TextField
-              label="Search by name"
-              type="search"
-              /* The browser draws a cross of its own in a search field. One is enough. */
-              className={cn(inputClass, 'appearance-none [&::-webkit-search-cancel-button]:hidden')}
-              value={search}
-              onChange={setSearch}
-              enterKeyHint="search"
-              placeholder="Groceries"
-            />
-            <Segmented
-              label="Added by"
-              value={addedBy}
-              onChange={setAddedBy}
-              choices={[
-                { value: 'anyone', label: 'Anyone' },
-                { value: me, label: 'You', owner: me },
-                { value: other, label: ownerName[other], owner: other },
-              ]}
-            />
-          </Card>
-        )}
+        {find && money.length > 0 && <FindCard me={me} find={find} onChange={setFind} onClose={() => setFind(null)} />}
         {money.length > 0 && found.length === 0 && <Empty>Nothing matches.</Empty>}
         {months.slice(0, shown).map(([month, entries]) => (
           <section key={month} className="grid gap-2">
@@ -557,6 +584,39 @@ export function MoneyScreen({
         note={groups.length > 0 ? group.name : undefined}
       >
         <ExpenseForm group={group} me={me} onClose={closeSheet} />
+      </BottomSheet>
+      <BottomSheet
+        open={sheet === 'actions'}
+        onClose={closeSheet}
+        title="More actions"
+        note={groups.length > 0 ? group.name : undefined}
+      >
+        <div className="grid gap-3">
+          <Button
+            variant="secondary"
+            disabled={money.length === 0}
+            onClick={() => {
+              /* One that is already open keeps what was typed. */
+              setFind((now) => now ?? EVERYTHING)
+              closeSheet()
+            }}
+          >
+            Search and filter
+          </Button>
+          <Button variant="secondary" onClick={() => setSheet('settle')}>
+            Settle up
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={money.length === 0}
+            onClick={() => {
+              exportAll()
+              closeSheet()
+            }}
+          >
+            Export CSV
+          </Button>
+        </div>
       </BottomSheet>
       <BottomSheet
         open={sheet === 'settle'}
