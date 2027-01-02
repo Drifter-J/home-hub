@@ -110,29 +110,34 @@ async function calendarShows(page: Page, model: Model) {
   ).toBeVisible()
 }
 
-/** Whose entries the "Added by" choice on screen asks for. */
-async function addedByChosen(page: Page, me: Person): Promise<Person | 'anyone'> {
-  const chosen = main(page).getByRole('group', { name: 'Added by' }).getByRole('button', { pressed: true })
-  const label = await chosen.innerText()
-  return label === 'Anyone' ? 'anyone' : label === 'You' ? me : otherPerson(me)
+/** What the search card on screen asks for. While it is closed, that is everything. */
+async function findShown(page: Page, me: Person): Promise<{ search: string; addedBy: Person | 'anyone' }> {
+  const card = main(page).getByRole('region', { name: 'Find an expense' })
+  if (!(await card.isVisible())) return { search: '', addedBy: 'anyone' }
+  const search = await card.getByRole('searchbox', { name: 'Search by name' }).inputValue()
+  const label = await card.getByRole('group', { name: 'Added by' }).getByRole('button', { pressed: true }).innerText()
+  return { search, addedBy: label === 'Anyone' ? 'anyone' : label === 'You' ? me : otherPerson(me) }
 }
 
-/** Money's balance is the one worked out from the saved entries, and it lists the entries that match the search. */
+/**
+ * Money's balance is the one worked out from the saved entries. It lists the entries that match the search, and
+ * every one while there is no search on screen.
+ */
 async function moneyShows(page: Page, model: Model, saved: Saved) {
   const group = groupShown(model)
   const entries = saved.money.filter((entry) => entry.group === group?.id)
   const balance = main(page).getByRole('region', { name: 'Balance' })
   await expect(balance, 'the balance is the one the saved entries add up to').toHaveText(
-    /* As the card's text runs together: each line and its figure, then the two buttons. */
-    `${balanceWords(entries, model.me, group?.currency ?? 'GBP').join('')}Export CSVSettle up`,
+    /* As the card's text runs together: each line and its figure. */
+    balanceWords(entries, model.me, group?.currency ?? 'GBP').join(''),
   )
   await expect(main(page).getByRole('button', { name: `Group, ${group?.name ?? 'Home'}`, exact: true })).toBeVisible()
 
   const rows = main(page).getByRole('listitem')
   const mine = moneyShown(model)
   if (mine.length === 0) return expect(rows, 'Money lists no entries').toHaveCount(0)
-  const search = await page.getByRole('searchbox', { name: 'Search by name' }).inputValue()
-  const found = matching(mine, search, await addedByChosen(page, model.me))
+  const { search, addedBy } = await findShown(page, model.me)
+  const found = matching(mine, search, addedBy)
   const months = [...new Set(found.map((entry: MoneyEntry) => entry.date.slice(0, 7)))].toSorted().toReversed()
   /* The rest are a tap on "Show older" away. How many of those taps there have been is the screen's own business. */
   const older = await main(page).getByRole('button', { name: 'Show older' }).isVisible()

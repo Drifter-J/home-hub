@@ -32,6 +32,21 @@ const openGroups: Play = async ({ canvas, canvasElement, userEvent }) => {
   await onPage(canvasElement).findByRole('dialog')
 }
 
+/** Opens the sheet of things done now and then, and answers what it holds. */
+const openActions = async ({ canvas, canvasElement, userEvent }: Parameters<Play>[0]) => {
+  await userEvent.click(canvas.getByRole('button', { name: 'More actions' }))
+  return within(await onPage(canvasElement).findByRole('dialog', { name: 'More actions' }))
+}
+
+/** Shows the search card, as a finger would: the sheet hands the focus back to its button, and no ring stays there. */
+const openSearch: Play = async (context) => {
+  const actions = await openActions(context)
+  await context.userEvent.click(actions.getByRole('button', { name: 'Search and filter' }))
+  const more = context.canvas.getByRole('button', { name: 'More actions' })
+  await waitFor(() => expect(more).toHaveFocus())
+  more.blur()
+}
+
 /** Home's costs over two months: paid by each, split each way, and one payment back. You owe, so the balance is in
  *  your colour. */
 export const Home: Story = {}
@@ -57,14 +72,33 @@ export const SettledUp: Story = { beforeEach: settledUp }
 /** Before Money has been fetched for the first time, with an online account. */
 export const FirstFetch: Story = { beforeEach: () => given({ tab: 'money', shared: true, moneyKnown: false }) }
 
+/** What is done now and then is out of the way until it is asked for. */
+export const MoreActions: Story = {
+  play: async (context) => {
+    await openActions(context)
+  },
+}
+
+/** With no expenses there is nothing to search or export. A payment can still be recorded. */
+export const MoreActionsWithNoExpenses: Story = { ...NoExpenses, ...MoreActions }
+
+/** The search card, as it opens above the expenses. */
+export const SearchAndFilter: Story = { play: openSearch }
+
 /** The search found nothing. */
 export const NothingMatches: Story = {
-  play: ({ canvas, userEvent }) => userEvent.type(canvas.getByLabelText('Search by name'), 'Piano'),
+  play: async (context) => {
+    await openSearch(context)
+    await context.userEvent.type(context.canvas.getByLabelText('Search by name'), 'Piano')
+  },
 }
 
 /** Only what the other person added. */
 export const AddedByTheOther: Story = {
-  play: ({ canvas, userEvent }) => tap(userEvent, canvas.getByRole('button', { name: 'Person 1' })),
+  play: async (context) => {
+    await openSearch(context)
+    await tap(context.userEvent, context.canvas.getByRole('button', { name: 'Person 1' }))
+  },
 }
 
 /** Every group with its own balance, and a tick by the one on screen. */
@@ -121,9 +155,10 @@ export const PaymentDetails: Story = {
   },
 }
 
-const settleUp: Play = async ({ canvas, canvasElement, userEvent }) => {
-  await userEvent.click(canvas.getByRole('button', { name: 'Settle up' }))
-  await onPage(canvasElement).findByRole('dialog')
+const settleUp: Play = async (context) => {
+  const actions = await openActions(context)
+  await context.userEvent.click(actions.getByRole('button', { name: 'Settle up' }))
+  await onPage(context.canvasElement).findByRole('dialog', { name: 'Record a payment' })
 }
 
 /** It starts as whoever owes paying all of it back. */
@@ -133,7 +168,7 @@ export const SettlingUp: Story = { play: settleUp }
 export const PayingTheOtherWay: Story = {
   play: async (context) => {
     await settleUp(context)
-    const sheet = within(onPage(context.canvasElement).getByRole('dialog'))
+    const sheet = within(onPage(context.canvasElement).getByRole('dialog', { name: 'Record a payment' }))
     await tap(context.userEvent, sheet.getByRole('button', { name: 'Person 1' }))
   },
 }
