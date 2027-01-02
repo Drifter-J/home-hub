@@ -2,6 +2,7 @@ import {
   dragTo,
   expect,
   expectFitsPhone,
+  fingerDown,
   holdGrip,
   isoToday,
   openPhone,
@@ -608,5 +609,61 @@ test('drag a to-do further than the screen', async ({ page, step }) => {
       await expect(row).not.toHaveAttribute('data-drag')
       await expect(rows).toHaveText(names)
     }
+  })
+})
+
+test('scroll past the end of a sheet', async ({ page, step }) => {
+  const todos = Array.from({ length: 24 }, (_, i) => ({ id: `${i}`, list: 'jay', title: `Chore ${i}`, createdAt: i }))
+  await openPhoneWith(page, { todos }, '/#/todos')
+  /* An iPhone slides the page about even while a sheet has it locked. A test browser doesn't, so the lock is undone. */
+  await page.addStyleTag({ content: 'body { overflow: visible !important }' })
+  const sheet = page.getByRole('dialog', { name: 'Add' })
+  const save = sheet.getByRole('button', { name: 'Add to-do' })
+  const scrolled = () => page.evaluate(() => window.scrollY)
+  const swipeUp = async (from: number) => {
+    const finger = await fingerDown(page, { x: 20, y: from })
+    await finger.moveTo({ x: 20, y: from - 200 })
+    await finger.lift()
+    /* Long enough for the page to have moved, if it is going to. */
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 20; frame += 1) await new Promise(requestAnimationFrame)
+    })
+  }
+
+  await step('With the keyboard up', 'The sheet scrolls to its end and stops. The page behind stays.', async () => {
+    await page.getByRole('button', { name: 'Add to a list' }).click()
+    await sheet.getByLabel('To-do', { exact: true }).click()
+    /* A test browser has no keyboard either, so it is told that one has left 400 pixels to see. */
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 400 })
+      window.visualViewport?.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(async () => (await sheet.boundingBox())?.y).toBe(88)
+    /* The first reaches the end. The second starts there, and has nowhere to go. */
+    await swipeUp(380)
+    await swipeUp(380)
+    await expect(save).toBeInViewport({ ratio: 1 })
+    expect((await save.boundingBox())?.y).toBeLessThan(400 - 44)
+    expect(await scrolled()).toBe(0)
+  })
+
+  await step('With nothing to scroll', 'A sheet that fits stays still, and so does the page.', async () => {
+    await page.evaluate(() => {
+      Reflect.deleteProperty(window.visualViewport ?? {}, 'height')
+      window.visualViewport?.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(async () => (await sheet.boundingBox())?.y).toBeGreaterThan(300)
+    await swipeUp(600)
+    expect(await scrolled()).toBe(0)
+    /* On the page itself, dimmed behind the sheet. */
+    await swipeUp(280)
+    expect(await scrolled()).toBe(0)
+  })
+
+  await step('Once it is closed', 'The page scrolls again.', async () => {
+    await sheet.getByRole('button', { name: 'Close' }).click()
+    await expect(sheet).toBeHidden()
+    await swipeUp(600)
+    expect(await scrolled()).toBeGreaterThan(0)
   })
 })
