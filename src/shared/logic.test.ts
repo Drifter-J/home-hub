@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balanceFor, balancesFor, byMonth, formatPence, parseAmount, parseShare, splitEqually } from './data/money'
 import { EMPTY, parseHub } from './data/parse'
-import { dueLabel, dueTodayOrLate, forList } from './data/todos'
+import { dueLabel, dueTodayOrLate, forList, moveTodo } from './data/todos'
 import type { MoneyEntry, Todo } from './data/types'
 import { isHomeAddress } from './homeAddress'
 import { clockFromMinutes, daysBetween, isIsoDate, isoDate } from './dates'
@@ -132,16 +132,47 @@ describe('to-dos', () => {
   })
   const start = new Date(2027, 0, 14).getTime()
   const todos = [
-    todo('no date'),
-    todo('later', { due: '2027-01-20' }),
-    todo('late', { due: '2027-01-12' }),
+    todo('newest', { due: '2027-01-12', createdAt: 9 }),
+    todo('second of two added at once', { createdAt: 5 }),
+    todo('first of two added at once', { createdAt: 5 }),
+    todo('oldest', { due: '2027-01-20' }),
     todo('done today', { doneAt: start + 5 }),
     todo('done yesterday', { doneAt: start - 5 }),
     todo('hers', { list: 'mel', due: today }),
   ]
-  it('orders a list and drops what was finished before today', () =>
-    expect(forList(todos, 'jay', start).map((t) => t.id)).toEqual(['late', 'later', 'no date', 'done today']))
-  it('finds what is due', () => expect(dueTodayOrLate(todos, today).map((t) => t.id)).toEqual(['late', 'hers']))
+  it('lists the oldest first, and drops what was finished before today', () =>
+    expect(forList(todos, 'jay', start).map((t) => t.id)).toEqual([
+      'oldest',
+      'first of two added at once',
+      'second of two added at once',
+      'newest',
+      'done today',
+    ]))
+  it('finds what is due', () => expect(dueTodayOrLate(todos, today).map((t) => t.id)).toEqual(['newest', 'hers']))
+})
+
+describe('moving a to-do', () => {
+  const at = (id: string, createdAt: number): Todo => ({ id, list: 'jay', title: id, createdAt })
+  const times = (todos: Todo[]) => Object.fromEntries(todos.map((todo) => [todo.id, todo.createdAt]))
+
+  it('puts it halfway between its new neighbours, and sends nothing else', () => {
+    const todos = [at('a', 1000), at('b', 2000), at('c', 3000)]
+    const after = moveTodo(todos, 'c', 1, 9000)
+    expect(times(after)).toEqual({ a: 1000, b: 2000, c: 1500 })
+    expect(after.filter((todo) => !todos.includes(todo)).map((todo) => todo.id)).toEqual(['c'])
+  })
+  it('makes room when there is no time free between them', () =>
+    expect(times(moveTodo([at('a', 10), at('b', 11), at('c', 12), at('d', 500)], 'd', 1, 9000))).toEqual({
+      a: 10,
+      d: 11,
+      b: 12,
+      c: 13,
+    }))
+  it('stays below now at the bottom, so what is added next still goes under it', () => {
+    const moved = times(moveTodo([at('a', 1000), at('b', 2000)], 'a', 1, 9000)).a
+    expect(moved).toBeGreaterThan(2000)
+    expect(moved).toBeLessThan(9000)
+  })
 })
 
 describe('saved data', () => {

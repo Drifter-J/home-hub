@@ -17,6 +17,7 @@ import {
   matching,
   moneyShown,
   newModel,
+  openOn,
   otherPerson,
   ownerName,
   tabName,
@@ -70,7 +71,7 @@ async function homeShows(page: Page, model: Model) {
     await expect(due.getByRole('button', { name: `Tick off ${todo.title}`, exact: true })).toBeVisible()
 }
 
-/** To-dos counts what is left on each list, then what was finished today, and has a row for every one. */
+/** To-dos counts what is left on each list, then what was finished today, and has a row for every one, in order. */
 async function todosShows(page: Page, model: Model) {
   const todos = model.saved.todos.map((todo) => asShown(model.saved, todo))
   const done = todos.filter((todo) => !isOpen(todo))
@@ -87,6 +88,15 @@ async function todosShows(page: Page, model: Model) {
     if (start === undefined || !isOpen(todo) || (todo.due ?? TODAY) < TODAY) continue
     const row = main(page).getByRole('listitem').filter({ has: circle })
     await expect(row, `To-dos says when “${todo.title}” is`).toContainText(`, ${clock(start)}`)
+  }
+  for (const list of LISTS) {
+    const ticks = main(page)
+      .getByRole('region', { name: listName(list), exact: true })
+      .getByRole('button', { name: /^Tick off / })
+    expect(
+      await ticks.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))),
+      `${listName(list)} is in order, the newest at the bottom`,
+    ).toEqual(openOn(todos, list).map((todo) => `Tick off ${todo.title}`))
   }
 }
 

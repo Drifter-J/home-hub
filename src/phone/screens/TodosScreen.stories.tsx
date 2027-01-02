@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, waitFor } from 'storybook/test'
 import { FULL, given, IN_CALENDAR, LATE_TODOS } from '../../../.storybook/home'
 import { onPage, tap } from '../../../.storybook/page'
 import PhoneApp from '../PhoneApp'
@@ -22,6 +23,21 @@ export const OtherPerson: Story = { globals: { person: '1' } }
 export const Late: Story = { beforeEach: () => given({ hub: { todos: LATE_TODOS }, tab: 'todos' }) }
 
 export const Empty: Story = { beforeEach: () => given({ tab: 'todos' }) }
+
+/** Held by its grip and dragged down: it is lifted out of the card, and the one it has passed has moved up. */
+export const Reordering: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const grip = canvas.getByRole('button', { name: /^Move Renew the railcard/ })
+    const { top } = grip.getBoundingClientRect()
+    await userEvent.pointer([
+      { target: grip, keys: '[MouseLeft>]', coords: { clientY: top } },
+      { coords: { clientY: top + 40 } },
+    ])
+    /* A finger shows no focus ring. */
+    grip.blur()
+    await waitFor(() => expect(canvas.getByText('Book the boiler service').closest('li')?.style.transform).toMatch(/-/))
+  },
+}
 
 /** The + adds to your own list first, with a date. */
 export const Adding: Story = {

@@ -176,12 +176,13 @@ export const REPEATING_PLAN: Plan = {
 
 /** Every list with something on it: late, due today, due later, undated, and one finished this morning. */
 export const todosFrom = (from = NOW): Todo[] => {
-  const made = from.getTime() - 3 * 86_400_000
+  let writtenAt = from.getTime() - 3 * 86_400_000
+  /* Each a moment after the one before, so a list shows them in this order. */
   const todo = (id: string, list: Todo['list'], title: string, more: Partial<Todo> = {}): Todo => ({
     id,
     list,
     title,
-    createdAt: made + id.length,
+    createdAt: (writtenAt += 1),
     ...more,
   })
   return [

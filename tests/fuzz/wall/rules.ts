@@ -70,7 +70,10 @@ const DATE_WORDS = /^[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2,3}$/
 
 const listName = { ...ownerName, shopping: 'Groceries' }
 
-/** Each list as the wall promises it: open ones first, by date, then what was finished today; three, then a count. */
+/**
+ * Each list as the wall promises it: open ones first, then what was finished today, both in the order they were added;
+ * three, then a count.
+ */
 function listsPromised(todos: Todo[], today: IsoDate): ListShown[] {
   const startOfToday = startOfDay(today)
   const isOpen = (todo: Todo) => todo.doneAt === undefined
@@ -80,8 +83,9 @@ function listsPromised(todos: Todo[], today: IsoDate): ListShown[] {
       .toSorted(
         (a, b) =>
           Number(!isOpen(a)) - Number(!isOpen(b)) ||
-          (a.due ?? '9999').localeCompare(b.due ?? '9999') ||
-          a.createdAt - b.createdAt,
+          a.createdAt - b.createdAt ||
+          /* Added at the same moment: by id, so that every screen shows the same order. */
+          (a.id < b.id ? -1 : 1),
       )
     const due = (todo: Todo): Pick<TodoShown, 'due' | 'late'> => {
       if (!todo.due || !isOpen(todo)) return { due: null, late: false }

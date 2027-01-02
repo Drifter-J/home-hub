@@ -21,6 +21,8 @@ const CARD_MS = 2600
 const TAP_MS = 700
 const LOOK_MS = 1200
 const KEY_MS = 55
+/* Between two touches of a finger that is moving, which are 10 pixels apart. */
+const DRAG_MS = 60
 /* White, so it is never mistaken for a person's colour or a train's. */
 const TAP_MARK =
   'width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; background: rgba(255, 255, 255, 0.35)'
@@ -230,22 +232,69 @@ export async function pickDate(field: Locator, date: string) {
   await expect(sheet).toBeHidden()
 }
 
+interface Point {
+  x: number
+  y: number
+}
+
 /**
- * Swipes a row left with a finger, far enough to uncover what is behind it. The finger is moved a touch at a time,
- * as the browser's own ready-made swipe does nothing on Linux, where CI runs.
+ * Puts a finger on the screen. It is moved a touch at a time, as the browser's own ready-made swipe does nothing on
+ * Linux, where CI runs.
  */
+export async function fingerDown(page: Page, from: Point) {
+  const browser = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) =>
+    browser.send('Input.dispatchTouchEvent', { type, touchPoints })
+  let at = from
+  await touch('touchStart', [at])
+  return {
+    async moveTo(to: Point) {
+      const start = at
+      const touches = Math.ceil(Math.hypot(to.x - start.x, to.y - start.y) / 10)
+      for (let i = 1; i <= touches; i += 1) {
+        const part = i / touches
+        at = { x: start.x + (to.x - start.x) * part, y: start.y + (to.y - start.y) * part }
+        await touch('touchMove', [at])
+        if (TUTORIAL) await page.waitForTimeout(DRAG_MS)
+      }
+    },
+    async lift() {
+      await touch('touchEnd', [])
+      await browser.detach()
+    },
+  }
+}
+
+const boxOf = async (part: Locator) => {
+  const box = await part.boundingBox()
+  if (!box) throw new Error('It is not on the page')
+  return box
+}
+
+/** Swipes a row left with a finger, far enough to uncover what is behind it. */
 export async function swipeLeft(row: Locator) {
-  const box = await row.boundingBox()
-  if (!box) throw new Error('The row is not on the page')
-  const browser = await row.page().context().newCDPSession(row.page())
-  const from = Math.round(box.x + box.width * 0.7)
-  const y = Math.round(box.y + box.height / 2)
-  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
-    browser.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] })
-  await finger('touchStart', from)
-  for (let moved = 10; moved <= 120; moved += 10) await finger('touchMove', from - moved)
-  await finger('touchEnd')
-  await browser.detach()
+  const box = await boxOf(row)
+  const from = { x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2) }
+  const finger = await fingerDown(row.page(), from)
+  await finger.moveTo({ ...from, x: from.x - 120 })
+  await finger.lift()
+}
+
+/** Puts a finger on the grip at the end of a row. */
+export async function holdGrip(row: Locator) {
+  const box = await boxOf(row.getByRole('button', { name: /^Move / }))
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  return { at, finger: await fingerDown(row.page(), at) }
+}
+
+/** Drags a row by its grip into the place of another on the same list. Both have to be on the screen. */
+export async function dragTo(row: Locator, other: Locator) {
+  const [from, to] = [await boxOf(row), await boxOf(other)]
+  const { at, finger } = await holdGrip(row)
+  /* Until its edge meets the far edge of the other, which is right whatever height the two are. */
+  const by = to.y > from.y ? to.y + to.height - from.y - from.height : to.y - from.y
+  await finger.moveTo({ ...at, y: at.y + by })
+  await finger.lift()
 }
 
 /** Nothing may be wider than the phone: no sideways scrolling. */

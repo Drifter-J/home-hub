@@ -114,7 +114,13 @@ test('a busy few days still fit on the wall', async ({ page, context }) => {
     start,
     end,
   })
-  const todo = (title: string, extra: object = {}) => ({ id: title, list: 'jay', title, createdAt: 1, ...extra })
+  const todo = (title: string, extra: object = {}) => ({
+    id: title,
+    list: 'jay',
+    title,
+    createdAt: (count += 1),
+    ...extra,
+  })
   const saved = {
     plans: [
       plan('Breakfast', '14', 480, 540),
@@ -156,8 +162,13 @@ test('a busy few days still fit on the wall', async ({ page, context }) => {
 
   const todos = page.getByRole('region', { name: 'To-dos' })
   await expect(todos.getByText('2 days late')).toBeVisible()
-  /* Five for Jay: three are listed. */
+  /* Five for Jay: the first three are listed, in the order they were added. */
   await expect(todos.getByText('+2 more')).toBeVisible()
+  await expect(todos.locator('div', { hasText: 'Jay' }).getByRole('listitem')).toHaveText([
+    'Post the parcel2 days late',
+    'Paint',
+    'Sweep',
+  ])
   await expect(todos.getByText('Eggs', { exact: true })).toBeVisible()
   /* Finished today, so it stays, crossed out. */
   await expect(todos.getByText('Fix shelf')).toHaveCSS('text-decoration-line', 'line-through')

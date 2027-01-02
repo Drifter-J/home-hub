@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import * as fc from 'fast-check'
-import { pickDate, pickTime, swipeLeft, write } from '../../flows/flow.ts'
+import { dragTo, pickDate, pickTime, swipeLeft, write } from '../../flows/flow.ts'
 import {
   CURRENCIES,
   CURRENCY_CODES,
@@ -23,6 +23,7 @@ import {
   listName,
   moneyShown,
   newestFirst,
+  openOn,
   otherPerson,
   owes,
   ownerName,
@@ -180,6 +181,8 @@ const ACTIONS = {
   tickOnHome: fc.record({ which }),
   untickTodo: fc.record({ which }),
   deleteTodo: fc.record({ which, swipe: fc.boolean() }),
+  /** Dragged into the next place by a finger, or taken to any place by the arrow keys. */
+  moveTodo: fc.record({ which, to: which, drag: fc.boolean() }),
   /* Calendar */
   addPlan: fc.record({
     title: fc.constantFrom(...PLANS),
@@ -248,6 +251,7 @@ const WEIGHTS: Record<Name, number> = {
   tickOnHome: 2,
   untickTodo: 3,
   deleteTodo: 3,
+  moveTodo: 4,
   addPlan: 5,
   editPlan: 4,
   deletePlan: 2,
@@ -555,6 +559,43 @@ function deleteTodo(phone: Phone, made: Made<'deleteTodo'>): Step | null {
         await sheet(page, 'Details').getByRole('button', { name: 'Delete', exact: true }).click()
       }
       change(model, 'todos', stored(model, todo), undefined, true)
+    },
+  }
+}
+
+function moveTodo(phone: Phone, made: Made<'moveTodo'>): Step | null {
+  const { page, model } = phone
+  const todos = todosShown(model)
+  const todo = at(
+    todos.filter((one) => isOpen(one) && openOn(todos, one.list).length > 1),
+    made.which,
+  )
+  if (!todo) return null
+  const before = openOn(todos, todo.list)
+  const from = before.indexOf(todo)
+  /* A finger can only reach what is on the screen, and the next one along always is. */
+  const nextTo = from === 0 || (made.to % 2 === 0 && from < before.length - 1) ? from + 1 : from - 1
+  const to = made.drag ? nextTo : made.to % before.length
+  const other = before[to]
+  if (!other || other === todo) return null
+  return {
+    words: `On To-dos, ${made.drag ? 'drag' : 'use the arrow keys to move'} ${quote(todo.title)} to place ${to + 1} on ${listName(todo.list)}`,
+    run: async () => {
+      await open(phone, 'To-dos')
+      const row = rowOf(page, todo.title)
+      if (made.drag) {
+        /* Clear of the tab bar and the message above it. */
+        await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+        await dragTo(row, rowOf(page, other.title))
+      } else {
+        const grip = row.getByRole('button', { name: /^Move / })
+        for (let place = from; place !== to; place += Math.sign(to - from))
+          await grip.press(to > from ? 'ArrowDown' : 'ArrowUp')
+      }
+      model.moved = before
+        .filter((one) => one !== todo)
+        .toSpliced(to, 0, todo)
+        .map((one) => one.id)
     },
   }
 }
@@ -1309,6 +1350,8 @@ function stepFor(phone: Phone, made: Action): Step | null {
       return untickTodo(phone, made)
     case 'deleteTodo':
       return deleteTodo(phone, made)
+    case 'moveTodo':
+      return moveTodo(phone, made)
     case 'addPlan':
       return addPlan(phone, made)
     case 'editPlan':

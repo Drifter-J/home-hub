@@ -1,5 +1,5 @@
 import { Check, Clock, Plus } from 'lucide-react'
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,8 @@ import { Field, TextField } from '@/shared/Field'
 import type { Person } from '@/shared/people'
 import { clockFromMinutes, isoDate, type IsoDate } from '@/shared/dates'
 import { useNow } from '@/shared/useNow'
-import { deleteTodo, moveToShopping, saveTodo, tickTodo } from '../actions'
+import { deleteTodo, moveToShopping, reorderTodo, saveTodo, tickTodo } from '../actions'
+import { DragHandle } from '../DragHandle'
 import { Badge, BottomSheet, ButtonRow, CardStack, Empty, ScreenTitle, Segmented, SwipeRow, SwitchRow } from '../parts'
 import { DateField } from '../pickers/DateField'
 import { endsAfterStart, planTimes, whenOf } from '../pickers/times'
@@ -36,11 +37,14 @@ export function TodoRow({
   today,
   showList,
   onOpen,
+  handle,
 }: {
   todo: ShownTodo
   today: IsoDate
   showList?: boolean
   onOpen?: () => void
+  /** The grip that moves it, when it is on a list that can be put in another order. */
+  handle?: ReactNode
 }) {
   const say = useSay()
   const owner = listOwner(todo.list)
@@ -95,11 +99,18 @@ export function TodoRow({
       ) : (
         <div className={wordsClass}>{words}</div>
       )}
+      {handle}
     </div>
   )
   return (
-    /* A finished one fades in crossed out, unless Reduce Motion is on. */
-    <li className={cn('border-b border-edge last:border-b-0', !open && 'fade-in motion-safe:animate-in')}>
+    /* A finished one fades in crossed out, unless Reduce Motion is on. One held by its grip is lifted out of the card,
+       from edge to edge, and the others slide out of its way: `dragRow` marks them. */
+    <li
+      className={cn(
+        'border-b border-edge last:border-b-0 data-[drag=held]:relative data-[drag=held]:z-10 data-[drag=held]:-mx-4 data-[drag=held]:rounded-3xl data-[drag=held]:bg-fill data-[drag=held]:px-4 data-[drag=aside]:motion-safe:transition-transform',
+        !open && 'fade-in motion-safe:animate-in',
+      )}
+    >
       {onOpen ? (
         <SwipeRow name={todo.title} onDelete={() => deleteTodo(todo.id, say, 'Deleted')}>
           {row}
@@ -244,7 +255,10 @@ function TodoForm({
   )
 }
 
-/** One list: its name in its colour, how much is left on it, a button that adds to it, and what is on it. */
+/**
+ * One list: its name in its colour, how much is left on it, a button that adds to it, and what is on it. Two or more
+ * can be put in order.
+ */
 function ListCard({
   list,
   todos,
@@ -258,6 +272,7 @@ function ListCard({
   onAdd: () => void
   onOpen: (id: string) => void
 }) {
+  const say = useSay()
   return (
     <section aria-label={listName[list]} className="grid gap-1">
       <div className="flex items-center justify-between gap-3 pl-1">
@@ -272,8 +287,23 @@ function ListCard({
         <Empty>{list === 'shopping' ? 'Nothing to buy' : 'Nothing to do'}</Empty>
       ) : (
         <ul className={cn(cardClass, 'py-1')}>
-          {todos.map((todo) => (
-            <TodoRow key={todo.id} todo={todo} today={today} onOpen={() => onOpen(todo.id)} />
+          {todos.map((todo, place) => (
+            <TodoRow
+              key={todo.id}
+              todo={todo}
+              today={today}
+              onOpen={() => onOpen(todo.id)}
+              handle={
+                todos.length > 1 && (
+                  <DragHandle
+                    name={todo.title}
+                    place={place}
+                    count={todos.length}
+                    onMove={(to) => reorderTodo(todo.id, to, say)}
+                  />
+                )
+              }
+            />
           ))}
         </ul>
       )}
