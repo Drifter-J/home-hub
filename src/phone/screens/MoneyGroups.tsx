@@ -7,10 +7,10 @@ import type { Currency, Group, MoneyEntry } from '@/shared/data/types'
 import { TextField } from '@/shared/Field'
 import type { Person } from '@/shared/people'
 import { deleteGroup, saveGroup } from '../actions'
-import { inGroup, owes, whoIsOwed } from '../money'
+import { inGroup, owes, whoOwes } from '../money'
 import { ButtonRow, Dropdown } from '../parts'
 import { useSay } from '../route'
-import { inputClass, owedText } from '../styles'
+import { inputClass, owingText } from '../styles'
 
 /** Says which group Money is showing, and opens the list of them. */
 export const GroupButton = ({ name, onOpen }: { name: string; onOpen: () => void }) => (
@@ -69,7 +69,7 @@ export function GroupList({
                 <span className="grid shrink-0 justify-items-end gap-1 text-label text-ink-quiet tabular-nums">
                   {balances.length === 0 && <span>Settled up</span>}
                   {balances.map(([code, pence]) => (
-                    <span key={code} className={owedText(whoIsOwed(pence, me))}>
+                    <span key={code} className={owingText(whoOwes(pence, me))}>
                       {owes(pence, me, code)}
                     </span>
                   ))}

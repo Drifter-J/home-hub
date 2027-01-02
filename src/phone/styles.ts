@@ -15,8 +15,8 @@ export const ownerBadge: Record<Owner, string> = {
   jay: 'border-person-2 bg-person-2 text-page',
   both: 'border-shared bg-shared text-page',
 }
-/** What is owed, in the colour of whoever is owed it. None when nobody is. Words beside it always say who owes. */
-export const owedText = (owed: Person | null) => (owed ? ownerText[owed] : undefined)
+/** What is owed, in the colour of whoever owes it. None when nobody does. Words beside it always say who owes. */
+export const owingText = (owing: Person | null) => (owing ? ownerText[owing] : undefined)
 /** A plan not everyone has accepted yet: a dashed outline instead of a solid block. */
 export const ownerTentative: Record<Owner, string> = {
   mel: 'border-2 border-dashed border-person-1 bg-page text-person-1',

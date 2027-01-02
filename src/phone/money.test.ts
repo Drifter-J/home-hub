@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Expense, MoneyEntry } from '@/shared/data/types'
-import { entryWords, sharesFor, splitOf, whoIsOwed } from './money'
+import type { Person } from '@/shared/people'
+import { entryWords, sharesFor, splitOf, whoOwes } from './money'
+import { owingText } from './styles'
 
 describe('the shares of an expense being typed in', () => {
   it('gives the typed share to the person who didn’t pay', () =>
@@ -47,20 +49,22 @@ describe('a row of the list', () => {
       detail: 'Jay paid · Mon 28',
       amount: '£64.20',
       share: 'Mel owes £32.10',
-      owed: 'jay',
+      owing: 'mel',
     })
-    expect(entryWords(expense, 'mel')).toMatchObject({ share: 'You owe £32.10', owed: 'jay' })
+    expect(entryWords(expense, 'mel')).toMatchObject({ share: 'You owe £32.10', owing: 'mel' })
   })
   it('says so when the payer covered it all themselves', () =>
     expect(entryWords({ ...expense, shares: { mel: 0, jay: 6420 } }, 'mel')).toMatchObject({
       share: 'Nothing owed',
-      owed: null,
+      owing: null,
     }))
 })
 
-describe('who is owed, whose colour the amount takes', () => {
-  it('is you when they owe you, the other person when you owe them, and nobody when it is level', () => {
-    expect([1, -1, 0].map((pence) => whoIsOwed(pence, 'jay'))).toEqual(['jay', 'mel', null])
-    expect([1, -1, 0].map((pence) => whoIsOwed(pence, 'mel'))).toEqual(['mel', 'jay', null])
+describe('the colour of an amount owed', () => {
+  const colour = (pence: number, me: Person) => owingText(whoOwes(pence, me))
+  it('is the colour of whoever owes it, on both phones', () => {
+    expect([colour(-1, 'mel'), colour(1, 'jay')]).toEqual(['text-person-1', 'text-person-1'])
+    expect([colour(1, 'mel'), colour(-1, 'jay')]).toEqual(['text-person-2', 'text-person-2'])
   })
+  it('is no one’s when it is level', () => expect(colour(0, 'mel')).toBeUndefined())
 })

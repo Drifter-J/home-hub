@@ -15,10 +15,10 @@ export function owes(pence: number, me: Person, currency: Currency = 'GBP'): str
   return pence > 0 ? `${other} owes you ${amount}` : `You owe ${other} ${amount}`
 }
 
-/** Who is owed, for an amount that is positive when it is owed to `me`. What is owed is drawn in their colour. */
-export function whoIsOwed(pence: number, me: Person): Person | null {
+/** Who owes, for an amount that is positive when it is owed to `me`. What they owe is drawn in their colour. */
+export function whoOwes(pence: number, me: Person): Person | null {
   if (pence === 0) return null
-  return pence > 0 ? me : otherPerson(me)
+  return pence > 0 ? otherPerson(me) : me
 }
 
 /** The small line over the balance. The figure under it says how much. */
@@ -82,8 +82,8 @@ export interface EntryWords {
   amount: string
   /** Who owes what for it, under the amount. A payment has none: its amount is the whole story. */
   share?: string
-  /** Who is owed that share, or null when nobody is. */
-  owed: Person | null
+  /** Who owes that share, or null when nobody does. */
+  owing: Person | null
 }
 
 /** One row of the list, in words. */
@@ -93,7 +93,7 @@ export function entryWords(entry: MoneyEntry, me: Person): EntryWords {
   const amount = formatPence(entry.pence, currency)
   if (entry.kind === 'payment') {
     const title = `${ownerName[entry.from]} paid ${ownerName[otherPerson(entry.from)]}`
-    return { payer: entry.from, title, detail: `Payment · ${day}`, amount, owed: null }
+    return { payer: entry.from, title, detail: `Payment · ${day}`, amount, owing: null }
   }
   const effect = effectFor(entry, me)
   const share =
@@ -108,6 +108,6 @@ export function entryWords(entry: MoneyEntry, me: Person): EntryWords {
     detail: `${ownerName[entry.paidBy]} paid · ${day}`,
     amount,
     share,
-    owed: whoIsOwed(effect, me),
+    owing: whoOwes(effect, me),
   }
 }
